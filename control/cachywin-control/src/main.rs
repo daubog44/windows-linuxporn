@@ -595,6 +595,9 @@ fn handle_cli() -> Option<i32> {
         windows_sys::Win32::System::Console::AttachConsole(u32::MAX);
     }
     let is_json = args.iter().any(|a| a == "--json");
+    // --ignore-user: esclude i check HKCU/profilo-utente (user_scoped) dal codice di uscita.
+    // Usato dal gate golden (Audit Mode come Administrator) e per i verify come SYSTEM via QGA.
+    let ignore_user = args.iter().any(|a| a == "--ignore-user");
     let out_file = args
         .windows(2)
         .find(|w| w[0] == "--out")
@@ -602,14 +605,23 @@ fn handle_cli() -> Option<i32> {
 
     if args.iter().any(|a| a == "--verify") {
         let rep = run_full_audit();
+        let eff_fail = if ignore_user {
+            rep.checks
+                .iter()
+                .filter(|c| !c.user_scoped && c.status == CheckStatus::Fail)
+                .count()
+        } else {
+            rep.fail_count
+        };
         let text = if is_json {
             serde_json::to_string_pretty(&rep).unwrap_or_default()
         } else {
             let mut s = format!(
-                "CachyWin v39 Audit: PASS={} WARN={} FAIL={} | RAM={}/{}MB (uptime {} min) Procs={} Svcs={} C={}GB (netti {}GB, pagefile/swap {}GB)\n",
+                "CachyWin v39 Audit: PASS={} WARN={} FAIL={}{} | RAM={}/{}MB (uptime {} min) Procs={} Svcs={} C={}GB (netti {}GB, pagefile/swap {}GB)\n",
                 rep.pass_count,
                 rep.warn_count,
                 rep.fail_count,
+                if ignore_user { format!(" (FAIL reali esclusi HKCU={})", eff_fail) } else { String::new() },
                 rep.metrics.ram_used_mb,
                 rep.metrics.ram_total_mb,
                 rep.metrics.uptime_min,
@@ -644,7 +656,7 @@ fn handle_cli() -> Option<i32> {
             let _ = std::fs::write(&path, &text);
         }
         println!("{}", text);
-        return Some(if rep.fail_count == 0 { 0 } else { 1 });
+        return Some(if eff_fail == 0 { 0 } else { 1 });
     }
     None
 }

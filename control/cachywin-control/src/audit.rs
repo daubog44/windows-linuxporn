@@ -21,6 +21,11 @@ pub struct CheckItem {
     pub expected: String,
     pub actual: String,
     pub status: CheckStatus,
+    /// true quando l'esito dipende dalla hive HKCU / dal profilo dell'utente che esegue il verifier.
+    /// Come SYSTEM (QGA) o come Administrator built-in (Audit Mode) questi check falliscono per design:
+    /// il gate golden (--ignore-user) li esclude dal codice di uscita.
+    #[serde(default)]
+    pub user_scoped: bool,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -164,8 +169,19 @@ fn add_check(
         expected: expected.to_string(),
         actual,
         status,
+        user_scoped: false,
     });
 }
+
+/// Nomi dei check che leggono HKCU / il profilo dell'utente corrente: il loro esito dipende da
+/// CHI esegue il verifier (DevUser vs SYSTEM vs Administrator in Audit Mode). Marcati user_scoped
+/// cosi' il gate golden (--ignore-user) non blocca su di essi.
+pub const USER_SCOPED_CHECKS: [&str; 4] = [
+    "TDR=10s & DWM Trasparenze Off",       // HKCU Themes\Personalize EnableTransparency
+    "Mouse 1:1 & Argus su Taskmgr",        // HKCU Control Panel\Mouse MouseSpeed
+    "Screenshot unico (Snipping Tool)",    // HKCU Keyboard PrintScreenKeyForSnippingEnabled
+    "Cargo config con sccache",            // %USERPROFILE%\.cargo\config.toml
+];
 
 fn task_query(name: &str) -> (bool, String) {
     let out = run_silent("schtasks.exe", &["/Query", "/TN", name, "/FO", "LIST"]);
@@ -699,6 +715,13 @@ foreach ($s in 'HvHost','vmms','vmcompute','HNS','WSLService','sshd','Everything
     } else {
         power_scheme
     };
+
+    // Marca i check che dipendono dalla hive/profilo dell'utente corrente.
+    for c in checks.iter_mut() {
+        if USER_SCOPED_CHECKS.contains(&c.name.as_str()) {
+            c.user_scoped = true;
+        }
+    }
 
     let mut pass_count = 0;
     let mut warn_count = 0;
