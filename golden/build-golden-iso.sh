@@ -51,18 +51,36 @@ if [ -d "$REPO/iso/assets/oem" ]; then
   cp -f "$REPO/iso/assets/oem/oem.ps1" "$STAGE/sources/\$OEM\$/\$1/Windows/Setup/Scripts/oem.ps1" 2>/dev/null || true
 fi
 
-# --- USB img golden: copia la partizione FAT32 sorgente e sostituisce gli swm -
-cp -f "$SRC_USB" "$OUT_USB"
-P1S=$(sgdisk -p "$OUT_USB" | awk '$1=="1"{print $2}')
-P1E=$(sgdisk -p "$OUT_USB" | awk '$1=="1"{print $3}')
-P1N=$((P1E - P1S + 1))
-LOOP=$(losetup -f --show -o $((P1S*512)) --sizelimit $((P1N*512)) "$OUT_USB")
-UMNT=$(mktemp -d /mnt/golden_usb.XXXXXX); mount "$LOOP" "$UMNT"
-rm -f "$UMNT"/sources/install*.swm "$UMNT"/sources/install*.wim
-cp -f "$WORK"/install*.swm "$UMNT/sources/"
-sync; umount "$UMNT"; losetup -d "$LOOP"; rmdir "$UMNT"
-dd if="$OUT_USB" of="$WORK/part2.img" bs=1M iflag=skip_bytes,count_bytes \
-   skip=$((P1S*512)) count=$((P1N*512)) status=none
+# --- partizione FAT32 golden RIDIMENSIONATA sugli swm reali -------------------
+# Il WIM golden (immagine convergente) e' piu' grande del base: gli swq possono superare la FAT
+# della USB sorgente (6 GB), che darebbe "No space left". Si ricostruisce una FAT32 dimensionata
+# sui file di boot (dalla FAT sorgente, meno i vecchi swm) + i nuovi swm + margine.
+SRC_P1S=$(sgdisk -p "$SRC_USB" | awk '$1=="1"{print $2}')
+SRC_P1E=$(sgdisk -p "$SRC_USB" | awk '$1=="1"{print $3}')
+SRC_P1N=$((SRC_P1E - SRC_P1S + 1))
+SM=$(mktemp -d /mnt/golden_srcfat.XXXXXX)
+SL=$(losetup -f --show -r -o $((SRC_P1S*512)) --sizelimit $((SRC_P1N*512)) "$SRC_USB")
+mount -o ro "$SL" "$SM"
+BOOTSZ=$(du -sb --exclude='sources/install*.swm' "$SM" 2>/dev/null | awk '{print $1}')
+SWMSZ=$(du -cb "$WORK"/install*.swm | tail -1 | awk '{print $1}')
+FATSZ=$(( (BOOTSZ + SWMSZ) * 112 / 100 ))                 # +12% headroom
+FATSZ=$(( (FATSZ/1048576 + 96) * 1048576 ))               # arrotonda a MiB + slack
+echo "FAT golden: boot=${BOOTSZ}B swm=${SWMSZ}B -> FAT=${FATSZ}B ($(numfmt --to=iec "$FATSZ" 2>/dev/null))"
+truncate -s "$FATSZ" "$WORK/part2.img"
+mkfs.vfat -F32 -n WIN11U "$WORK/part2.img" >/dev/null
+PM=$(mktemp -d /mnt/golden_newfat.XXXXXX); PL=$(losetup -f --show "$WORK/part2.img"); mount "$PL" "$PM"
+# copia i soli file di boot (esclude i vecchi swm, che vengono rimpiazzati)
+(cd "$SM" && tar --exclude='sources/install*.swm' --exclude='sources/install*.wim' -cf - .) | (cd "$PM" && tar -xf -)
+mkdir -p "$PM/sources"; cp -f "$WORK"/install*.swm "$PM/sources/"
+sync; umount "$PM"; losetup -d "$PL"; rmdir "$PM"
+umount "$SM"; losetup -d "$SL"; rmdir "$SM"
+
+# --- USB img golden standalone: GPT con la FAT ridimensionata come partizione 1 -
+USBSZ=$(( FATSZ + 3*1048576 ))
+rm -f "$OUT_USB"; truncate -s "$USBSZ" "$OUT_USB"
+sgdisk -Z "$OUT_USB" >/dev/null 2>&1 || true
+sgdisk -a 2048 -n 1:2048:0 -t 1:0700 -c 1:WIN11U "$OUT_USB" >/dev/null
+dd if="$WORK/part2.img" of="$OUT_USB" bs=1M seek=1 conv=notrunc status=none
 
 # --- build ISO golden (boot BIOS+UEFI, partizione FAT32 appesa come GPT) ------
 xorriso -as mkisofs -iso-level 3 -full-iso9660-filenames -J -joliet-long -r -V WIN11U \

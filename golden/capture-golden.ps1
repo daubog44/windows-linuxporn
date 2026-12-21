@@ -63,31 +63,49 @@ $marker = [ordered]@{
 $marker | ConvertTo-Json | Set-Content -Path (Join-Path $root 'golden-image.json') -Encoding UTF8 -Force
 W "  marcatore golden-image.json scritto (commit=$Commit)"
 
+# Contesto: WSL e i pacchetti Appx per-utente sono gestibili SOLO da un utente reale (in Audit Mode
+# e' l'Administrator built-in). Come SYSTEM (es. avvio via QGA) WSL non e' supportato e i pacchetti
+# non sono nel contesto giusto: lo script lo segnala e salta quei passi.
+$IsSystem = [System.Security.Principal.WindowsIdentity]::GetCurrent().IsSystem
+if ($IsSystem) { W 'ATTENZIONE: esecuzione come SYSTEM: la pulizia Appx/WSL per-utente va fatta come utente (Audit Mode). Salto [5]-[6].' }
+
 # --- [5] Appx per-utente che bloccano /generalize ----------------------------
 # Sysprep /generalize fallisce se esistono pacchetti Appx INSTALLATI per un utente ma non
 # PROVISIONED a livello di sistema: li rimuoviamo (restano i provisioned, reinstallati all'OOBE).
-try {
-  $prov = @(Get-AppxProvisionedPackage -Online -EA Stop | Select-Object -Expand PackageName)
-  $perUser = Get-AppxPackage -AllUsers -EA Stop | Where-Object { $prov -notcontains $_.PackageFullName -and -not $_.IsFramework }
-  foreach ($pkg in $perUser) {
-    W "  Appx per-utente non provisioned: $($pkg.Name) -> remove"
-    Remove-AppxPackage -Package $pkg.PackageFullName -AllUsers -EA SilentlyContinue
-  }
-} catch { W "  (controllo Appx saltato: $($_.Exception.Message))" }
+if (-not $IsSystem) {
+  try {
+    $prov = @(Get-AppxProvisionedPackage -Online -EA Stop | Select-Object -Expand PackageName)
+    $perUser = Get-AppxPackage -AllUsers -EA Stop | Where-Object {
+      $prov -notcontains $_.PackageFullName -and -not $_.IsFramework -and $_.NonRemovable -ne $true `
+        -and $_.Publisher -notmatch 'cw5n1h2txyewy'   # salta i pacchetti di sistema Microsoft
+    }
+    foreach ($pkg in $perUser) {
+      W "  Appx per-utente non provisioned: $($pkg.Name) -> remove"
+      try { Remove-AppxPackage -Package $pkg.PackageFullName -AllUsers -EA Stop }
+      catch { W "    (non rimosso, ignoro: $($_.Exception.Message.Split([char]10)[0]))" }
+    }
+  } catch { W "  (controllo Appx saltato: $($_.Exception.Message.Split([char]10)[0]))" }
+}
 
 # --- [6] WSL per-utente che blocca /generalize -------------------------------
-# Le distro WSL sono per-utente (registrate per Administrator in Audit Mode) e possono bloccare
-# il generalize. Il payload offline (wsl.msi/rootfs/docker) resta in Installers: la DEPLOY
-# re-registra la distro per DevUser al primo logon (V36-PostBootFinalize/Setup-WSL2-Docker).
-try {
-  $null = Get-Command wsl.exe -EA Stop
-  wsl.exe --shutdown 2>$null
-  $distros = (wsl.exe --list --quiet 2>$null) | Where-Object { $_ -and $_.Trim() }
-  foreach ($d in $distros) {
-    $dn = ($d -replace "`0","").Trim()
-    if ($dn) { W "  wsl --unregister $dn"; wsl.exe --unregister $dn 2>$null }
-  }
-} catch { W '  (WSL non presente/non registrato in Audit Mode: nessuna azione)' }
+# Le distro WSL sono per-utente (in Audit Mode: Administrator) e possono bloccare il generalize. Il
+# payload offline (wsl.msi/rootfs/docker) resta in Installers: la DEPLOY re-registra la distro per
+# DevUser al primo logon (V36-PostBootFinalize/Setup-WSL2-Docker).
+if (-not $IsSystem) {
+  try {
+    $null = Get-Command wsl.exe -EA Stop
+    wsl.exe --shutdown 2>$null | Out-Null
+    $list = & wsl.exe --list --quiet 2>$null
+    if ($LASTEXITCODE -eq 0 -and $list) {
+      foreach ($d in $list) {
+        $dn = ($d -replace "`0","").Trim()
+        if ($dn -and $dn -notmatch '^(Error|Wsl/|Invalid|Please|If this)') {
+          W "  wsl --unregister $dn"; & wsl.exe --unregister $dn 2>$null | Out-Null
+        }
+      }
+    } else { W '  (nessuna distro WSL registrata per questo utente)' }
+  } catch { W '  (WSL non presente: nessuna azione)' }
+}
 
 # --- [7] Sysprep /generalize /oobe /shutdown ---------------------------------
 $sysprep = Join-Path $env:WINDIR 'System32\Sysprep\sysprep.exe'
