@@ -139,7 +139,7 @@ for i in $(seq 1 45); do
   echo "  [${i}] maintenance state: $ST"
   [ "$ST" != "Running" ] && break
 done
-MAINT=$(qgaps '$j=Get-Content "C:\ProgramData\CachyWin\maintenance-last.json" -Raw -EA 0 | ConvertFrom-Json; "STATUS=$($j.status) DUR=$($j.durationSec) RECL=$($j.reclaimedMB) DRIFT=$([int]$j.driftNewServices+[int]$j.driftNewTasks+[int]$j.driftNewDrivers+[int]$j.driftNewFilters)"')
+MAINT=$(qgaps '$j=Get-Content "C:\ProgramData\CachyWin\maintenance-last.json" -Raw -EA 0 | ConvertFrom-Json; $d=[int]$j.driftNewServices+[int]$j.driftNewTasks+[int]$j.driftNewDrivers+[int]$j.driftNewFilters; "STATUS=$($j.status) DUR=$($j.durationSec) RECL=$($j.reclaimedMB) DRIFT=$d"')
 echo "  maintenance: $MAINT"
 M_STATUS=$(kv "$MAINT" STATUS)
 if [ "$M_STATUS" = "ok" ]; then
@@ -215,10 +215,15 @@ Restart-Service sshd -ErrorAction SilentlyContinue
 "sshd=" + (Get-Service sshd -EA 0).Status
 EOF
   fi
-  SSH_OPTS="-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=15 -o BatchMode=yes -i /root/.ssh/id_rsa"
+  SSH_OPTS="-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=20 -o BatchMode=yes -i /root/.ssh/id_rsa"
+  # cachywin-control.exe is a GUI-subsystem app: launched over SSH it has no console and prints
+  # nothing to the pipe. Use its --out file (written before any stdout use) and read it back,
+  # via powershell -EncodedCommand to avoid cmd/ssh quoting issues with the "Program Files" path.
+  DEV_PS='$ErrorActionPreference="SilentlyContinue"; $o="$env:USERPROFILE\dv_verify.txt"; Remove-Item $o -EA 0; & "C:\Program Files\CachyWin\cachywin-control.exe" --verify --out $o | Out-Null; Start-Sleep -Milliseconds 400; if(Test-Path $o){ Get-Content $o -Raw } else { "NO_OUT_FILE" }'
+  DEV_ENC=$(printf '%s' "$DEV_PS" | iconv -f UTF-8 -t UTF-16LE | base64 -w0)
   DEV_VERIFY=""
   for try in 1 2 3; do
-    DEV_VERIFY=$(ssh $SSH_OPTS DevUser@"$VM_IP" '"C:\Program Files\CachyWin\cachywin-control.exe" --verify' 2>/dev/null | tr -d '\r')
+    DEV_VERIFY=$(ssh $SSH_OPTS DevUser@"$VM_IP" "powershell -NoProfile -ExecutionPolicy Bypass -EncodedCommand $DEV_ENC" 2>/dev/null | tr -d '\r')
     [ -n "$(summary_of "$DEV_VERIFY")" ] && break
     sleep 8
   done
