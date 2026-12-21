@@ -68,19 +68,21 @@
                          "version":  "v39",
                          "releasedAt":  "2026-12-21T17:21:29.8359412+01:00",
                          "iso":  {
-                                     "sha256":  "26cd3a7a053ad2ed468ca9695d1041e819f79ca00b44baaa16feca5b9aec679c",
+                                     "sha256":  "0f4f30ed44c6248fc3619611f5d05947e7c3ba5cfdb8a54ca8c4ddf4bc8519ae",
                                      "file":  "/var/lib/vz/template/iso/_v39.iso",
-                                     "size":  12859475968
+                                     "size":  12859482112
                                  },
                          "usbImg":  {
-                                        "sha256":  "ff4b888d59b0b537ced97463d19eefb7da00d420252ece853ea71e5b23f1c65d",
+                                        "sha256":  "8cfc8aa53bf3db91fb4359a358f8c78ea8ce80186764ac43a352d7f6278a1d68",
                                         "file":  "/var/lib/vz/template/iso/_v39_usb8g.img",
                                         "size":  6442450944
                                     },
                          "control":  {
-                                         "sha256":  "0d448a7d97b55e60006b26dc47ae5a115c41ff4d7ddbb88fa3a9918b792b8312",
+                                         "sha256":  "0e7effb3e8552ab869f279902ab8fc3c69e435a3573003bae84a7bca1155509a",
                                          "file":  "iso/assets/tools/cachywin-control.exe",
-                                         "size":  3840512
+                                         "size":  3841024,
+                                         "version":  "0.39.3",
+                                         "note":  "flag --verify --ignore-user per il gate golden (check user_scoped HKCU esclusi dal codice di uscita)"
                                      },
                          "metrics":  {
                                          "verify":  "PASS=55 WARN=0 FAIL=0 as DevUser (SSH); PASS=51 WARN=0 FAIL=4 as SYSTEM (QGA, 4 HKCU/user-profile checks FAIL by design)",
@@ -92,7 +94,8 @@
                                          "provisioning":  "LicenseStatus=1 (offline)",
                                          "maintenance":  "status=ok durationSec=137.9 reclaimedMB=17.6 drift=0",
                                          "selfHeal":  "status=ok durationSec=128.9 policies=15/15 restored=0",
-                                         "e2e":  "clean offline install VM 9002, _v39.iso payload OEM v4, E2E_RESULT=PASS (FAILS=0), commit 09f934c"
+                                         "e2e":  "clean offline install VM 9002, _v39.iso payload OEM v4, E2E_RESULT=PASS (FAILS=0), commit 09f934c",
+                                         "e2eRebuild":  "ISO ricostruita con verifier 0.39.3 (--ignore-user) + guard golden in AutoSetup: E2E_RESULT=PASS (FAILS=0), convergenza 2817s, LicenseStatus=1, maintenance ok 136.7s reclaimed 18.7MB drift 0, selfheal ok 127.2s 15/15, verify DevUser PASS=55 FAIL=0 / SYSTEM 51/0/4, commit cde8578"
                                      },
                          "changelog":  "CHANGELOG.md#v39",
                          "docs":  [
