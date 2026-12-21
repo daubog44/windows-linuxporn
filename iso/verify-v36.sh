@@ -2,8 +2,10 @@
 set -euo pipefail
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 A="$REPO/iso/assets"
-OUT_ISO=/var/lib/vz/template/iso/_v36.iso
-OUT_USB=/var/lib/vz/template/iso/_v36_usb8g.img
+# OUT_ISO/OUT_USB sono sovrascrivibili via env: cosi' golden/build-golden-iso.sh riusa
+# questa stessa verifica sui due layer della ISO golden (stesso payload $OEM$, swm diverso).
+OUT_ISO="${OUT_ISO:-/var/lib/vz/template/iso/_v36.iso}"
+OUT_USB="${OUT_USB:-/var/lib/vz/template/iso/_v36_usb8g.img}"
 M=/mnt/v36_chk; mkdir -p "$M"
 umount "$M" 2>/dev/null || true
 umount /mnt/v36_src /mnt/v36_p2 /mnt/v36_usb 2>/dev/null || true

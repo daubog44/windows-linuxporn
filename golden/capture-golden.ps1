@@ -1,19 +1,99 @@
-# CachyWin Golden Image - eseguito DENTRO la VM golden (Audit Mode, dopo convergenza e --verify FAIL=0).
-# Pulisce, poi lancia sysprep /generalize /oobe /shutdown.
+# CachyWin Golden Image - eseguito DENTRO la VM golden (Audit Mode, dopo convergenza).
+# Flusso: gate --verify (BLOCCANTE) -> pulizia artefatti -> azzeramento stato/drift/log
+#         -> marcatore golden -> gestione Appx/WSL per-utente -> sysprep /generalize /oobe /shutdown.
+# Al prossimo boot l'unattend/$OEM$ della ISO golden riprende il controllo; V36-AutoSetup, trovando
+# il marcatore golden-image.json, salta la ri-applicazione del playbook ReviOS (gia' nel WIM).
+param(
+  [switch]$Force,                       # salta il gate --verify (solo per diagnosi)
+  [string]$Commit = $env:CACHYWIN_COMMIT # commit sorgente, inciso nel marcatore golden
+)
 $ErrorActionPreference = 'Continue'
-Write-Host "=== CachyWin golden capture: preparazione sysprep ==="
-# Pulizia artefatti di build/test (mai dentro l'immagine golden)
-foreach ($d in @('C:\build_gpui','C:\ReviOS','C:\Installers','C:\Drivers_Extra','C:\Licenses','C:\Dev','C:\Windows\Temp\pkg')) {
-  if (Test-Path $d) { Remove-Item $d -Recurse -Force -ErrorAction SilentlyContinue }
-}
-Get-ChildItem 'C:\Windows\Temp' -Force -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
-Get-ChildItem 'C:\Users\Administrator\AppData\Local\Temp' -Force -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
-Remove-Item 'C:\Windows\Logs\V3*-AutoSetup.log','C:\Windows\Logs\V3*-PostBootFinalize.log' -Force -ErrorAction SilentlyContinue
-# Il CachyWin Control Center deve esistere e passare il verify prima del generalize
+$root = 'C:\ProgramData\CachyWin'
+function W($m) { Write-Host "[$(Get-Date -Format 'HH:mm:ss')] $m" }
+W '=== CachyWin golden capture: preparazione sysprep ==='
+
+# --- [1] Gate --verify BLOCCANTE --------------------------------------------
+# In Audit Mode gira come Administrator built-in: i check HKCU/profilo-utente falliscono per
+# design (le personalizzazioni sono su DevUser/Default, non su Administrator). Usiamo
+# --ignore-user: il verifier esclude quei check dal codice di uscita, bloccando solo su FAIL reali.
 $verify = 'C:\Program Files\CachyWin\cachywin-control.exe'
-if (Test-Path $verify) { & $verify --verify; if ($LASTEXITCODE -ne 0) { Write-Warning 'verify FAIL!=0: il golden potrebbe non essere pulito' } }
-# Sysprep generalize (rimuove SID/PnP; al prossimo boot OOBE/unattend dell'ISO riprende il controllo)
+if (-not (Test-Path $verify)) { W "ERRORE: verifier assente ($verify): immagine non convergente"; if (-not $Force) { exit 2 } }
+if ((Test-Path $verify) -and -not $Force) {
+  $vout = Join-Path $env:TEMP 'golden-verify.txt'
+  & $verify --verify --ignore-user --out $vout | Out-Null
+  $code = $LASTEXITCODE
+  if (Test-Path $vout) { Get-Content $vout | Select-Object -First 2 | ForEach-Object { W "  verify> $_" } }
+  if ($code -ne 0) {
+    W "GATE FALLITO: --verify --ignore-user ha FAIL reali (exit=$code). Sysprep ANNULLATO."
+    W "Correggere la convergenza e rilanciare (oppure -Force per forzare, sconsigliato)."
+    exit 1
+  }
+  W "  GATE OK: --verify --ignore-user FAIL=0 (check HKCU esclusi per design)."
+}
+
+# --- [2] Pulizia artefatti di build/test (mai dentro l'immagine golden) ------
+foreach ($d in @('C:\build_gpui','C:\ReviOS','C:\Installers','C:\Drivers_Extra','C:\Licenses','C:\Dev','C:\Windows\Temp\pkg')) {
+  if (Test-Path $d) { W "  rm $d"; Remove-Item $d -Recurse -Force -ErrorAction SilentlyContinue }
+}
+Get-ChildItem 'C:\Windows\Temp' -Force -EA SilentlyContinue | Remove-Item -Recurse -Force -EA SilentlyContinue
+Get-ChildItem 'C:\Users\Administrator\AppData\Local\Temp' -Force -EA SilentlyContinue | Remove-Item -Recurse -Force -EA SilentlyContinue
+
+# --- [3] Azzeramento stato runtime: drift baseline, JSON e log --------------
+# golden-state.json (baseline drift) e i *-last.json vanno ricreati dalla DEPLOY dopo il reboot,
+# non congelati nell'immagine; i log di setup non devono viaggiare nel WIM.
+foreach ($f in @('golden-state.json','maintenance-last.json','selfheal-last.json','memprofile-last.json',
+                 'fileassoc-last.json','appconfig-last.json')) {
+  $p = Join-Path $root $f
+  if (Test-Path $p) { W "  azzero $f"; Remove-Item $p -Force -EA SilentlyContinue }
+}
+Remove-Item 'C:\Windows\Logs\V3*-AutoSetup.log','C:\Windows\Logs\V3*-PostBootFinalize.log' -Force -EA SilentlyContinue
+Remove-Item 'C:\Windows\Panther\*.log' -Force -EA SilentlyContinue
+try { wevtutil el | ForEach-Object { wevtutil cl $_ 2>$null } } catch {}
+
+# --- [4] Marcatore golden (sopravvive a /generalize: sta in ProgramData) -----
+# V36-AutoSetup lo rileva e salta lo step [1/7] (ReviOS/RevisionTool), gia' applicato nel WIM.
+New-Item -ItemType Directory -Force -Path $root | Out-Null
+$marker = [ordered]@{
+  golden    = $true
+  capturedAt= (Get-Date).ToString('o')
+  baseVersion = '39'
+  commit    = "$Commit"
+  note      = 'Immagine golden: V36-AutoSetup salta il playbook ReviOS (gia applicato nel WIM).'
+}
+$marker | ConvertTo-Json | Set-Content -Path (Join-Path $root 'golden-image.json') -Encoding UTF8 -Force
+W "  marcatore golden-image.json scritto (commit=$Commit)"
+
+# --- [5] Appx per-utente che bloccano /generalize ----------------------------
+# Sysprep /generalize fallisce se esistono pacchetti Appx INSTALLATI per un utente ma non
+# PROVISIONED a livello di sistema: li rimuoviamo (restano i provisioned, reinstallati all'OOBE).
+try {
+  $prov = @(Get-AppxProvisionedPackage -Online -EA Stop | Select-Object -Expand PackageName)
+  $perUser = Get-AppxPackage -AllUsers -EA Stop | Where-Object { $prov -notcontains $_.PackageFullName -and -not $_.IsFramework }
+  foreach ($pkg in $perUser) {
+    W "  Appx per-utente non provisioned: $($pkg.Name) -> remove"
+    Remove-AppxPackage -Package $pkg.PackageFullName -AllUsers -EA SilentlyContinue
+  }
+} catch { W "  (controllo Appx saltato: $($_.Exception.Message))" }
+
+# --- [6] WSL per-utente che blocca /generalize -------------------------------
+# Le distro WSL sono per-utente (registrate per Administrator in Audit Mode) e possono bloccare
+# il generalize. Il payload offline (wsl.msi/rootfs/docker) resta in Installers: la DEPLOY
+# re-registra la distro per DevUser al primo logon (V36-PostBootFinalize/Setup-WSL2-Docker).
+try {
+  $null = Get-Command wsl.exe -EA Stop
+  wsl.exe --shutdown 2>$null
+  $distros = (wsl.exe --list --quiet 2>$null) | Where-Object { $_ -and $_.Trim() }
+  foreach ($d in $distros) {
+    $dn = ($d -replace "`0","").Trim()
+    if ($dn) { W "  wsl --unregister $dn"; wsl.exe --unregister $dn 2>$null }
+  }
+} catch { W '  (WSL non presente/non registrato in Audit Mode: nessuna azione)' }
+
+# --- [7] Sysprep /generalize /oobe /shutdown ---------------------------------
 $sysprep = Join-Path $env:WINDIR 'System32\Sysprep\sysprep.exe'
 if (-not (Test-Path $sysprep)) { $sysprep = 'C:\Windows\System32\Sysprep\sysprep.exe' }
+Remove-Item 'C:\Windows\System32\Sysprep\Panther\*' -Recurse -Force -EA SilentlyContinue
+W 'Avvio sysprep /generalize /oobe /shutdown /quiet ...'
 Start-Process -FilePath $sysprep -ArgumentList '/generalize /oobe /shutdown /quiet' -Wait
-Write-Host 'Sysprep avviato: la VM si spegne. Ora eseguire golden/capture-wim.sh su Proxmox.'
+W 'Sysprep avviato: la VM si spegne. Ora eseguire golden/capture-wim.sh su Proxmox.'
+W 'Se sysprep fallisce, leggere C:\Windows\System32\Sysprep\Panther\setupact.log / setuperr.log.'

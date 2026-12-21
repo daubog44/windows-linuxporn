@@ -5,11 +5,13 @@
 # before the reboot, check persistence after reboot, then print a readable PASS/FAIL summary.
 # Exit code: 0 only if every release-gating result is PASS. NEVER touches VM 9001.
 set -u
-ISO=/var/lib/vz/template/iso/_v36.iso
+# ISO e hash attesi sovrascrivibili via env: cosi' lo stesso E2E valida sia la ISO normale
+# (default, confronto vs manifest latest) sia la ISO golden (E2E_ISO + E2E_EXPECT_SHA/SIZE).
+ISO="${E2E_ISO:-/var/lib/vz/template/iso/_v36.iso}"
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 MANIFEST="$REPO/releases/manifest.json"
 test -f "$ISO" || { echo "NO ISO"; exit 1; }
-LOG=/root/e2e_v36.log
+LOG="${E2E_LOG:-/root/e2e_v36.log}"
 : > "$LOG"
 exec > >(tee -a "$LOG") 2>&1
 
@@ -65,7 +67,14 @@ finish() {  # print summary and exit with coherent code
 echo "=== [$(date)] Verify ISO in use vs releases/manifest.json ==="
 GOT_SHA=$(sha256sum "$ISO" | awk '{print $1}'); GOT_SIZE=$(stat -c%s "$ISO")
 echo "ISO in use: $ISO size=$GOT_SIZE sha256=$GOT_SHA"
-if [ -f "$MANIFEST" ]; then
+if [ -n "${E2E_EXPECT_SHA:-}" ]; then
+  echo "Expected (variant) ISO: size=${E2E_EXPECT_SIZE:-?} sha256=$E2E_EXPECT_SHA"
+  if [ "$GOT_SHA" = "$E2E_EXPECT_SHA" ] && { [ -z "${E2E_EXPECT_SIZE:-}" ] || [ "$GOT_SIZE" = "$E2E_EXPECT_SIZE" ]; }; then
+    record "iso-manifest" PASS "sha256 match expected variant (${E2E_LABEL:-golden})"
+  else
+    record "iso-manifest" FAIL "ISO differs from expected variant (expected $E2E_EXPECT_SHA)"
+  fi
+elif [ -f "$MANIFEST" ]; then
   read -r WANT_SHA WANT_SIZE < <(python3 - "$MANIFEST" <<'PY'
 import json,sys
 m=json.load(open(sys.argv[1]))

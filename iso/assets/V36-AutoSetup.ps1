@@ -30,9 +30,16 @@ function New-AppShortcut($name, $target, $argsStr = '', $onDesktop = $true, $run
 
 W "=== V36-AutoSetup START (Rust GPUI Control, Adaptive Tuning, Dev Pack, 100% offline, zero popup) ==="
 
+# Golden image: se presente il marcatore scritto da golden/capture-golden.ps1, il playbook ReviOS
+# e' gia' applicato nel WIM. Si salta SOLO lo step [1/7] (il piu' lento); gli step [2]-[7] restano
+# (riconfigurano l'utente fresco, riarmano i task post-reboot, sono idempotenti via Test-Path).
+$Golden = Test-Path 'C:\ProgramData\CachyWin\golden-image.json'
+if ($Golden) { W 'GOLDEN image rilevata: salto lo step [1/7] ReviOS playbook (gia applicato nel WIM).' }
+
 # ---------------------------------------------------------------------------
 # [1/7] Pre-install VC_redist v14 + RevisionTool + Run ReviOS 26.10 Playbook
 # ---------------------------------------------------------------------------
+if (-not $Golden) {
 $vcExe = 'C:\ReviOS\Playbook\Executables\vc_redist.x64.exe'
 if (Test-Path $vcExe) {
   W "[1a/7] Installing VC_redist v14 offline..."
@@ -88,6 +95,7 @@ if (Test-Path $revitool) {
     W "  revitool $pkg rc=$($rp.ExitCode)"
   }
 }
+} # fine if (-not $Golden): step [1/7] ReviOS playbook (saltato su immagine golden)
 
 # ---------------------------------------------------------------------------
 # [2/7] Install Helium Browser OFFLINE & set as default browser
