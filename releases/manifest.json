@@ -83,15 +83,16 @@
                                          "size":  3840512
                                      },
                          "metrics":  {
-                                         "verify":  "PASS=51 WARN=0 FAIL=4 as SYSTEM (4 HKCU/user-profile checks; PASS=55 FAIL=0 as DevUser)",
-                                         "ramWithSshMB":  1068,
-                                         "processes":  62,
-                                         "services":  65,
-                                         "cUsedGB":  11.94,
-                                         "convergenceSec":  2894,
+                                         "verify":  "PASS=55 WARN=0 FAIL=0 as DevUser (SSH); PASS=51 WARN=0 FAIL=4 as SYSTEM (QGA, 4 HKCU/user-profile checks FAIL by design)",
+                                         "ramWithSshMB":  1053,
+                                         "processes":  66,
+                                         "services":  64,
+                                         "cUsedGB":  11.95,
+                                         "convergenceSec":  2850,
                                          "provisioning":  "LicenseStatus=1 (offline)",
-                                         "maintenance":  "status=ok durationSec=135 reclaimedMB=13.4 drift=0",
-                                         "selfHeal":  "status=ok durationSec=125.8 policies=15/15 lgpoRc=0 restored=0"
+                                         "maintenance":  "status=ok durationSec=137.9 reclaimedMB=17.6 drift=0",
+                                         "selfHeal":  "status=ok durationSec=128.9 policies=15/15 restored=0",
+                                         "e2e":  "clean offline install VM 9002, _v39.iso payload OEM v4, E2E_RESULT=PASS (FAILS=0), commit 09f934c"
                                      },
                          "changelog":  "CHANGELOG.md#v39",
                          "docs":  [

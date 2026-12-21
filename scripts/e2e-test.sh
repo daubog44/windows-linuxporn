@@ -139,7 +139,7 @@ for i in $(seq 1 45); do
   echo "  [${i}] maintenance state: $ST"
   [ "$ST" != "Running" ] && break
 done
-MAINT=$(qgaps '$j=Get-Content "C:\ProgramData\CachyWin\maintenance-last.json" -Raw -EA 0 | ConvertFrom-Json; $d=[int]$j.driftNewServices+[int]$j.driftNewTasks+[int]$j.driftNewDrivers+[int]$j.driftNewFilters; "STATUS=$($j.status) DUR=$($j.durationSec) RECL=$($j.reclaimedMB) DRIFT=$d"')
+MAINT=$(qgaps '$j=Get-Content "C:\ProgramData\CachyWin\maintenance-last.json" -Raw -EA 0 | ConvertFrom-Json; $d=@($j.driftNewServices).Count+@($j.driftNewTasks).Count+@($j.driftNewDrivers).Count+@($j.driftNewFilters).Count; "STATUS=$($j.status) DUR=$($j.durationSec) RECL=$($j.reclaimedMB) DRIFT=$d"')
 echo "  maintenance: $MAINT"
 M_STATUS=$(kv "$MAINT" STATUS)
 if [ "$M_STATUS" = "ok" ]; then
