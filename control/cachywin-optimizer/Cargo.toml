@@ -1,0 +1,29 @@
+[package]
+name = "cachywin-optimizer"
+version = "0.38.0"
+edition = "2021"
+description = "CachyWin background optimizer (AC/DC power profile, timer resolution, SmartTrim, EcoQoS, standby purge) - Rust port of CachyWin-Optimizer.cs"
+
+[[bin]]
+name = "CachyWin-Optimizer"
+path = "src/main.rs"
+
+[dependencies.windows-sys]
+version = "0.59"
+features = [
+  "Win32_Foundation",
+  "Win32_Security",
+  "Win32_System_Threading",
+  "Win32_System_SystemInformation",
+  "Win32_System_Power",
+  "Win32_System_ProcessStatus",
+  "Win32_System_Diagnostics_ToolHelp",
+  "Win32_UI_WindowsAndMessaging",
+]
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

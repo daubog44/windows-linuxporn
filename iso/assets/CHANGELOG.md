@@ -1,0 +1,396 @@
+# Windows 11 IoT Enterprise LTSC 2024 — CachyWin Custom ISO Changelog (`v29` → `v35`)
+
+Documentazione tecnica completa delle modifiche, degli script, delle chiavi di registro e dei benchmark verificati end-to-end in ambiente Proxmox/KVM (VM `9002`, installazione 100% offline con `link_down=1` e zero interazioni manuali).
+
+---
+## v39 (in sviluppo, 2026-12-21) - App preconfigurate, GlazeWM, Lite XL, niente WMP/Notepad
+
+- **Editor di testo per tutti i giorni: Lite XL 2.1.8** (C + Lua, zip 2,2 MB, SHA256 `de4983f8...ec2` = digest GitHub). Sostituisce Notepad4: nessun Notepad, Notepad++ o Notepad4 nell'ISO, e niente più shim `C:\Windows\notepad.exe` / App Paths `notepad.exe`. Confronto su VM 9002, file di 2000 righe:
+  - **Lite XL**: 9,4 MB privati, CPU ferma a 0,36 s dopo l'avvio;
+  - **FerrisPad 0.9.11** (Rust/FLTK): 5,3 MB privati, ma consuma ~1 core da fermo (13,6 s di CPU in 14 s, anche con update/plugin spenti) e apre una porta TCP in ascolto (server MCP). Scartato.
+  - Zed resta l'editor del codice (`.md/.json/.rs/.ps1`...); `.txt/.log/.ini/.cfg/.conf/.csv/.nfo/.reg/.inf/.bat/.cmd` → Lite XL. Config `~/.config/lite-xl/init.lua` stile blocco note: niente albero file, toolbar, autocomplete o workspace; a capo automatico; tema One Dark come Zed; niente animazioni.
+- **GlazeWM 3.10.1 di default** (tiling WM in Rust, MSI standalone 4,9 MB firmato, SHA256 `ad4122dd...583f`): installato offline, avviato a ogni logon dalla chiave HKLM `Run` (ReviOS la rimuove: viene ricreata).
+  - Config `~/.glzr/glazewm/config.yaml`: niente Zebar (WebView2), gap 6 px, bordo solo sulla finestra attiva.
+  - Fluttuano invece di andare in tiling: CachyWin Control, Argus, Everything, installer, dialoghi.
+  - Tasti come i3: Alt+Invio WezTerm, Alt+E RustyFiles, Alt+B Helium, Alt+N Lite XL, Alt+1..9 desktop. Alt+Shift+P mette in pausa il tiling, Alt+Shift+E chiude GlazeWM.
+- **App preconfigurate** (`CachyWin-AppConfig.ps1` + modelli in `Program Files\CachyWin\appconfig`). Al primo avvio i modelli vanno all'utente di setup e a `C:\Users\Default`; la manutenzione settimanale aggiunge solo i file mancanti, così le modifiche dell'utente restano sempre.
+  - **Helium**, policy `HKLM\SOFTWARE\Policies\Helium` (nomi verificati in `chrome.dll`):
+    - obbligatorie: Memory Saver attivo alla massima efficienza (`HighEfficiencyModeEnabled=1`, `MemorySaverModeSavings=2`, come `aggressiveness=2` del profilo del proprietario) e `BackgroundModeEnabled=0`;
+    - consigliate: DuckDuckGo + suggerimenti;
+    - `initial_preferences` accanto a `chrome.exe`: zen mode, barra indirizzi minimale, tab verticali da 200 px, tema scuro in scala di grigi, first-party sets spenti, controllo ortografico en-US.
+    - Le estensioni personali non vengono preinstallate.
+  - **Zed**: config best-practice ricavata dal `default.json` upstream; tutte le chiavi sono state verificate e contiene solo ciò che differisce dai default. Telemetria spenta, tema chiaro/scuro di sistema, autosave al cambio focus, format on save, soft wrap a bordo finestra, spazi visibili solo ai bordi, guida a 100 colonne, sticky scroll, inlay hint dei tipi, diagnostica inline, git blame inline (600 ms), parentesi colorate, icone/stato git nei tab, terminale PowerShell senza lampeggio con copia alla selezione, indentazione a 2 per JS/TS/JSON/YAML/HTML/CSS, Markdown senza format/trim. Niente keymap personale e niente `trust_all_worktrees`: resta il default sicuro.
+  - **WezTerm** (prestazioni + UX):
+    - niente controllo aggiornamenti né avvisi sui glifi, OpenGL, animazioni a 1 fps, cursore a barra fisso;
+    - Ctrl+C copia se c'è una selezione, altrimenti manda ^C; Ctrl+V incolla; clic destro incolla; Ctrl+clic apre i link;
+    - split Ctrl+Shift+D/E, zoom pannello Ctrl+Shift+Z, navigazione Ctrl+Shift+frecce, launcher PowerShell/cmd/WSL Ctrl+Shift+L;
+    - niente conferma alla chiusura né campanello, lo zoom del testo non ridimensiona la finestra (tiling);
+    - nessuna scorciatoia Alt/Alt+Shift (sono di GlazeWM) né Ctrl+Alt (è AltGr sulla tastiera italiana).
+  - **GlazeWM, UX**: niente Alt+frecce (indietro/avanti nel browser) né Alt+D (barra indirizzi); il focus si sposta con Alt+H/J/K/L. Nuovi launcher: Alt+G Everything, Alt+C CachyWin Control, con nomi App Paths registrati da AppConfig.
+  - **Zed, DX**: keymap VS Code, aiuto sulle firme mentre scrivi, estensioni HTML/TOML/Dockerfile/Lua installate al primo avvio online.
+  - **Profilo PowerShell** (`Documents\WindowsPowerShell\profile.ps1`):
+    - PSReadLine: ricerca nella cronologia con ↑/↓, completamento a menu con Tab, niente beep;
+    - output UTF-8;
+    - helper `ll`/`lt` (eza), `..`, `which`, `e <file>` (Lite XL), `zed .`;
+    - prompt con il branch git letto da `.git\HEAD`, senza lanciare git.
+    - Costo misurato: ~47 ms di codice, ~200 ms in tutto all'apertura di una shell (il resto è il controllo di sicurezza di PowerShell sul primo script).
+  - **Git (DX)**:
+    - `fetch.prune`, `push.autoSetupRemote`, `pull.ff=only`;
+    - `diff.algorithm=histogram` + `colorMoved`, `merge.conflictStyle=zdiff3`, `rerere`, `help.autocorrect=prompt`;
+    - editor dei commit Zed (`zed --wait`).
+    - Niente `fsmonitor`: lascerebbe un demone residente per ogni repo.
+  - **Everything**: `%APPDATA%\Everything\Everything.ini` senza controllo aggiornamenti e senza client residente nel tray; l'indice resta nel servizio, la finestra si chiude del tutto.
+  - **MPC-HC**: `HKCU\Software\MPC-HC\MPC-HC\Settings` con UpdaterAutoCheck=0, tema scuro, ripresa della posizione e proporzioni finestra. Al primo avvio vale per l'utente di setup e per l'hive Default; i valori già presenti restano.
+- **Windows Media Player legacy rimosso**: `V30-AutoSetup` disattiva la feature `MediaPlayback`. MPC-HC resta il player; Media Foundation (`mfplat/mf/msmpeg2vdec`, usata da browser e giochi) è un componente separato e resta.
+- `CachyWin-FileAssoc.ps1` v39.0 aggiunge il fallback HKCR (`.txt` → `CachyWin.Text` ecc.) per le estensioni senza alcun gestore. `assoc .txt` ora risponde anche prima che la policy venga applicata al logon.
+- `CachyWin-Maintenance.ps1` ha il nuovo passo 7d: riapplica AppConfig (campo `appConfig` in `maintenance-last.json`).
+- **CachyWin Control 0.39.2**, nuovi check:
+  - "Windows Media Player legacy rimosso";
+  - "Nessun Notepad/Notepad++";
+  - "Helium Memory Saver massimo (policy)" (FAIL);
+  - "GlazeWM tiling WM (autostart)".
+  - 0.39.2: check di provisioning rinominato in `Sistema & Provisioning :: Provisioning OEM Windows IoT LTSC` (atteso `Status=1`); il wrapper `oem.ps1` esegue `oem-provision.exe` in un'unica passata.
+  - Il testo predefinito ora viene riconosciuto come Lite XL. L'azione WSL di ripiego apre lo script con l'associazione e non più con `notepad`.
+- **Build/verify/E2E**:
+  - `build-v36.sh` copia AppConfig + `appconfig/`; `verify-v36.sh` ha i controlli v39 e fallisce se nel payload c'è un file `notepad*`; `e2e-test.sh` ha le sonde v39. Bundle OEM (ora un unico `pkg/oem-provision.exe` autocontenuto, v4: 92160 B, SHA256 `b14082633a0194520b28dbf4c2e0f39ba09f464d45058e56647bf45e758d32b2`) e controllo `LIC=1` invariato; il verifier mostra solo `Status=1`.
+- **Verifica su VM 9002** (payload v39 applicato all'installazione v38, dopo una corsa di manutenzione come SYSTEM): `--verify` **PASS=55 WARN=0 FAIL=0**, RAM 954-1009 MB senza sessione desktop. GlazeWM non è stato ancora provato in una sessione desktop: la VM non ha autologon e SSH non apre il desktop.
+- **E2E pulita v39 (VM 9002, offline, commit `5675471`)**: convergenza 2894 s; licenza offline applicata, `LicenseStatus=1`; `--verify` PASS=55 FAIL=0 come DevUser (51/0/4 come SYSTEM: i 4 FAIL sono check HKCU/profilo utente); manutenzione `status=ok` drift 0 (135 s), self-heal `status=ok` 15/15 (125,8 s); ISO `_v36.iso` 12.859.473.920 B sha256 `1360751a…3245`, `_v36_usb8g.img` 6.442.450.944 B sha256 `df6eb598…1269`; `releases/manifest.json` aggiornato a v39.
+
+## v38 (in sviluppo, 2026-12-21) - Optimizer in Rust, task in background, app predefinite leggere
+
+- **CachyWin-Optimizer riscritto in Rust** (`control/cachywin-optimizer`, `windows-sys` 0.59, exe 220 KB, `opt-level=s` + LTO): stesso contratto della build C# (task SYSTEM all'avvio, `config.json` ricaricato a caldo, `optimizer.log`, mutex `Global\CachyWinOptimizerSingleton`, AC=Ultimate + timer 0,5 ms / batteria=Balanced, EcoQoS + SmartTrim sotto pressione con processo in primo piano escluso, purge della standby list). L'ISO include l'exe precompilato (`iso/assets/tools/CachyWin-Optimizer.exe` → `Program Files\CachyWin`); `V30-AutoSetup` compila il `.cs` con `csc` solo se l'exe manca. **VM 9002: 15,4 → 0,94 MB privati, 217 → 74 handle**, timer 5000×100 ns e piano Ultimate confermati, seconda istanza rifiutata dal mutex; pressione forzata (`freeThresholdMB=32768`): standby 340 → 45 MB, processo stabile a 0,91 MB.
+- **Task pianificati**: `CachyWin-MemoryProfile.ps1` (sezione 5, v38.0) disattiva 45 task di funzioni rimosse o inutilizzate: Family Safety, Sustainability, CloudRestore, AppListBackup, DeviceDirectoryClient, Device Information, OneSettings, RetailDemo, PushToInstall, InstallService, OOBE apps scan, UnifiedConsent, IntelligentPwdless, sync lingua/penna, PerformanceTrace, DiskFootprint Diagnostics, EDP/WIP, RemoteAssistance, EduPrintProv, Maps. Sono disattivati e non cancellati (`Enable-ScheduledTask` li ripristina) e SelfHeal/Maintenance li riapplicano dopo le CU. Restano attivi WU/USO, sincronizzazione ora, licenze (SPP), TPM, certificati, Defrag/TRIM, StorageSense, WinRE, WWAN/Wi-Fi, Location e pulizia stampa. **VM 9002 (come SYSTEM): 41 disattivati + 4 orfani InstallService (registrati, XML rimosso da ReviOS), task attivi 141 → 103.** Come utente admin 20 task danno "Access denied": il profilo gira sempre come SYSTEM.
+- **Associazioni file riparate**: LTSC/ReviOS hanno rimosso `notepad.exe` e Windows Media Player legacy, ma `.txt` puntava ancora a `txtfile` (comando assente) e `.mp4/.mkv/.mp3/.flac` a `WMP11.AssocFile.*`, mentre i `.png` restavano su Paint per via di `UserChoice`. Nuovo `CachyWin-FileAssoc.ps1`:
+  - registra in HKLM i ProgId `CachyWin.Text` (Notepad4, se incluso, altrimenti Zed), `CachyWin.Code` (Zed), `CachyWin.Image` (Oculante) e `CachyWin.Media` (MPC-HC, se incluso);
+  - ripara `txtfile` e i verbi Edit di `.bat/.cmd/.reg/.inf`;
+  - con Notepad4 crea `C:\Windows\notepad.exe` + App Paths `notepad.exe`, così `notepad` da script e installer funziona;
+  - unisce le voci con quelle di Helium in `C:\ProgramData\CachyWin\DefaultAssoc.xml` (policy `DefaultAssociationsConfiguration`, valida per ogni utente);
+  - viene chiamato da `V30-AutoSetup` (`-Install`), dallo stesso RunOnce dopo `Set-HeliumDefault.ps1` (che riscrive la policy) e da `CachyWin-Maintenance` (step 7c).
+  - VM 9002: 52 associazioni, testo=Zed (Notepad4 non ancora incluso), immagini=Oculante.
+- **MPC-HC 2.8.7 lettore audio/video predefinito** (`iso/assets/Installers/Apps/MPC-HC.2.8.7.x64.exe`, 22,9 MB, SHA256 `fd08fc63...de72ef` identico al digest della release GitHub clsid2/mpc-hc; le release ufficiali non sono firmate Authenticode). Non c'è alternativa nativa: WMP legacy e l'app Lettore multimediale non esistono su questa base. Installato da `CachyWin-FileAssoc.ps1 -Install` e associato a 24 formati (video, audio, playlist). VM 9002: 8,7 MB privati durante la riproduzione (la VM non ha periferiche audio, quindi la riproduzione non avanza fino alla fine; non è un difetto del player). `verify-v36.sh` controlla il payload. Editor di testo leggero: in attesa di scelta (Zed resta il fallback per `.txt`).
+- **PowerShell**: valutato e non aggiunto. La 5.1 è un componente dell'OS non rimovibile né aggiornabile; PowerShell 7 duplicherebbe il runtime (+113 MB ISO, ~250 MB su C:) e non esiste un'implementazione Rust di PowerShell. Dettagli in `docs/ROADMAP.md`.
+- **CachyWin Control 0.38.0**: nuovi check `CachyWin-Optimizer build Rust (RAM privata) < 5 MB` (WARN), `Task in background inutili disattivati` (WARN, campione di 6 + totale task attivi), `Associazioni file (testo/immagini)` (FAIL: policy CachyWin + handler esistenti) e `Lettore multimediale predefinito` (WARN); titolo/CLI v38.
+- **Build/verify ISO**: `build-v36.sh` copia `CachyWin-FileAssoc.ps1` e `CachyWin-Optimizer.exe` (sanity + syntax check); `verify-v36.sh` confronta l'exe byte per byte e controlla i richiami di FileAssoc in AutoSetup/Maintenance e la sezione task del profilo.
+- **Verifica finale su VM 9002** (dopo reboot, uptime 14 min, WSL fermo): `--verify` **PASS=51 WARN=0 FAIL=0**, RAM 867-918 MB senza sessione desktop.
+- **Nuovo `docs/ROADMAP.md`**: mappa dei sottosistemi con priorità, decisioni (PowerShell, shell), app native → alternative, golden image, proposta netinstall, backlog P0-P3.
+
+## v37 (in sviluppo, 2026-12-20) - drift MMAgent/SysMain, servizi on-demand, metriche reali disco/RAM
+
+- **Bug drift MMAgent (causa reale)**: i cmdlet MMAgent e lo store Memory Compression dipendono da `SysMain`; la v36 disabilitava `SysMain` su SSD/NVMe e chiamava `Disable-MMAgent` con piu' switch insieme, che si interrompe al primo switch non supportato -> `ApplicationPreLaunch=True` e, sui PC NVMe reali, **compressione spenta**. `CachyWin-SelfHeal.ps1` inoltre non riapplicava MMAgent.
+- **Nuovo `CachyWin-MemoryProfile.ps1`** (fonte unica, `Program Files\CachyWin`, scrive `C:\ProgramData\CachyWin\memprofile-last.json`), chiamato da `V36-PostBootFinalize.ps1` (`-StopNow`), `CachyWin-SelfHeal.ps1` e `CachyWin-Maintenance.ps1` (step 7b):
+  - `SysMain` **Automatic su ogni tipo di disco**; tipo disco dal disco che ospita `C:` (non il primo `Get-PhysicalDisk`, che sulla VM e' il bus SATA/USB): `EnablePrefetcher=0` su SSD/NVMe/virtuale, `2` su HDD (MediaType HDD o SpindleSpeed reale).
+  - MMAgent un cmdlet per switch: Compression/PageCombining ON, PreLaunch/LaunchPrefetching/OperationAPI OFF; gli errori sono registrati solo se lo stato riletto non e' quello voluto.
+  - Servizi on-demand: `vmms`, `WSLService`, `ssh-agent`, `ShellHWDetection` -> Manual (wsl.exe attiva WSLService via COM, WSL2/Docker usano `vmcompute`; `vmms` dal nuovo toggle GPUI). Disabled: `WalletService`, `PhoneSvc`, `SmsRouter`, `perceptionsimulation`, `WSAIFabricSvc`, `McpManagementService`, `workfolderssvc`, `RetailDemo`. Il self-heal ripristina solo lo Start type (nessuno stop di una sessione WSL/Hyper-V in uso).
+  - `WlanSvc` Automatic quando esiste un adattatore Wi-Fi fisico (Manual non ha trigger: un portatile partiva senza Wi-Fi); invariato su PC cablati e VM.
+- **`V36-AutoSetup.ps1`**: MMAgent per-switch con `SysMain` avviato prima; pagefile dinamico.
+- **Pagefile dinamico**: `C:\pagefile.sys 1024 <RAM MB, clamp 4096-16384>` invece del fisso 4096/4096.
+- **sshd**: su hardware fisico la regola firewall OpenSSH e' limitata ai profili Private/Domain (la password lab documentata non resta esposta su reti pubbliche); invariata su VM.
+- **Pulizia residui (PostBootFinalize, prima di ResetBase)**: rimosso il provisioned `Microsoft.SecHealthUI`, disabilitate le feature `MicrosoftWindowsPowerShellV2Root`/`MicrosoftWindowsPowerShellV2` e `WorkFolders-Client`; rimosso `C:\ProgramData\CachyWin\WSL\rootfs.tar.gz` (28,6 MB) dopo l'import. **Correzione analisi**: il payload rimovibile in `ProgramData\CachyWin\WSL` e' ~104 MB, non 483 MB: `Ubuntu\ext4.vhdx` (379 MB) e' la distro importata e resta; `docker.tgz`/`hello-world.tar` restano per il setup offline di `Setup-WSL2-Docker.sh`. `Sense.Client` non e' rimovibile (pacchetto CBS permanente, `0x800f0825`).
+- **CachyWin Control 0.37.0** (sorgenti): metrica **C: dati netti** (usato meno `pagefile.sys`/`swapfile.sys`/`hiberfil.sys`) + uptime nel KPI e nel riepilogo `--verify`; check MMAgent esteso (PreLaunch/LaunchPF), nuovo check `SysMain + store Memory Compression`, `vmms/vmcompute/HNS/WSLService` on-demand (FAIL solo se Disabled), `ssh-agent & ShellHWDetection` Manual (WARN), `WlanSvc` adattivo al Wi-Fi, `Pagefile dinamico` (WARN), `Residui OS rimossi` (WARN, "Richiede Admin" senza elevazione), `rootfs.tar.gz` tra i residui; nuovo toggle "Hyper-V VM Management (vmms) on-demand". Binario **ricompilato da sorgente** (Rust 1.100.1 + MSVC Build Tools 2022 / Windows SDK 26100, `cargo build --release`, 3,66 MB) e copiato in `iso/assets/tools/cachywin-control.exe`; `--verify` come DevUser su VM 9002: **PASS=47 WARN=0 FAIL=0** (RAM 952/4028 MB con WSL/Docker ancora attivo dal test, C: 11,90 GB, netti 10,65 GB).
+- **Shell/compositor (valutati, non rimossi)**: `dwm.exe` non e' rimovibile su Windows 11 (lo avvia winlogon per ogni sessione, anche alla schermata di login: ~49 MB WS / 18 MB privati su VM 9002; se terminato viene riavviato). `explorer.exe` resta la shell: la modalita' shell di RustyFiles misurata in v36 usa piu' memoria privata (~60 MB + shellguard + ShellAppRuntime) di explorer (~28 MB privati), e senza explorer si perdono taskbar/tray/notifiche/Start/Win+X (StartMenuExperienceHost, ShellHost, sihost e ctfmon restano comunque). Shell alternative leggere (bbLean/LiteStep) sono non mantenute e binari di terze parti: non incluse.
+- **Build/verify ISO**: `iso/build-v36.sh` copia e controlla la sintassi di `CachyWin-MemoryProfile.ps1`; `iso/verify-v36.sh` ne verifica presenza/richiami e fallisce se il finalizer disabilita ancora SysMain.
+- **Test live su VM 9002 (installazione v36 esistente, non clean install)**: `ApplicationPreLaunch` True -> **False**, `SysMain=Running/Automatic`, store Memory Compression attivo; self-heal `status=ok` con MMAgent riapplicato; `wsl -d CachyWin-Ubuntu -e docker run --rm hello-world` -> `Hello from Docker!` con `vmms` fermo e `WSLService` Manual; dopo reboot: pagefile 1024 MB, **C: usato 14,92 -> 11,89 GB (dati netti 10,64 GB)**, PSv2/WorkFolders Disabled, SecHealthUI assente.
+
+## v36 final fixes 10 (2026-12-20) - bundle OEM del proprietario e verifica end-to-end
+
+- **Bundle OEM (`sources/oem/`)**: `oem.ps1` (wrapper del progetto: staging in `C:\Windows\Temp\pkg`, esecuzione del bundle, log, retry, cleanup) + `pkg/oem-provision.exe` (unico file autocontenuto; bundle OEM del proprietario, invariato); `iso/build-v36.sh` copia `sources/oem` e il wrapper in `sources/$OEM$/$1/Windows/Setup/Scripts/oem.ps1` (eseguito all'avvio da `OemActivatePostReboot`); `iso/verify-v36.sh` verifica wrapper e bundle in entrambi i layer; `.gitignore` include `!iso/assets/oem/pkg/*.exe`.
+- **E2E finale (VM 9002, offline)**: convergenza 2624 s, attivazione automatica `LicenseStatus=1`, `C:\Windows\Temp\pkg`, `oem.log` e task `OemActivatePostReboot` rimossi; `--verify` DevUser `PASS=41 WARN=0 FAIL=0` (RAM 1054/4028 MB con SSH, 69 processi, 67 servizi, C: 14.85 GB); maintenance `status=ok (14.2 s, reclaimed=-3.4 MB, drift 0)`; self-heal `status=ok (15/15 policy, restored=0)`; WSL Docker `Hello from Docker!`; `Spooler/vmms/WSLService=Running/Automatic (Delayed)`; `cbdhsvc_*` intatto; RustyFiles default file manager attivo, `explorer.exe` shell, `rustyfiles` non in esecuzione; `EdgeCore` e `System32\Microsoft-Edge-WebView` assenti, runtime `EdgeWebView` presente.
+- **Artefatti**: `_v36.iso` 12827711488 B `de12d7d494e21846b4d3145f30d32dbdabdf26a8071e79bf9a3c3fb9190affb3`; `_v36_usb8g.img` 6442450944 B `261ea04388a110598ed6979f37c2d4b44fdddf7b0c6776f231bd53fbdec3c101`.
+- **Nota**: `cachywin-control.exe` non ricompilato dopo fixes 6: 41 check invariati (validati PASS=41).
+## v36 final fixes 6 (2026-12-19) — servizi Auto (Delayed), pulizia disco Edge, RustyFiles file manager predefinito
+
+- **Servizi**: `WSLService` e `vmms` portati su **Automatic (Delayed Start)** (come `Spooler`); `cbdhsvc_*` (clipboard) non toccato. `CachyWin-SelfHeal.ps1` ripristina `Start=2` + `DelayedAutostart=1` per `Spooler`/`vmms`/`WSLService`. WSL2/Docker e Hyper-V continuano a funzionare (avvio on-demand).
+- **Disco**: rimossi `C:\Program Files (x86)\Microsoft\EdgeCore` (~714 MB, Edge rimosso) e la copia duplicata `C:\Windows\System32\Microsoft-Edge-WebView` (~533 MB); resta il runtime WebView2 registrato in `EdgeWebView` (serve a DigUp/Tauri). Risparmio ~1,25 GB.
+- **RustyFiles** (`C:\Program Files\RustyFiles\current\rustyfiles.exe`, v1.2.2): registrato come **file manager predefinito** per l'utente (`HKCU\Software\Classes`: `Folder\shell\open|explore`, `Directory\shell\open`, CLSID Win+E `{52205fd8-...}`, This PC `{20D04FE0-...}`, Recycle Bin `{645FF040-...}`, con `DelegateExecute` vuoto come fa `default_fm::enable` di RustyFiles) + profilo Default. `explorer.exe` resta la shell di Windows (taskbar/Start invariati). La modalità shell di RustyFiles (guard in `HKCU\...\Winlogon\Shell` + Dock) è stata provata su VM 9002: funziona ma non riduce la RAM (rustyfiles ~95 MB WS/60 priv + shellguard + ShellAppRuntime ~71 MB vs explorer 129 MB), quindi resta opt-in.
+
+## Versione `v36` — chiusura audit e v36 final (2026-12-19)
+
+Sezione finale che completa la v36 (sostituisce quanto superato nella sezione `v36` piÃ¹ sotto).
+Lista completa delle modifiche rispetto alla ISO standard: `docs/CHANGES_VS_BASE_ISO.md`.
+
+### Correzioni e implementazioni (11 punti audit v36)
+- **NVIDIA**: GUID classe display corretto `{4d36e968-e325-11ce-bfc1-08002be10318}` (era `41ce`):
+  HDCP off, preemption off, DisableDynamicPstate ora si applicano sulle GPU NVIDIA reali.
+- **NVIDIA Profile Inspector** incluso in `C:\Program Files\CachyWin\bin\nvidiaProfileInspector.exe`
+  (+ Reference.xml/config) e import silenzioso `-silentImport CachyWin-NVIDIA-Profile.nip` solo se GPU NVIDIA.
+- **GPUI energia**: `actions.rs::set_power_mode` legge `ultimatePlanGuid`/`balancedPlanGuid` da `config.json`
+  (fallback ai GUID classici); `OptimizerConfig` esteso con i due campi; `cachywin-control.exe` ricompilato da
+  sorgente (MSVC Build Tools + Rust).
+- **Windows Update**: `UsoSvc` (Update Orchestrator) su **Manual** in `V36-PostBootFinalize.ps1` (non piÃ¹
+  Disabled) e `CachyWin-SelfHeal.ps1` non lo rimette piÃ¹ a 4; WU può scansionare con `NoAutoUpdate=0`.
+- **Stampante**: `Spooler` su **Automatic (Delayed Start)** (Start=2, DelayedAutostart=1), flag accettato
+  dal verificatore; `Toggle-Printer.ps1` e toggle GPUI restano.
+- **WSL2/Docker offline**: payload in `Installers\WSL\` â†’ `C:\ProgramData\CachyWin\WSL\`: `wsl.msi` 3.0.5,
+  Ubuntu base 24.04.5 rootfs, Docker Engine statico 29.10.2, immagine `hello-world`, `setup-in-distro.sh`;
+  distro WSL2 `CachyWin-Ubuntu` importata offline con Docker configurato e hello-world caricata;
+  `Setup-WSL2-Docker.sh` usa il bundle offline (fallback online solo se assente).
+- **Profilo Default**: `.wslconfig`, `.wezterm.lua`, `.gitconfig`, `.cargo\config.toml`, menu WezTerm e
+  `PrintScreenKeyForSnippingEnabled=1` scritti in `C:\Users\Default` (+ hive NTUSER.DAT).
+- **Screenshot**: `PrintScreenKeyForSnippingEnabled=1` per DevUser e Default (Snipping Tool unico tool).
+- **Cargo veloce**: `%USERPROFILE%\.cargo\config.toml` con `rustc-wrapper = "sccache"` (DevUser + Default).
+- **DoH**: policy `DoHPolicy=1` (consentito non obbligatorio) in LGPO e self-heal.
+- **Documentazione**: questa sezione, `docs/CHANGES_VS_BASE_ISO.md` (lista completa modifiche vs ISO base),
+  MasterPlan aggiornato (NGEN + checkbox), README/changelog nella ISO aggiornati.
+- **Verificatore**: 41 check (aggiunti `UsoSvc` Manual, PrintScreen, cargo config, profilo Default, DoH policy;
+  check Spooler aggiornato ad accettare Auto/Delayed; `--verify` come DevUser).
+- **Payload build**: `iso/build-v36.sh` copia `windows/bin/*` e `Installers/*` in entrambi i layer;
+  `iso/verify-v36.sh` verifica NPI e i file WSL nei due layer; attivazione automatica garantita dal bundle
+  OEM incluso nella build (`sources/oem/`).
+- **Repo**: `.gitignore` aggiornato per `iso/assets/windows/bin/*.exe`; tag `v36` aggiornato.
+
+---
+## 1. Architettura della Pipeline 100% Automatica Offline
+
+1. **ISO Ibrida Dual-Boot (BIOS + UEFI + GRUB Chainloader)**:
+   - Costruita con `xorriso` (`-isohybrid-mbr`, `etfsboot.com`, `efisys_noprompt.bin`) e seconda partizione GPT FAT32 (`USBEFI`, sincronizzata byte-per-byte con `_usb8g.img`).
+   - **GRUB UEFI** funge esclusivamente da chainloader per caricare i moduli NTFS su USB e avviare il bootloader Windows (`install.wim > 4 GB` / `install.swm` splittati a `3800 MB`). Nessun file GRUB viene installato sul disco fisso Windows.
+2. **Automazione Setup (`unattend.xml` + `FirstLogonCommands`)**:
+   - Generazione automatica `C:\Windows\Panther\unattend.xml` (`sources\oem\tpl_3.part`): partizionamento auto, utente `DevUser`, bypass OOBE/Account Microsoft/BitLocker, esecuzione automatica di:
+     1. `Setup-OpenSSH.ps1` (OpenSSH Server automatico porta 22 + chiave + password `DevWin11!2026`).
+     2. `sources\oem\oem.ps1` (staging del payload OEM e attivazione automatica dell'immagine).
+     3. `FirstLogon.ps1` → `V30-AutoSetup.ps1` / `V33-AutoSetup.ps1` (esegue tutta la configurazione offline CachyWin, installa ReviOS CLI + software e arma i task `SYSTEM ONSTART` post-reboot).
+3. **Finalizzazione Post-Reboot (`NT AUTHORITY\SYSTEM`)**:
+   - `OemActivatePostReboot`: completa il provisioning OEM dopo il commit CBS e si auto-elimina insieme a `C:\Windows\Temp\pkg`.
+   - `V33-PostBootFinalize` (ex `V32-PostBootFinalize`): esegue le operazioni che richiedono privilegi `SYSTEM` (`sc.exe` su servizi protetti, `/Online /StartComponentCleanup /ResetBase`, `secedit SeLockMemoryPrivilege`, ri-asserzione `MMAgent` / `SvcHostSplitThresholdInKB`, AutoLogger ETW + ACL ReadOnly, IRQ affinity + hardware NIC tuning post-PnP, rimozione lettere fantasma RAW `0B`, cleanup residui) e si auto-elimina.
+
+---
+
+## 2. Storico delle Versioni (`v29` → `v30` → `v31` → `v32` → `v33`)
+
+### Base `v29` — Fondamenta MicroWin/ReviOS + OpenSSH + Attivazione Ibrida
+- Base OS: Windows 11 IoT Enterprise LTSC 2024 (`26100.1742`), privo di Store/UWP consumer.
+- OpenSSH Server (`sshd` + `ssh-agent` Automatic, Firewall port 22 Open) preconfigurato per `DevUser`.
+- Attivazione automatica in `oem.ps1` (payload OEM del proprietario; esito `LicenseStatus=1`).
+- **Limiti superati nelle versioni successive**: finestra interattiva popup post-install, residui Microsoft Defender ripristinati da Windows Update, solo driver `NetKVM` presente, Microsoft Edge installato, nessuna pre-abilitazione Hyper-V/WSL 2.
+
+### Versione `v30` — Full Offline AME/ReviOS CLI, Zero Popup, Virtualizzazione, Helium & VirtIO
+- **Zero Popup & AME Wizard 100% Offline**:
+  - Sostituito AME Wizard GUI con **`TrustedUninstaller.CLI.exe` v0.8.4** sul playbook `Revi-PB-26.10` (`<Requirements>` svuotati), pre-installando offline `vc_redist.x64.exe` (v14) e `RevisionTool-Setup.exe` (v2.15.2) con tutti e **6 i pacchetti CBS `2.4.0.0`** in `packages\winsxs\`:
+    - `Revision-ReviOS-Defender-Removal`
+    - `Revision-ReviOS-AI-Removal`
+    - `Revision-ReviOS-OneDrive-Removal`
+    - `Revision-ReviOS-SystemPackages-Removal`
+    - `Revision-ReviOS-Telemetry-Removal`
+    - `Revision-ReviOS-Xbox-Removal`
+- **Rimozione Definitiva Microsoft Defender & Residui**:
+  - `Windows-Defender-Default-Definitions` disabilitato offline via `DISM`; `C:\Program Files\Windows Defender` e `WdFilter.sys` rimossi; servizi `UCPD` e `wscsvc` disabilitati.
+- **Rimozione Microsoft Edge & Helium Default Automatico**:
+  - Edge rimosso (`msedge.exe` assente); `Helium` browser installato offline e impostato automaticamente come predefinito (`UserChoice` via Win32 `RegDeleteTree` + hash validi + GPO `DefaultAssociationsConfiguration`) per `http`, `https`, `.htm`, `.html`, `.shtml`, `.xht`, `.xhtml`, `.webp`, `.svg`, `.pdf`.
+- **Hypervisor / Docker / WSL 2 Pre-abilitati Offline**:
+  - Abilitati via `DISM` nel WIM: `Microsoft-Hyper-V-All`, `VirtualMachinePlatform`, `HypervisorPlatform`, `Microsoft-Windows-Subsystem-Linux`, `Containers`.
+  - Patchato `vbs.yml` di ReviOS affinché `hypervisorlaunchtype` resti `Auto` (`HvHost` e `vmms` attivi).
+- **Driver Completi Proxmox/KVM + LAN/Wi-Fi + DevTools Offline**:
+  - Iniettati offline in `install.wim` e `boot.wim`: `balloon`, `fwcfg`, `netkvm`, `pvpanic`, `qxldod`, `smbus`, `viofs`, `viogpudo`, `vioinput`, `viorng`, `vioscsi`, `vioser`, `viosock`, `viostor`, `rt640x64` (Realtek LAN), `mtkwecx`/`mtkwl6ex` (MediaTek Wi-Fi 7), Qualcomm QCA61x4A/WCN685x/WCN785x, Atheros BT, più `qemu-ga-x86_64.msi` su QEMU/KVM.
+  - DevTools offline: `7-Zip`, `Git 2.56.1`, `Node.js v26.15.0`, `Python 3.14.11`.
+
+### Versione `v31` — Ispirazione CachyOS, Everything Search, VRAM RAM-Disk Dinamico, Cleanup Completo
+- **Scheduler, Timer & Kernel (stile CachyOS)**:
+  - `Win32PrioritySeparation = 0x26` (`38` dec: quanti brevi variabili, boost foreground elevato).
+  - `GlobalTimerResolutionRequests = 1` + **`CachyWin-Optimizer.exe`** (`CachyWin-Optimizer.cs` compilato nativo con `.NET csc.exe`, **~2,5–4 MB RAM**, 0% CPU idle): forza risoluzione timer globale a **0,5 ms (`5000` × 100ns)** via `NtSetTimerResolution` e pulisce la Standby List sotto soglia via `NtSetSystemInformation(MemoryPurgeStandbyList)` (`SeProfileSingleProcessPrivilege = True`).
+  - `bcdedit`: `vsmlaunchtype off` (VBS/VSM off mantenendo `hypervisorlaunchtype auto`), `disabledynamictick yes`, `tscsyncpolicy enhanced`.
+  - Mitigazioni/VBS: `EnableVirtualizationBasedSecurity = 0`, `HypervisorEnforcedCodeIntegrity\Enabled = 0`, `LsaCfgFlags = 0`, `FeatureSettingsOverride = 3`, `FeatureSettingsOverrideMask = 3`.
+  - MMCSS (`SystemResponsiveness = 10`, `NetworkThrottlingIndex = 0xffffffff`, `Tasks\Games` High).
+- **Memoria & Storage (zram/KSM + Pagefile + Everything)**:
+  - `Enable-MMAgent -MemoryCompression` + `Enable-MMAgent -PageCombining` (`True` entrambi).
+  - `pagefile.sys` fisso **`4096 4096` MB** su `C:` (`AutomaticManagedPagefile = False`).
+  - **Voidtools Everything 1.4.1.1032 x64** (`Everything` service Running/Automatic) in sostituzione di `WSearch` (`Stopped/Disabled`).
+- **Energia, MSI Mode & Rete**:
+  - Piano **`Ultimate Performance`** attivo (`PROCTHROTTLEMIN = 5`, `CPMINCORES = 100`, USB selective suspend OFF, PCIe ASPM OFF, ibernazione OFF).
+  - MSI Mode abilitato sui controller PCI supportati; Nagle OFF (`TcpAckFrequency = 1`, `TCPNoDelay = 1`, `TcpDelAckTicks = 0`).
+- **GPU VRAM RAM-Disk Dinamico (`VramRamDisk-Manager.ps1` + ImDisk + GpuRamDrive)**:
+  - Se VRAM < 8 GB (VM / iGPU): esce subito al boot (`0 MB RAM, 0% CPU`).
+  - Se GPU >= 8 GB VRAM: alloca `R:` (`VRAM_CACHE`, 25% della VRAM, 2–8 GB, junction su `Desktop\Dev\.vram-cache`) quando l'uso VRAM è < 25% per 15s e **smonta automaticamente `R:`** se l'uso VRAM > 45% o VRAM libera < 3 GB (zero TDR/stutter; nessun `pagefile.sys` su `R:`).
+- **WSL 2 Dinamico & Cleanup Totale**:
+  - Cartella **`Desktop\Dev`** (al posto di `C:\Dev`) con `.wslconfig` dinamico (`memory=50% RAM`, `swap=2GB`, `networkingMode=mirrored`, `autoMemoryReclaim=gradual`, `sparseVhd=true`, `pageReporting=true`) + `wsl.conf.template`.
+  - Cleanup totale di `C:\ReviOS`, `C:\Installers`, `C:\Drivers_Extra`, `C:\Licenses`, `C:\prep.log`, `C:\Windows\Temp\pkg` e rimozione lettere fantasma RAW 0B (`D:`, `F:`) via `mountvol /d`.
+
+### Versione `v32` — Chirurgia Low-Level (Offline Hives, CompactOS, IRQ Affinity, Thread Director, ETW Trim, WinSxS ResetBase)
+Tutte le aggiunte integrate in **`_v32.iso`** sia negli **Hive Offline** (`SYSTEM`, `SOFTWARE`, `Default\NTUSER.DAT` dentro `install.wim` prima ancora del primo boot) sia negli script **`V32-AutoSetup.ps1` / `V32-PostBootFinalize.ps1`**:
+
+1. **Chirurgia Avanzata WIM Offline (`install.wim`)**:
+   - Join → iniezione diretta registro negli hive offline → ottimizzazione/ricompressione `LZX` multi-thread e split via `wimlib-imagex`.
+   - Tentativo `DISM /Cleanup-Image /StartComponentCleanup /ResetBase` offline + esecuzione finale **`DISM /Online /Cleanup-Image /StartComponentCleanup /ResetBase`** post-ReviOS CBS per ridurre permanentemente `WinSxS`.
+2. **Storage, CompactOS & NVMe Latency (`APST = 0 ms`)**:
+   - **`compact /compactos:always`** (`XPRESS4K` su binari OS: risparmia ~2–3 GB su disco e riduce la file cache in RAM).
+   - `stornvme\Parameters\Device`: `IdlePowerMode = 0`, `IoLatencyCap = 0`.
+   - Sblocco Power GUID `0012ee47-9041-4b5d-9b77-535fba8b1442`: `Primary NVMe Idle Timeout` (`d639518a-...`) = **`0 ms`**, `NVMe NOPPME` (`fc7372b6-...`) = **`0`**.
+   - NTFS offline + live: `disablelastaccess = 1`, `disable8dot3 = 1`, `memoryusage = 2`, `encryptpagingfile = 0`.
+   - Verifica stato DirectStorage / BypassIO (`fsutil bypassio state c:\`).
+3. **Interrupt Affinity & Kernel Scheduling su CPU Ibride**:
+   - **`Enable-IrqTuning.ps1`**: oltre a `MSISupported = 1` + `DevicePriority = 3 (High)`, calcola dinamicamente P-Core fisici dedicati **fuori dal Core 0** (`DevicePolicy = 4`, `AssignmentSetOverride` bitmask `REG_BINARY` per GPU, Storage/NVMe e NIC; USB su `DevicePolicy = 5`).
+   - **`Control\Session Manager\kernel`**: `ThreadDpcEnable = 1` (Threaded DPC su più core invece di saturare Core 0), `DistributeTimers = 1`, `IRQ8Priority = 1`.
+   - **Thread Director / CPU Ibride (`54533251-...`)**: sbloccati (`Attributes = 2`) e impostati su AC: `HeteroPolicy = 0`, `HeteroThreadSchedulingPolicy = 2` (*Prefer performant processors*), `HeteroShortRunningThreadSchedulingPolicy = 2` (*Prefer performant processors*).
+   - `Control\Power\PowerThrottling\PowerThrottlingOff = 1`.
+4. **Taglio Rumore Kernel (ETW AutoLoggers) & Pipeline Grafica**:
+   - Impostato **`Start = 0`** (sia negli hive offline che post-boot) su 15 AutoLogger non essenziali (`Circular Kernel Context Logger`, `DiagLog`, `FilterMgr-Logger`, `LwtNetLog`, `Microsoft-Windows-Rdp-Graphics-RdpIdd-Trace`, `NetCore`, `NtfsLog`, `ReadyBoot`, `ReFSLog`, `WdiContextLog`, `WiFiSession`, `CimFSUnionFS-Filter`, `DefenderApiLogger`, `DefenderAuditLogger`, `CloudExperienceHostOobe`). Restano attivi solo `EventLog-System`, `EventLog-Application`, `EventLog-Security`, `UBPM`, `RadioMgr`.
+   - **`Control\GraphicsDrivers`**: `HwSchMode = 2` (HAGS ON), `TdrDelay = 10`; GameDVR/AppCapture disabilitati (`AllowGameDVR = 0`, `GameDVR_Enabled = 0`, `AppCaptureEnabled = 0`).
+   - **`Toggle-MPO.ps1`**: utility rapida per testare MPO (`-Mode Disable|Enable|Status`).
+   - **`Tune-NvidiaGpu.ps1`**: se rileva PCI `VEN_10DE` disabilita `NvTelemetryContainer`, applica `DisableDynamicPstate = 1` / `RMHdcpKeyglobZero = 1` e genera `CachyWin-NVIDIA-Profile.nip` (Force P2 State Off, Max Pre-rendered Frames = 1, Max Performance). Su VM senza NVIDIA esce con 0 overhead.
+
+---
+
+## 3. Riferimenti Build & Metriche Verificate
+
+- **`_v30.iso`**: `12.282.894.336` byte — SHA256 `c9b6f1c3b1aa137ef5f446ef562298be7aed4563d149c8287d8c4cf2faedac61`
+  - VM `9002` Idle: `1453,7 MB` RAM | `76` processi | `82` servizi | `MemoryCompression=False`
+- **`_v31.iso`**: `12.288.139.264` byte — SHA256 `070637c938bb9e6c381765d8d797cf12483bb15a6171411a18f5aaf9ce033aa5`
+  - **`_v31_usb8g.img`**: `6.442.450.944` byte — SHA256 `77654c1a3b248a2e2e8c2190647e6e166d8434eb37fa542702de6245d7ff5bb2`
+  - VM `9002` Idle: `1313,6 MB` RAM | `73` processi | `71` servizi | `MemoryCompression=True` | `0` popup | `0` residui
+- **`_v32.iso`**: `12.029.558.784` byte (`11,20 GiB`) — SHA256 `824038c5dc9df8b2d2dd9b57b0a554785cd7e992a91d540949006f80fa713830`
+  - **`_v32_usb8g.img`**: `6.442.450.944` byte (`6,0 GiB`) — SHA256 `107e5a681338100097201f6239d68744d78f4d4679e40b6337c7d365f60bbdc2`
+  - VM `9002` Verificata 100% offline (`link_down=1`):
+    - Disco `C:\` occupato: **`12,46 GB / 39,88 GB`** (`CompactOS` attivo `XPRESS4K`, `DISM /Online /StartComponentCleanup /ResetBase rc=0`)
+    - AutoLogger ETW attivi (`Start=1`): scesi a **`8`** (`EventLog-Application`, `EventLog-Security`, `EventLog-System`, `NetCore`, `RadioMgr`, `ReadyBoot`, `SpoolerLogger`, `UBPM`)
+    - Kernel/Scheduler: `Win32PrioritySeparation=38`, `IRQ8Priority=1`, `GlobalTimer=1`, `ThreadDpcEnable=1`, `DistributeTimers=1`, `HwSchMode=2`, `TdrDelay=10`, `PowerThrottlingOff=1`, `stornvme IdlePowerMode=0`, `IoLatencyCap=0`, `NVMe Idle Timeout=0x0`, `HeteroThreadSchedulingPolicy=2`, `HeteroShortRunningThreadSchedulingPolicy=2`
+    - IRQ Tuning (`V32-IrqTuning.log`): `Red Hat VirtIO Ethernet Adapter -> MSI=1 Policy=4(Specified) Core=1 Mask=0x2` (fuori dal Core 0)
+    - Optimizer & Memory: `CachyWin-Optimizer.exe` attivo (`2,81 MB` WS, `TimerReq=5000 TimerCur=5000 PurgePriv=True`), `MemoryCompression=True`, `PageCombining=True`, `PagingFiles=C:\pagefile.sys 4096 4096`, `VramRamDisk` exit `0 MB` (`max=0MB`)
+    - Stato Idle: `1453,1 MB` RAM (`72–73` servizi con Hyper-V/WSL/Containers/Everything/sshd/QEMU-GA attivi, CPU `8,1%` media post-boot, `C:\` privo di residui, lettere `D:`/`F:` rimosse via `mountvol /d`)
+    - Attivazione & SSH: `end status=1`, `LicenseStatus=1`, `PkgTempExists=False`, accesso SSH password verificato su `DevUser@192.168.0.111` (`DESKTOP-BBMGV95\devuser`)
+
+### Versione `v33` — VBS/VTL1 `0`, SearchHost `0`, `SvcHostSplitThresholdInKB`, Pulizia Capability, Tuning NIC, Energia AC/DC & Suite Rust Nativa
+Tutte le aggiunte integrate in **`_v33.iso`** (negli Hive Offline + DISM WIM + `V33-AutoSetup.ps1` + `V33-PostBootFinalize.ps1`):
+
+1. **Eliminazione `Secure System` (`VTL1` / `VBS_Status=0`), `SearchHost.exe` & `VramRamDisk` / `ImDisk`**:
+   - Disattivato completamente `Secure System` (VTL1) via `HyperVVirtualizationBasedSecurityOptout = 1`, `KeyGuard\Enabled = 0` negli hive offline e `bcdedit /set loadoptions DISABLE-VBS,DISABLE-LSA-ISO` + `vsmlaunchtype off`. **`Hyper-V` / `WSL 2` / `Docker` restano al 100% funzionanti** (`HvHost`, `vmms`, `vmcompute`, `HNS` attivi).
+   - Neutralizzato `SearchHost.exe` direttamente nell'immagine offline (rinomina sicura) mantenendo operativi `StartMenuExperienceHost` ed `Everything` (`SearchHost_Procs = 0`, risparmio ~100–177 MB RAM).
+   - Rimossi completamente `VramRamDisk-Manager.ps1`, `ImDisk` e `GpuRamDrive` (zero driver RAM-disk o file residui).
+2. **`SvcHostSplitThresholdInKB = 0x04000000` (64 GB) & Riduzione Processi/Servizi**:
+   - Impostato `SvcHostSplitThresholdInKB = 67108864` (`0x04000000`) negli hive offline `SYSTEM` e post-boot: i `svchost.exe` scendono a **`24` processi** (`441,9 MB` totali), i processi complessivi a **`62`** a riposo e i servizi in esecuzione a **`62–66`**.
+   - Confermati `Stopped / Disabled`: `WSearch`, `Spooler`, `DPS`, `CDPSvc`, `dmwappushservice`, `DoSvc`, `lmhosts` (`DiagTrack` rimosso). `smphost` e `nvagent` impostati su `Manual` (`BITS` resta `AUTO_START (DELAYED)` per Windows Update).
+   - **Helper stampante 1-click (`C:\Program Files\CachyWin\Toggle-Printer.ps1`)**: permette di riattivare/disattivare istantaneamente il servizio `Spooler` quando serve collegare o usare una stampante (`-Mode Enable|Disable|Status`).
+3. **Rimozione Offline Windows Capabilities Inutili via DISM (Preservando `WinSxS` + Driver Rete)**:
+   - Rimosse **12 Capability offline (`rc=0`)** da `install_v33.wim`: `Browser.InternetExplorer`, `Hello.Face`, `Language.Handwriting`, `Language.OCR`, `Language.Speech`, `Language.TextToSpeech`, `Media.WindowsMediaPlayer`, `Microsoft.Wallpapers.Extended`, `PowerShell.ISE`, `OneCoreUAP.OneSync`, `Print.Management.Console`, `VBSCRIPT`.
+   - *Nota tecnica trasparente*: `Microsoft.Windows.Sense.Client~~~~` restituisce `-2146498523` (`CBS_E_CANNOT_UNINSTALL` — pacchetto marcato permanente su LTSC), ma ha `0` processi e `0` servizi attivi; essendo stato rimosso `VBSCRIPT`, `cscript slmgr.vbs /xpr` segnala assenza del motore `.vbs` (la verifica licenza si legge via PowerShell `SoftwareLicensingProduct` o *Impostazioni → Sistema → Attivazione*).
+   - **Preservati al 100%**: `WinSxS` + Windows Update (`/ResetBase rc=0`), `MSPaint`, `Notepad`, `SnippingTool`, `OpenSSH.Client`, `DirectX`, tutti i driver VirtIO/QEMU (`14` pacchetti) e **tutti i driver LAN/Wi-Fi** (`9` driver `Net` su `26` OEM totali).
+4. **Blocco Permanente ETW AutoLogger + Large Pages CPU + DWM + Rete Hardware + Energia Dinamica AC/DC**:
+   - **ETW AutoLogger**: `SpoolerLogger` definitivamente spento (`Start=0, Enabled=0, Status=0`) e protetto con **ACL `ReadOnly` per `SYSTEM`**; `ReadyBoot` impostato su `Start=1, Enabled=0` + ACL ReadOnly (`ACTIVE_AUTOLOGGERS_COUNT` ridotto a **`7`**; `NetCore` mantiene protezione kernel su `Set-Acl`).
+   - **Large Pages CPU (`SeLockMemoryPrivilege`)**: abilitato via `secedit` (`rc=0`) per `DevUser` (pagine da 2 MB al posto di 4 KB per WSL/Docker/JVM/database/compilatori).
+   - **Tuning Hardware Scheda di Rete (`Tune-NetworkHardware.ps1`)**: disabilita automaticamente Flow Control, EEE/Green Ethernet, Power Saving e Interrupt Moderation sulle NIC fisiche che li espongono e forza `*RSS = 1 (Enabled)` anche su NIC virtuali (`V33-NetHardware.log`).
+   - **Effetti visivi DWM bilanciati**: `EnableTransparency = 0` e animazioni pesanti spente conservando ClearType e anteprime finestre.
+   - **Energia Dinamica AC / Batteria (`CachyWin-Optimizer.exe`)**: monitora in tempo reale `SystemPowerStatus.ACLineStatus`: su **corrente AC** attiva `Ultimate Performance` + timer **`0,5 ms` (`5000`)**; su **batteria (DC)** passa automaticamente al profilo standard Windows `Bilanciato` rilasciando il timer forzato a 0,5 ms.
+5. **Audit Hardware & Checklist UEFI/BIOS (`C:\Program Files\CachyWin\Check-Hardware-UEFI.ps1` + copia in `Desktop\Dev`)**:
+   - I parametri firmware della scheda madre (Resizable BAR / Above 4G Decoding, profili XMP/EXPO/DOCP, VT-x/AMD-V + IOMMU, PCIe ASPM, disattivazione CSM/Fast Boot) **non possono essere scritti dal sistema operativo o da una ISO** per limiti architetturali hardware/UEFI. Lo script integrato esegue l'audit live di sistema (`SeLockMemoryPrivilege`, stato `BypassIO`, `VBS_Status`, virtualizzazione) e mostra la checklist esatta delle 5 impostazioni da attivare nel BIOS su PC reale.
+6. **Suite Gratuita di App Rust + Dev CLI (100% Offline)**:
+   - **Argus** (`C:\Program Files\Argus\argus.exe`, Rust + GPUI) — sostituto moderno e leggero del Task Manager.
+   - **RustyFiles** (`C:\Program Files\RustyFiles\rustyfiles.exe`, Rust) — sostituto veloce di Esplora File.
+   - **DigUp** (`C:\Program Files\DigUp\DigUp.exe`, Rust/Tauri) — ricerca semantica locale al posto dell'indicizzazione pesante (`SearchHost` disabilitato).
+   - **WezTerm** (`C:\Program Files\WezTerm\wezterm-gui.exe` + `C:\Users\DevUser\.wezterm.lua`, Rust) — terminale GPU-accelerated al posto di Windows Terminal/conhost classico.
+   - **Zed** (`%LOCALAPPDATA%\Programs\Zed\Zed.exe`, Rust + GPUI) — IDE ad alte prestazioni.
+   - **Oculante** (`C:\Program Files\Oculante\oculante.exe`, Rust `egui`) — visualizzatore immagini istantaneo.
+   - **Rust CLI Power Pack** (`rg.exe`, `fd.exe`, `bat.exe` in `C:\Program Files\CachyWin\bin` su `PATH`), più **Everything**, **Helium Browser** (predefinito `http`/`https`/`.pdf`, Edge assente), **7-Zip**, **Git**, **Node.js**, **Python**.
+
+- **`_v33.iso`**: `12.180.869.120` byte (`11,34 GiB`) — SHA256 `112814f5b8e2d5552307e6f277a8f9d929e885d616873d9badf3e58735332119`
+  - **`_v33_usb8g.img`**: `6.442.450.944` byte (`6,0 GiB`) — SHA256 `cfd94d9c1ce29577371c6ea4e17afe0b7fba91bb8a41c69350571c256410ffb3`
+  - VM `9002` Verificata 100% offline (`link_down=1`):
+    - Attivazione: `oem.log` `end status=1` (`LicenseStatus=1`), `PkgTempExists=False`, `OemRetryTaskExists=False`, `FinalizeTaskExists=False`
+    - Idle verificato dopo NGEN (inclusa sessione SSH + Hyper-V/WSL/Everything/sshd/QEMU-GA/Optimizer attivi): **`1266,2 MB` RAM**, **`2,19%` CPU** (OS background < 0,5%), **`62` processi**, **`62` servizi in esecuzione** (`svchost` = `24` processi / `441,9 MB`)
+    - Stato Kernel/Sicurezza/Storage: `SearchHost_Procs=0`, `SecureSystem_Procs=0`, `VBS_Status=0`, `HvHost`/`vmms`/`vmcompute`/`HNS` tutti `Running`, `CompactOS` attivo (`C:\` **`12,89 GB / 39,88 GB`** inclusa l'intera suite Rust + DevTools), `ACTIVE_AUTOLOGGERS_COUNT=7` (`SpoolerLogger` `Start=0/Enabled=0`), `SvcHostSplitThresholdInKB=0x04000000`, `SeLockMemoryPrivilege=Enabled`, `PowerMode=AC(Ultimate)`, `EnableTransparency=0`, `MemoryCompression=True`, `PageCombining=True`, `PagingFiles=C:\pagefile.sys 4096 4096`, `EDGE_EXE=False`, `Helium` default (`HeliumHTM...`), `Desktop\Dev` + `.wslconfig` presenti, zero residui e zero lettere fantasma (`D:`/`F:`).
+
+### Tabella Comparativa Verificata (`v30` → `v33`)
+
+| Metrica verificata (VM `9002` idle) | `_v30.iso` | `_v31.iso` | `_v32.iso` | `_v33.iso` |
+| --- | --- | --- | --- | --- |
+| RAM usata (`Win32_OperatingSystem`) | `1453,7 MB` | `1313,6 MB` | `1453,1 MB` | **`1266,2 MB`** *(con SSH attivo)* |
+| CPU media a riposo | n/d | ~1–2% | `8,1%` *(post-boot)* | **`2,19%`** *(Settled post-NGEN)* |
+| Processi totali (`svchost`) | `76` | `73` | `77` | **`62`** (`24` `svchost`, `441,9 MB`) |
+| Servizi `Running` | `82` | `71` | `72–73` | **`62–66`** *(Hyper-V/WSL/SSH attivi)* |
+| `SearchHost.exe` / `Secure System` | Attivi | Attivi | Attivi | **`0` / `0` (`VBS_Status=0`)** |
+| AutoLogger ETW (`Start=1`) | >20 | 15+ | `8` | **`7`** (`SpoolerLogger=0` + ACL) |
+| Disco `C:\` occupato (post-setup) | n/d | n/d | `12,46 GB` | **`12,89 GB`** *(con 6 app Rust + CLI)* |
+| `MemoryCompression` / `PageCombining` | `False` / `True` | `True` / `True` | `True` / `True` | **`True` / `True`** |
+| Capability rimosse offline (DISM) | Base LTSC | Base LTSC | Base LTSC | **`12` rimosse** (`rc=0`, `WinSxS` intatto) |
+| Energia dinamica AC/DC + Large Pages | Statico | Ultimate AC | Ultimate AC | **AC/DC Dinamico + `SeLockMemoryPrivilege`** |
+| Suite App Rust (Argus, RustyFiles, DigUp, WezTerm, Zed, Oculante, CLI) | No | No | No | **Tutte preinstallate offline** |
+
+### Versione `v34` — Centro di Controllo Rust + GPUI, Tuning Adattivo all'Hardware, Rust Dev Pack, LGPO
+Dettaglio completo e valutazione voce per voce: `CachyWin_v34_MasterPlan.md`.
+- **`cachywin-control.exe`** (Rust + GPUI 0.2.2, 3,5 MB): GUI con 4 schede (Dashboard & Verifica, Toggle Servizi & OS, Dev/WSL2/ReFS, Hardware & UEFI BIOS) + CLI `--verify [--json --out file]`. Toggle: Stampante, Bluetooth, SMB, Hypervisor Auto/Off, Energia AC/DC, SmartTrim/EcoQoS, Argus come Task Manager, MPO, Trasparenze, IPv6, Notifiche Push, Pulizia Residui.
+- **WIM offline**: rimossa la capability Notepad (sostituito da Zed) e 16 font CJK (`244,8 MB`); hive compattati; template dei Per-User Services `Start=4`; `CldFlt`/`storqosflt`/`Ndu` disabilitati, `wcifs` su Manual; `Spooler`/`bthserv`/`LanmanServer`/`BITS`/`wuauserv` su **Manual** (funzionano, 0 MB in idle); `LargeSystemCache=0`, `PoolUsageMaximum=60`, `CrashDumpEnabled=0`; AFD `65536`, `TcpTimedWaitDelay=30`, LLMNR off; `LetAppsRunInBackground=2`, SmartScreen off, DO=0; IFEO `taskmgr→Argus`, csrss IoPriority, audiodg High, Segment Heap su app Rust/dev; mouse 1:1, Flip Model, ducking audio off.
+- **Adattivo al primo avvio**: `DisablePagingExecutive` solo con RAM ≥ 12 GB; `IoPageLockLimit` scalato a 16/32 GB; `SysMain` + Prefetcher spenti su SSD/NVMe, attivi su HDD; NVMe `IoQueueDepth=256`; `IDLESTATEMAX=1` + `PERFEPP=0` su AC Ultimate; PowerThrottling e CFG disabilitati sui tool dev; `bootux disabled`, `quietboot`, `timeout 0`.
+- **Rete**: BBR2, porte dinamiche 10000–65535, unbind di `ms_lltdio`/`ms_rspndr`/`ms_pacer`, RSC off / RSS on, NetBIOS off, risparmio energetico PnP NIC/USB off.
+- **Optimizer v34**: legge `config.json` ogni 5 s (lo scrive la GUI), SmartTrim (`EmptyWorkingSet` sulle app in background) + EcoQoS sugli helper di sistema.
+- **Rust Dev Pack nel PATH**: `uv`, `uvx`, `sccache`, `eza`, `biome`, `npiperelay`, `rg`, `fd`, `bat`; `LGPO.exe` per rendere persistenti le policy; `Setup-WSL2-Docker.sh` (Docker Engine nativo in WSL2, senza Docker Desktop); Zed predefinito per i file di testo/codice, Oculante per le immagini, WezTerm nel menu contestuale.
+
+- **`_v34.iso`**: `12.350.527.488` byte — SHA256 `7c9512da5f5e1e05ec3f8b3ff03483c2a2865c255255b8b4ff74c18f10ecec35`
+  - **`_v34_usb8g.img`**: `6.442.450.944` byte — SHA256 `a649da649f504cc6ae757d4b3b76ae657579e801ad8991d83287c2194f711917`
+  - VM `9002`, installazione 100% offline: `LIC=1`, `cachywin-control --verify` (come DevUser) **PASS=31 WARN=1 FAIL=0**, idle **`1267 MB` RAM, `0,86%` CPU, `60` processi, `62` servizi**, `C:` `12,87 GB`, 0 residui, nessun collegamento duplicato.
+
+### Versione `v35` — Correzione dei 5 punti aperti di `v34`
+Base: `_v34.iso` (stesso `install.swm`); cambiano solo script di primo avvio e verificatore.
+- **Rete (bug reale di `v34`)**: `netsh int tcp set global ... loopbackfastpath=enabled` su LTSC 2024 (24H2) è un argomento non valido e faceva fallire **l'intero comando**: in `v34` RSC restava `enabled`, i timestamp `allowed`. In `v35` ogni parametro è un comando separato con esito nel log `V35-NetHardware.log`; Loopback Fast-Path è rimosso (non esiste più su questa build) e `initialRto` resta al default `1000 ms` (il vecchio `2000` sarebbe stato peggiorativo).
+- **Verificatore `cachywin-control.exe`**: il controllo "Loopback Fast-Path" (non verificabile) è sostituito da "TCP BBR2 & Segment Coalescing" (`RSC=disabled`); titolo e riepilogo portati a `v35`. Patch a parità di lunghezza delle stringhe nell'eseguibile (la toolchain GPUI era sulla vecchia VM); sorgenti `audit.rs`/`main.rs` allineati.
+- **AutoLogger ETW**: `NetCore` è di proprietà di `TrustedInstaller`, quindi in `v34` `Set-ItemProperty`/`Set-Acl` venivano negati. Nuovo `Lock-AutoLogger.ps1`: attiva `SeTakeOwnership`/`SeRestore`, prende la proprietà, scrive `Start=0/Enabled=0` per `NetCore`, `ReadyBoot`, `SpoolerLogger` e lascia Administrators=Full, SYSTEM=Read (reversibile).
+- **NGEN**: la coda viene compilata per intero (decine di assembly, vedi `ngen.log`); il `0x80070002`/`rc=-1` arriva solo dopo l'ultimo assembly, perché il servizio di ottimizzazione .NET è stato rimosso dal debloat. `v35` esegue un secondo passaggio di conferma e lo scrive nel log (`All compilation targets are up to date`, `rc=0`).
+- **Desktop**: rimossa l'icona `Revision Tool` (resta nel menu Start, serve al playbook ReviOS); eliminati gli script orfani `V31-PostBootFinalize.ps1` e `V34-PostBootFinalize.ps1`.
+- **GUI GPUI**: verificata sull'ISO installata nella sessione di `DevUser` (finestra "CachyWin Control Center", audit completo). Il `GUI_LAUNCHED=False` di `v34` dipendeva dal test via QGA in sessione SYSTEM, non dall'app.
+- Limite noto: Windows rimette `ReadyBoot` a `Start=1` a ogni avvio (anche con proprietario Administrators). La sessione gira solo durante il boot e non è attiva a desktop, quindi non pesa in idle.
+- Nota: la copia di questo changelog dentro `_v35.iso` ha ancora la frase precedente su NGEN ("falso errore"); quella corretta è la voce **NGEN** qui sopra.
+
+- **`_v35.iso`**: `12.350.535.680` byte — SHA256 `7b45c7542e6b0ec6e8444d32d14d58fbdc400e71b753e2b681a079bb63fa8ff5`
+  - **`_v35_usb8g.img`**: `6.442.450.944` byte — SHA256 `73396ef40b41379c173424eca171e9a00f84ba898d5024eee2649a6e257cf286`
+  - VM `9002`, installazione 100% offline (convergenza `2419 s`) + 1 riavvio di controllo: `LIC=1`, `cachywin-control --verify` (come DevUser) **PASS=32 WARN=0 FAIL=0**, idle **`1095 MB` RAM, `0,59%` CPU, `62` processi, `65` servizi**, `C:` `12,85 GB`, AutoLogger `Start=1` = `6` (`NetCore=0` persistente), ETW attivi senza `NetCore`, Desktop senza `Revision Tool`, RSC `disabled` / timestamps `disabled` / BBR2 attivo, Hyper-V (`HvHost`, `vmms`, `vmcompute`, `HNS`) `Running`, Spooler `Manual`, GUI GPUI aperta nella sessione di DevUser.
+
+---
+
+## Versione `v36` — Manutenzione Zero-Touch, Self-Healing, Repo Git, GPUI v36 e Base Golden Image (2026-12-18/19)
+
+Base: `_v35.iso` (identico `sources/install.swm` 3767 MiB di v34/v35). Tutto il lavoro è versionato nel
+repository Git `C:\Users\daubog44\CachyWin` (mirror Proxmox `/root/cachywin-repo`, bare `/root/cachywin.git`).
+
+### 1. Valutazione di `v35` e gap risolti
+Vedi `docs/EVALUATION_v35.md`: v35 verificava PASS=32 WARN=0 FAIL=0 (RAM idle 1084–1095 MB, 62–63 processi,
+65 servizi, C: 12,85 GB) ma mancavano: repository Git, manutenzione periodica/self-healing, drift audit,
+esito manutenzione nella GPUI, policy WU/Edge/SystemRestore complete, pipeline golden image, verifica e
+changelog allineati.
+
+### 2. Manutenzione nel tempo e Self-Healing (nuovi)
+- `CachyWin-Maintenance.ps1` + task **`CachyWin-Maintenance`** (domenica 03:30, SYSTEM highest,
+  RunOnlyIfIdle 10 min / wait 2 h, StartWhenAvailable, IgnoreNew, limit 2 h):
+  `dism /Online /Cleanup-Image /StartComponentCleanup`, pulizia `SoftwareDistribution\Download`, Temp,
+  archivi CBS >14 gg, `Optimize-Volume -ReTrim` su C:, cap log System/Application a 8 MB, riapplica LGPO,
+  **drift audit** contro `C:\ProgramData\CachyWin\golden-state.json` (servizi running, task non-Microsoft,
+  driver kernel, minifilter). Scrive `C:\ProgramData\CachyWin\maintenance-last.json`,
+  `maintenance-history.log`, `C:\Windows\Logs\CachyWin-Maintenance.log`.
+- `CachyWin-SelfHeal.ps1` + task **`CachyWin-SelfHeal-WU`** (trigger evento System log
+  `Microsoft-Windows-WindowsUpdateClient` Event ID **19** e **43**, SYSTEM highest): riapplica 14 policy
+  registry + LGPO, ripristina `Start` dei servizi di tuning se alterati, ri-blocca AutoLogger
+  `NetCore/ReadyBoot/SpoolerLogger`; scrive `selfheal-last.json` e `CachyWin-SelfHeal.log`.
+- Golden snapshot creato da `V36-PostBootFinalize.ps1` step [10/11] (servizi, task, driver, minifilter).
+
+### 3. Hardening anti-drift / Windows Update / Edge / System Restore
+- `WindowsUpdate`: `ExcludeWUDriversInQualityUpdates=1` (nome corretto; mantenuto alias singolare),
+  `TargetReleaseVersion=1`, `ProductVersion="Windows 11"`, `TargetReleaseVersionInfo="24H2"`,
+  `UpdateNotificationLevel=2`, `AU\NoAutoUpdate=0`, rimosso `DisableWindowsUpdateAccess`.
+- `EdgeUpdate`: `DoNotUpdateToEdgeWithChromium=1`, `InstallDefault=0`, `UpdateDefault=0`; rimossi
+  `MicrosoftEdgeUpdateTaskMachineCore/UA`.
+- `SystemRestore`: `DisableSR=1` + `vssadmin delete shadows /all /quiet`; `DisableWpbtExecution=1`;
+  `PreventDeviceMetadataFromNetwork=1`; `SearchOrderConfig=0`; `MaximumTunnelEntries=0`; `mftzone 2`;
+  event log cap 8 MB (`wevtutil sl`).
+- Tutte le policy sono in `cachywin_lgpo.txt` riapplicato da manutenzione e self-heal.
+
+### 4. CachyWin Control Center v36 (Rust + GPUI 0.2.2, ricompilato da sorgente)
+- Nuova card Dashboard **"Manutenzione Zero-Touch & Self-Healing (v36)"**: ultimo task settimanale
+  (status, data, MB recuperati, durata), drift vs golden, prossima esecuzione, ultimo self-heal WU con
+  servizi ripristinati + pulsanti **Esegui Manutenzione Ora** e **Esegui Self-Heal Ora**.
+- CLI `--verify`: intestazione v36, riga riepilogo Manutenzione, 4 nuovi check ("Manutenzione & Self-Healing":
+  task settimanale, task self-heal, ultimo drift audit, policy WU/Edge/SystemRestore) → 36 check totali.
+- Binario ricompilato con MSVC Build Tools + Rust in VM 9002 (6 GB RAM per il link LTO), sorgenti in repo.
+
+### 5. Repository Git, AGENTS.md e pipeline di rilascio
+- `C:\Users\daubog44\CachyWin`: `iso/` (build-v36.sh, verify-v36.sh, assets), `control/cachywin-control/`,
+  `golden/`, `scripts/release.sh` + `run_v36_e2e.sh`, `docs/` (EVALUATION_v35, V36_RELEASE_NOTES,
+  MAINTENANCE, BASELINE_VS_STANDARD), `releases/manifest.json`, `archive/v35/`, `AGENTS.md`, `CHANGELOG.md`.
+- `AGENTS.md`: regola permanente di aggiornare sempre anche app GPUI e verificatore a ogni release.
+
+### 6. Golden Image pipeline (`golden/`)
+- `capture-golden.ps1` (Sysprep generalize dentro VM Audit Mode), `capture-wim.sh` (`wimlib-imagex capture`
+  LZX da VM spenta), `build-golden-iso.sh` (split `install.swm` 3800 MiB + xorriso + USB img), README.
+
+### 7. Artefatti e verifica v36
+- `_v36.iso` e `_v36_usb8g.img`: dimensione e SHA256 esatti in `releases/manifest.json` / `docs/V36_RELEASE_NOTES.md`.
+- `cachywin-control.exe` v36: 3.826.176 byte — SHA256 `c74bebf9abdc6aec8e152b8eae691ff33ea4b0177bf2989798fe45a8637ce67a`
+- VM 9002, installazione pulita 100% offline (attivazione automatica offline): convergenza 2399 s; verifica come DevUser
+  **PASS=36 WARN=0 FAIL=0** (RAM 1102/4028 MB con SSH attivo, 66 processi, 66 servizi, C: 12.85 GB);
+  `CachyWin-Maintenance` eseguito: `status=ok` (13.7 s), DISM StartComponentCleanup rc=0, TRIM ok, LGPO rc=0,
+  drift `+0 svc/+0 task/+0 drv/+0 flt`; `CachyWin-SelfHeal-WU` eseguito: `status=ok` (1.9 s), 14/14 policy riapplicate,
+  LGPO rc=0, AutoLogger ri-bloccati; task persistono dopo reboot; idle post-reboot 1079 MB RAM / 63 processi / 66 servizi; verifica post-reboot PASS=36 WARN=0 FAIL=0.

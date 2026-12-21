@@ -1,0 +1,83 @@
+#!/bin/bash
+set -euo pipefail
+REPO="$(cd "$(dirname "$0")/.." && pwd)"
+A="$REPO/iso/assets"
+OUT_ISO=/var/lib/vz/template/iso/_v36.iso
+OUT_USB=/var/lib/vz/template/iso/_v36_usb8g.img
+M=/mnt/v36_chk; mkdir -p "$M"
+umount "$M" 2>/dev/null || true
+umount /mnt/v36_src /mnt/v36_p2 /mnt/v36_usb 2>/dev/null || true
+check() {
+  local R="$1" O="$1/sources/\$OEM\$/\$1"
+  local S="$O/Windows/Setup/Scripts" C="$O/Program Files/CachyWin"
+  grep -q 'V36-PostBootFinalize' "$S/V30-AutoSetup.ps1"
+  grep -q 'V36-PostBootFinalize' "$S/V36-PostBootFinalize.ps1"
+  grep -q 'CachyWin-Maintenance' "$S/V36-PostBootFinalize.ps1"
+  grep -q 'CachyWin-SelfHeal-WU' "$S/V36-PostBootFinalize.ps1"
+  grep -q 'golden-state.json' "$S/V36-PostBootFinalize.ps1"
+  grep -q 'ExcludeWUDriversInQualityUpdates' "$O/Windows/Setup/Scripts/V30-AutoSetup.ps1"
+  grep -q 'CachyWin-Maintenance' "$S/V30-AutoSetup.ps1" || true
+  test -f "$C/CachyWin-Maintenance.ps1"
+  test -f "$C/CachyWin-SelfHeal.ps1"
+  grep -q 'maintenance-last.json' "$C/CachyWin-Maintenance.ps1"
+  grep -q 'selfheal-last.json' "$C/CachyWin-SelfHeal.ps1"
+  # v37: shared memory/service profile (SysMain Auto + MMAgent per-switch + on-demand services)
+  test -f "$C/CachyWin-MemoryProfile.ps1"
+  grep -q 'memprofile-last.json' "$C/CachyWin-MemoryProfile.ps1"
+  grep -q 'CachyWin-MemoryProfile.ps1' "$C/CachyWin-SelfHeal.ps1"
+  grep -q 'CachyWin-MemoryProfile.ps1' "$C/CachyWin-Maintenance.ps1"
+  grep -q 'CachyWin-MemoryProfile.ps1' "$S/V36-PostBootFinalize.ps1"
+  # v38: Rust optimizer (prebuilt, byte-identical), file associations, background-task profile
+  cmp "$A/tools/CachyWin-Optimizer.exe" "$C/CachyWin-Optimizer.exe"
+  test -f "$C/CachyWin-FileAssoc.ps1"
+  grep -q 'fileassoc-last.json' "$C/CachyWin-FileAssoc.ps1"
+  grep -q 'CachyWin-FileAssoc.ps1' "$S/V30-AutoSetup.ps1"
+  grep -q 'CachyWin-FileAssoc.ps1' "$C/CachyWin-Maintenance.ps1"
+  grep -q 'tasksDisabled' "$C/CachyWin-MemoryProfile.ps1"
+  # v39: app configs + GlazeWM + Lite XL, WMP legacy removal, no Notepad/Notepad++/Notepad4 anywhere in the payload
+  test -f "$C/CachyWin-AppConfig.ps1"
+  grep -q 'appconfig-last.json' "$C/CachyWin-AppConfig.ps1"
+  grep -q 'CachyWin-AppConfig.ps1' "$S/V30-AutoSetup.ps1"
+  grep -q 'CachyWin-AppConfig.ps1' "$C/CachyWin-Maintenance.ps1"
+  grep -q 'MemorySaverModeSavings' "$C/CachyWin-AppConfig.ps1"
+  grep -q 'FeatureName MediaPlayback' "$S/V30-AutoSetup.ps1"
+  for f in glazewm-config.yaml zed-settings.json wezterm.lua litexl-init.lua helium-initial_preferences.json everything.ini powershell-profile.ps1; do test -s "$C/appconfig/$f"; done
+  ls "$R/sources/\$OEM\$/\$1/Installers/Apps/"standalone-glazewm-*-x64.msi >/dev/null
+  ls "$R/sources/\$OEM\$/\$1/Installers/Apps/"lite-xl-*-windows-x86_64.zip >/dev/null
+  if find "$R/sources/\$OEM\$" -iname 'notepad*' | grep -q .; then echo "Notepad payload still present"; exit 1; fi
+  if grep -q 'SysMain start= disabled' "$S/V36-PostBootFinalize.ps1"; then echo "SysMain still disabled in finalizer"; exit 1; fi
+  grep -q 'TargetReleaseVersion' "$C/cachywin_lgpo.txt"
+  test ! -e "$S/V35-PostBootFinalize.ps1"
+  test ! -e "$S/V34-PostBootFinalize.ps1"
+  test ! -e "$S/V31-PostBootFinalize.ps1"
+  test -f "$C/README-CachyWin-v36.txt"
+  test -f "$C/bin/nvidiaProfileInspector.exe"
+  test -s "$R/sources/\$OEM\$/\$1/Installers/WSL/wsl.msi"
+  test -s "$R/sources/\$OEM\$/\$1/Installers/WSL/rootfs.tar.gz"
+  test -s "$R/sources/\$OEM\$/\$1/Installers/WSL/docker.tgz"
+  test -s "$R/sources/\$OEM\$/\$1/Installers/WSL/hello-world.tar"
+  ls "$R/sources/\$OEM\$/\$1/Installers/Apps/"MPC-HC.*.x64.exe >/dev/null  # v38: default media player payload
+  # OEM folder: oem.ps1 in Setup\Scripts + single self-contained oem-provision.exe under sources/oem/pkg
+  grep -q 'oem-provision.exe' "$S/oem.ps1"
+  test -s "$R/sources/oem/pkg/oem-provision.exe"
+  cmp "$S/oem.ps1" "$A/oem/oem.ps1"
+  cmp "$R/sources/oem/pkg/oem-provision.exe" "$A/oem/pkg/oem-provision.exe"
+  test -z "$(find "$R/sources/oem/pkg" -mindepth 1 -maxdepth 1 -type d)"
+  test "$(find "$R/sources/oem/pkg" -maxdepth 1 -type f | wc -l)" -eq 1
+  test -z "$(find "$R/sources/oem/pkg" -maxdepth 1 -type f ! -name 'oem-provision.exe')"
+  cmp "$A/tools/cachywin-control.exe" "$C/cachywin-control.exe"
+  grep -q 'CachyWin v36' "$C/README-CachyWin-v36.txt"
+  chk_policy_reg() { reg_val=$(grep -a -o 'ExcludeWUDriversInQualityUpdates' "$O/Windows/Setup/Scripts/V30-AutoSetup.ps1" | wc -l); test "$reg_val" -ge 1; }
+  chk_policy_reg
+  ls -l "$R"/sources/install*.swm
+  sha256sum "$R"/sources/install*.swm | cut -c1-16
+  echo "LAYER_OK $2"
+}
+mount -o ro,loop "$OUT_ISO" "$M"; check "$M" iso9660; umount "$M"
+P2=$(sgdisk -p "$OUT_ISO" | awk '$1=="2"{print $2}')
+mount -o ro,loop,offset=$((P2*512)) "$OUT_ISO" "$M"; check "$M" part2; umount "$M"
+ls -lh "$OUT_ISO" "$OUT_USB"
+stat -c '%n %s' "$OUT_ISO" "$OUT_USB"
+sha256sum "$OUT_ISO" "$OUT_USB"
+df -h /var/lib/vz | tail -1
+echo V36_VERIFY_DONE

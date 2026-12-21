@@ -1,0 +1,20 @@
+# build artifacts / local scratch
+control/cachywin-control/target/
+control/cachywin-optimizer/target/
+*.log
+!archive/**/*.log
+*.iso
+*.img
+*.wim
+*.swm
+*.exe
+!iso/assets/tools/*.exe
+!iso/assets/windows/bin/*.exe
+!iso/assets/oem/pkg/*.exe
+!archive/**/*.exe
+!control/**/cachywin-control.exe
+!iso/assets/Installers/Apps/*.exe
+.DS_Store
+Thumbs.db
+!iso/assets/Installers/Apps/*.msi
+!iso/assets/Installers/Apps/*.zip

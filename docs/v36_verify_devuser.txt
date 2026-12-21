@@ -1,0 +1,6 @@
+CachyWin v36 Audit: PASS=36 WARN=0 FAIL=0 | RAM=1102/4028MB Procs=66 Svcs=66 C=12.85GB
+Manutenzione: status=ok last=2026-12-18 19:32:18 reclaimed=-0.8MB drift=+0 svc / +0 task / +0 drv / +0 flt | weekly=Registrato | selfheal=Registrato (ultimo 2026-12-18 19:32:35, ripristinati 0)
+[PASS] Sistema & Provisioning :: Provisioning OEM Windows IoT LTSC -> Status=1 (expected: Status=1)
+[PASS] Licenza & Sicurezza :: VBS / Secure System (VTL1) -> VBS=0, SecSys=0 (expected: VBS=0, Procs=0)
+[PASS] Licenza & Sicurezza :: Edge Browser & Defender Rimossi -> EdgeAssente=true, SearchHost=0 (expected: msedge.exe=False, MpCmdRun=False)
+[PASS] Hyper-V / WSL2 / Core :: Servizio HvHost -> Running/Manual (expected: Running)

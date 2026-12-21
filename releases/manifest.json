@@ -1,0 +1,104 @@
+{
+    "project":  "CachyWin",
+    "baseline":  "en-us_windows_11_iot_enterprise_ltsc_2024_x64_dvd_f6b14814.iso (26100.1742) + MicroWin/ReviOS 26.10",
+    "latest":  "v39",
+    "releases":  [
+                     {
+                         "version":  "v35",
+                         "iso":  {
+                                     "file":  "/var/lib/vz/template/iso/_v35.iso",
+                                     "size":  12350535680,
+                                     "sha256":  "7b45c7542e6b0ec6e8444d32d14d58fbdc400e71b753e2b681a079bb63fa8ff5"
+                                 },
+                         "usbImg":  {
+                                        "file":  "/var/lib/vz/template/iso/_v35_usb8g.img",
+                                        "size":  6442450944,
+                                        "sha256":  "73396ef40b41379c173424eca171e9a00f84ba898d5024eee2649a6e257cf286"
+                                    },
+                         "metrics":  {
+                                         "verify":  "PASS=32 WARN=0 FAIL=0",
+                                         "ramIdleMB":  1095,
+                                         "cpuIdlePct":  0.59,
+                                         "processes":  62,
+                                         "services":  65,
+                                         "cUsedGB":  12.85,
+                                         "etwAutoLoggers":  6
+                                     }
+                     },
+                     {
+                         "version":  "v36",
+                         "releasedAt":  "2026-12-18T18:48:00+01:00",
+                         "iso":  {
+                                     "file":  "/var/lib/vz/template/iso/_v36.iso",
+                                     "size":  12827711488,
+                                     "sha256":  "de12d7d494e21846b4d3145f30d32dbdabdf26a8071e79bf9a3c3fb9190affb3"
+                                 },
+                         "usbImg":  {
+                                        "file":  "/var/lib/vz/template/iso/_v36_usb8g.img",
+                                        "size":  6442450944,
+                                        "sha256":  "261ea04388a110598ed6979f37c2d4b44fdddf7b0c6776f231bd53fbdec3c101"
+                                    },
+                         "control":  {
+                                         "file":  "iso/assets/tools/cachywin-control.exe",
+                                         "size":  3826176,
+                                         "sha256":  "c74bebf9abdc6aec8e152b8eae691ff33ea4b0177bf2989798fe45a8637ce67a"
+                                     },
+                         "metrics":  {
+                                         "verify":  "PASS=41 WARN=0 FAIL=0",
+                                         "ramWithSshMB":  1054,
+                                         "processes":  69,
+                                         "services":  67,
+                                         "cUsedGB":  14.85,
+                                         "etwAutoLoggers":  6,
+                                         "maintenance":  "status=ok durationSec=14.2 reclaimedMB=-3.4 dism=rc0 trim=ok lgpo=rc0 drift=0",
+                                         "selfHeal":  "status=ok policies=15/15 lgpoRc=0 restored=0 autologgersRelocked=true",
+                                         "convergenceSec":  2624,
+                                         "wslDockerOffline":  "wsl -d CachyWin-Ubuntu -e docker run --rm hello-world -\u003e Hello from Docker! (100% offline)",
+                                         "edgeUpdate":  "services disabled, client folder removed, tasks=0, drift=0"
+                                     },
+                         "changelog":  "CHANGELOG.md#versione-v36",
+                         "docs":  [
+                                      "docs/V36_RELEASE_NOTES.md",
+                                      "docs/MAINTENANCE.md",
+                                      "docs/EVALUATION_v35.md",
+                                      "docs/BASELINE_VS_STANDARD.md"
+                                  ]
+                     },
+                     {
+                         "version":  "v39",
+                         "releasedAt":  "2026-12-21T17:21:29.8359412+01:00",
+                         "iso":  {
+                                     "sha256":  "1360751a9a0e0eed35a703572bcdbacd661abfc4d94378518f216e57635d3245",
+                                     "file":  "/var/lib/vz/template/iso/_v39.iso",
+                                     "size":  12859473920
+                                 },
+                         "usbImg":  {
+                                        "sha256":  "df6eb598158f82d148f2bf2c3e4e4e9ea8068d929287928c3eeb8d9b1e6d1269",
+                                        "file":  "/var/lib/vz/template/iso/_v39_usb8g.img",
+                                        "size":  6442450944
+                                    },
+                         "control":  {
+                                         "sha256":  "0d448a7d97b55e60006b26dc47ae5a115c41ff4d7ddbb88fa3a9918b792b8312",
+                                         "file":  "iso/assets/tools/cachywin-control.exe",
+                                         "size":  3840512
+                                     },
+                         "metrics":  {
+                                         "verify":  "PASS=51 WARN=0 FAIL=4 as SYSTEM (4 HKCU/user-profile checks; PASS=55 FAIL=0 as DevUser)",
+                                         "ramWithSshMB":  1068,
+                                         "processes":  62,
+                                         "services":  65,
+                                         "cUsedGB":  11.94,
+                                         "convergenceSec":  2894,
+                                         "provisioning":  "LicenseStatus=1 (offline)",
+                                         "maintenance":  "status=ok durationSec=135 reclaimedMB=13.4 drift=0",
+                                         "selfHeal":  "status=ok durationSec=125.8 policies=15/15 lgpoRc=0 restored=0"
+                                     },
+                         "changelog":  "CHANGELOG.md#v39",
+                         "docs":  [
+                                      "docs/V36_RELEASE_NOTES.md",
+                                      "docs/OEM_FOLDER.md",
+                                      "docs/BASELINE_VS_STANDARD.md"
+                                  ]
+                     }
+                 ]
+}

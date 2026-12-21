@@ -1,0 +1,195 @@
+=== Recreate VM 9002 offline with _v35.iso at Fri Dec 18 01:28:59 AM CET 2026 ===
+purging VM 9002 from related configurations..
+transferred 0.0 B of 528.0 KiB (0.00%)
+transferred 528.0 KiB of 528.0 KiB (100.00%)
+transferred 528.0 KiB of 528.0 KiB (100.00%)
+INFO: reading raw edk2 varstore from /usr/share/pve-edk2-firmware//OVMF_VARS_4M.ms.fd
+INFO: var store range: 0x64 -> 0x40000
+efidisk0: successfully created disk 'local-zfs:vm-9002-disk-0,efitype=4m,ms-cert=2023k,pre-enrolled-keys=1,size=1M'
+sata0: successfully created disk 'local-zfs:vm-9002-disk-1,size=40G'
+sata1: successfully created disk 'local-zfs:vm-9002-disk-2,size=10G'
+tpmstate0: successfully created disk 'local-zfs:vm-9002-disk-3,size=4M,version=v2.0'
+pinning machine type to 'pc-q35-11.1' for Windows guest OS
+swtpm_setup: Starting vTPM manufacturing as root:root @ Fri 18 Dec 2026 01:29:14 AM CET
+swtpm_setup: Apply profile: {"Name":"default-v1"}
+swtpm_setup: TPM is listening on Unix socket.
+swtpm: Formatting 'file:///dev/zvol/rpool/data/vm-9002-disk-3' as new linear NVRAM store
+swtpm_setup: Active profile: {"Name":"default-v1","StateFormatLevel":7,"Commands":"0x11f-0x122,0x124-0x12e,0x130-0x140,0x142-0x159,0x15b-0x15e,0x160-0x165,0x167-0x174,0x176-0x178,0x17a-0x193,0x197,0x199-0x19c","Algorithms":"rsa,rsa-min-size=1024,tdes,tdes-min-size=128,sha1,hmac,aes,aes-min-size=128,mgf1,keyedhash,xor,sha256,sha384,sha512,null,rsassa,rsaes,rsapss,oaep,ecdsa,ecdh,ecdaa,sm2,ecschnorr,ecmqv,kdf1-sp800-56a,kdf2,kdf1-sp800-108,ecc,ecc-min-size=192,ecc-nist,ecc-bn,ecc-sm2-p256,symcipher,camellia,camellia-min-size=128,cmac,ctr,ofb,cbc,cfb,ecb","Description":"This profile enables all libtpms v0.10-supported commands and algorithms. This profile is compatible with libtpms >= v0.10."}
+swtpm_setup: Successfully created RSA 2048 EK with handle 0x81010001.
+swtpm_setup:   Invoking /usr/bin/swtpm_localca --type ek --ek da9a07b2069d89eff8679d5ba5e55d9363bb5d7e080e10f05204d94ad1ae033f6caafeb08bac779aeff82cac06209e336a878a62b0d1ff14ec25b9b17886e1261a7ddb24e40e5ddb6c2a038d7033f482996d3ad32f9241fa6c36c0e02ae6355b88acf2cd7447f27c9ea4b8637cfffccd5a6c5c77aeba6cf5e2abca7421fc1b465ada0f7fbac27a38da7c38092774720be004ca183c92062159d54c196eb708219878aed69124b3387c181711c810f543736be2e200f520f0200edbcc4d3917d31cdc0508a353e7fdc0b0586f8081854aca1cdf0095e532ffd9d03bca7e3db42a83c759e28be1427e348989025f4f9c0ebf4e0c2d844263ae23205c7a418b1f0d --dir /tmp/swtpm_setup.certs.Q0OT03 --tpm-spec-family 2.0 --tpm-spec-level 0 --tpm-spec-revision 183 --tpm-manufacturer id:00001014 --tpm-model swtpm --tpm-version id:20240125 --tpm2 --configfile /etc/swtpm-localca.conf --optsfile /etc/swtpm-localca.options
+swtpm_setup: swtpm_localca: Successfully created EK certificate locally.
+swtpm_setup:   Invoking /usr/bin/swtpm_localca --type platform --ek da9a07b2069d89eff8679d5ba5e55d9363bb5d7e080e10f05204d94ad1ae033f6caafeb08bac779aeff82cac06209e336a878a62b0d1ff14ec25b9b17886e1261a7ddb24e40e5ddb6c2a038d7033f482996d3ad32f9241fa6c36c0e02ae6355b88acf2cd7447f27c9ea4b8637cfffccd5a6c5c77aeba6cf5e2abca7421fc1b465ada0f7fbac27a38da7c38092774720be004ca183c92062159d54c196eb708219878aed69124b3387c181711c810f543736be2e200f520f0200edbcc4d3917d31cdc0508a353e7fdc0b0586f8081854aca1cdf0095e532ffd9d03bca7e3db42a83c759e28be1427e348989025f4f9c0ebf4e0c2d844263ae23205c7a418b1f0d --dir /tmp/swtpm_setup.certs.Q0OT03 --tpm-spec-family 2.0 --tpm-spec-level 0 --tpm-spec-revision 183 --tpm-manufacturer id:00001014 --tpm-model swtpm --tpm-version id:20240125 --tpm2 --configfile /etc/swtpm-localca.conf --optsfile /etc/swtpm-localca.options
+swtpm_setup: swtpm_localca: Successfully created platform certificate locally.
+swtpm_setup: Successfully created NVRAM area 0x1c00002 for RSA 2048 EK certificate.
+swtpm_setup: Successfully created NVRAM area 0x1c08000 for platform certificate.
+swtpm_setup: Successfully created ECC EK with handle 0x81010016.
+swtpm_setup:   Invoking /usr/bin/swtpm_localca --type ek --ek x=247b53ccc7ebb77f2d0ed3a70684b8dc868837561cff5fbbdb2326b8086cf6a0c9edb8ed0f92c2e268b4270861441d1d,y=f12fa4df8716fd439232db1ccd6b06c5f8471779621966c7f592f1fa91c547444de561fac1b73c1afe85fab561ad1f82,id=secp384r1 --dir /tmp/swtpm_setup.certs.Q0OT03 --tpm-spec-family 2.0 --tpm-spec-level 0 --tpm-spec-revision 183 --tpm-manufacturer id:00001014 --tpm-model swtpm --tpm-version id:20240125 --tpm2 --configfile /etc/swtpm-localca.conf --optsfile /etc/swtpm-localca.options
+swtpm_setup: swtpm_localca: Successfully created EK certificate locally.
+swtpm_setup: Successfully created NVRAM area 0x1c00016 for ECC EK certificate.
+swtpm_setup: Successfully activated PCR banks sha256 among sha1,sha256,sha384,sha512.
+swtpm_setup: Successfully authored TPM state.
+swtpm_setup: Ending vTPM manufacturing @ Fri 18 Dec 2026 01:29:15 AM CET
+[1 | 30s] QGA=no
+[2 | 64s] QGA=no
+[3 | 98s] QGA=no
+[4 | 132s] QGA=no
+[5 | 166s] QGA=no
+[6 | 200s] QGA=no
+[7 | 234s] QGA=no
+[8 | 269s] QGA=no
+[9 | 303s] QGA=no
+[10 | 337s] QGA=no
+[11 | 371s] QGA=no
+[12 | 405s] QGA=no
+[13 | 440s] QGA=no
+[14 | 474s] QGA=no
+[15 | 508s] QGA=no
+[16 | 542s] QGA=no
+[17 | 576s] QGA=no
+[18 | 610s] QGA=no
+[19 | 645s] QGA=no
+[20 | 679s] QGA=no
+[21 | 713s] QGA=no
+[22 | 747s] QGA=no
+[23 | 781s] QGA=no
+[24 | 815s] QGA=no
+[25 | 850s] QGA=no
+[26 | 884s] QGA=no
+[27 | 918s] QGA=no
+[28 | 952s] QGA=no
+[29 | 987s] QGA=no
+[30 | 1021s] QGA=no
+[31 | 1056s] QGA=no
+[32 | 1090s] QGA=no
+[33 | 1125s] QGA=no
+[34 | 1160s] QGA=no
+[35 | 1194s] QGA=no
+[36 | 1229s] QGA=no
+[37 | 1263s] QGA=no
+[38 | 1298s] QGA=no
+[39 | 1332s] QGA=no
+[40 | 1367s] QGA=no
+[41 | 1401s] QGA=no
+[42 | 1435s] QGA=no
+[43 | 1469s] QGA=no
+[44 | 1504s] QGA=no
+[45 | 1538s] QGA=no
+[46 | 1572s] QGA=no
+[47 | 1606s] QGA=no
+[48 | 1640s] QGA=no
+[49 | 1675s] QGA=no
+[50 | 1709s] QGA=no
+[51 | 1743s] QGA=no
+[52 | 1778s] QGA=no
+[53 | 1812s] QGA=yes | LIC=5 FIN=False OEMT=True PKG=False
+[54 | 1853s] QGA=yes | LIC=5 FIN=False OEMT=True PKG=False
+[55 | 1894s] QGA=yes | LIC=5 FIN=False OEMT=True PKG=False
+[56 | 1935s] QGA=yes | LIC=5 FIN=False OEMT=True PKG=False
+[57 | 1976s] QGA=yes | LIC=5 FIN=False OEMT=True PKG=False
+[58 | 2017s] QGA=yes | LIC=5 FIN=False OEMT=True PKG=False
+[59 | 2058s] QGA=yes | LIC=5 FIN=False OEMT=True PKG=False
+[60 | 2097s] QGA=no
+[61 | 2131s] QGA=yes | LIC=5 FIN=True OEMT=True PKG=True
+[62 | 2176s] QGA=yes | LIC=5 FIN=True OEMT=True PKG=True
+[63 | 2217s] QGA=yes | LIC=1 FIN=True OEMT=False PKG=False
+[64 | 2257s] QGA=yes | LIC=1 FIN=True OEMT=False PKG=False
+[65 | 2298s] QGA=yes | LIC=1 FIN=True OEMT=False PKG=False
+[66 | 2341s] QGA=yes | LIC=1 FIN=True OEMT=False PKG=False
+[67 | 2381s] QGA=yes | LIC=1 FIN=False OEMT=False PKG=False
+[68 | 2419s] QGA=yes | LIC=1 FIN=False OEMT=False PKG=False
+=== CONVERGED at 2419s ===
+=== Reboot to check persistence ===
+QGA after reboot: yes
+=== Collect (SYSTEM via QGA) ===
+=== POSTBOOT_LOG
+[03:04:56] [1/10] Enforcing v35 service & driver profile...
+reg.exe : ERROR: The system was unable to find the specified registry key or value.
+    + CategoryInfo          : NotSpecified: (ERROR: The syst...y key or value.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+reg.exe : ERROR: The system was unable to find the specified registry key or value.
+    + CategoryInfo          : NotSpecified: (ERROR: The syst...y key or value.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+reg.exe : ERROR: The system was unable to find the specified registry key or value.
+    + CategoryInfo          : NotSpecified: (ERROR: The syst...y key or value.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+reg.exe : ERROR: The system was unable to find the specified registry key or value.
+    + CategoryInfo          : NotSpecified: (ERROR: The syst...y key or value.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+reg.exe : ERROR: The system was unable to find the specified registry key or value.
+    + CategoryInfo          : NotSpecified: (ERROR: The syst...y key or value.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+reg.exe : ERROR: The system was unable to find the specified registry key or value.
+    + CategoryInfo          : NotSpecified: (ERROR: The syst...y key or value.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+reg.exe : ERROR: The system was unable to find the specified registry key or value.
+    + CategoryInfo          : NotSpecified: (ERROR: The syst...y key or value.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+[03:05:08] [2/10] Applying hardware-adaptive RAM & storage tuning...
+reg.exe : ERROR: The system was unable to find the specified registry key or value.
+    + CategoryInfo          : NotSpecified: (ERROR: The syst...y key or value.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+[03:05:27] [3/10] Disabling PowerThrottling & CFG on DevTools...
+[03:05:27] [4/10] Granting SeLockMemoryPrivilege (Large Pages 2MB)...
+[03:05:28] [5/10] Locking ETW AutoLoggers & disabling telemetry scheduled tasks...
+[03:05:30]   AUTOLOGGER NetCore Start=0
+[03:05:30]   AUTOLOGGER ReadyBoot Start=0
+[03:05:30]   AUTOLOGGER SpoolerLogger Start=0
+[03:05:58] [6/10] Applying persistent LGPO policies...
+[03:05:59]   LGPO.exe rc=0
+[03:05:59] [7/10] Running IRQ Affinity, Network Hardware (BBR2/Loopback/Unbind), and NVIDIA v35...
+[03:06:10] [8/10] Pre-compiling .NET NGEN queued items & running DISM ResetBase...
+[03:07:09]   C:\Windows\Microsoft.NET\Framework64\v4.0.30319\ngen.exe rc=-1 :: The system cannot find the file specified. (Exception from HRESULT: 0x80070002)
+[03:07:09]   C:\Windows\Microsoft.NET\Framework64\v4.0.30319\ngen.exe confirm rc=0 :: All compilation targets are up to date.
+[03:08:03]   C:\Windows\Microsoft.NET\Framework\v4.0.30319\ngen.exe rc=-1 :: The system cannot find the file specified. (Exception from HRESULT: 0x80070002)
+[03:08:03]   C:\Windows\Microsoft.NET\Framework\v4.0.30319\ngen.exe confirm rc=0 :: All compilation targets are up to date.
+[03:08:50]   DISM ResetBase rc=0
+[03:08:50] [9/10] Cleaning ghost drive letters (RAW/0B), duplicates, and leftovers...
+[03:08:51] [10/10] Starting CachyWin-Optimizer & removing V35-PostBootFinalize...
+[03:08:51] === V35-PostBootFinalize COMPLETE ===
+=== NET_LOG
+2026-12-18 02:03:42 netsh tcp global rss=enabled rc=0 Ok
+2026-12-18 02:03:42 netsh tcp global autotuninglevel=normal rc=0 Ok
+2026-12-18 02:03:42 netsh tcp global timestamps=disabled rc=0 Ok
+2026-12-18 02:03:43 netsh tcp global ecncapability=disabled rc=0 Ok
+2026-12-18 02:03:43 netsh tcp global nonsackrttresiliency=disabled rc=0 Ok
+2026-12-18 02:03:43 netsh tcp global rsc=disabled rc=0 Ok
+2026-12-18 02:03:43 netsh heuristics disabled rc=0
+2026-12-18 02:03:43 netsh supplemental internet congestionprovider=bbr2 rc=0
+2026-12-18 02:03:44 netsh ipv4 dynamicport 10000..65535 rc=0
+2026-12-18 03:06:04 netsh tcp global rss=enabled rc=0 Ok
+2026-12-18 03:06:04 netsh tcp global autotuninglevel=normal rc=0 Ok
+2026-12-18 03:06:04 netsh tcp global timestamps=disabled rc=0 Ok
+2026-12-18 03:06:04 netsh tcp global ecncapability=disabled rc=0 Ok
+2026-12-18 03:06:04 netsh tcp global nonsackrttresiliency=disabled rc=0 Ok
+2026-12-18 03:06:04 netsh tcp global rsc=disabled rc=0 Ok
+2026-12-18 03:06:04 netsh heuristics disabled rc=0
+2026-12-18 03:06:05 netsh supplemental internet congestionprovider=bbr2 rc=0
+2026-12-18 03:06:05 netsh ipv4 dynamicport 10000..65535 rc=0
+=== NETSH
+
+Receive-Side Scaling State          : enabled 
+ECN Capability                      : disabled 
+RFC 1323 Timestamps                 : disabled 
+Initial RTO                         : 1000 
+Receive Segment Coalescing State    : disabled 
+Initial Congestion Window (MSS)     : 10 
+Congestion Control Provider         : bbr2 
+Enable Congestion Window Restart    : disabled 
+=== AUTOLOGGERS Start=1
+EventLog-Application,EventLog-Security,EventLog-System,RadioMgr,ReadyBoot,UBPM
+NetCore Start=0 Owner=BUILTIN\Administrators
+ReadyBoot Start=1 Owner=BUILTIN\Administrators
+SpoolerLogger Start=0 Owner=BUILTIN\Administrators
+ETW running: Eventlog-Security,EventLog-Application,EventLog-System,RadioMgr,UBPM,SleepStudyTraceSession,WindowsUpdate_trace_log
+=== DESKTOP
+Public=
+DevUser=Dev,Argus Task Manager.lnk,CachyWin Control.lnk,DigUp Search.lnk,Everything.lnk,Helium.lnk,RustyFiles.lnk,WezTerm.lnk,Zed.lnk
+RevisionStartMenu=True
+Scripts=DefaultUser.log,DefaultUser.ps1,DriversExtra.log,FirstLogon.log,FirstLogon.ps1,oem.ps1,Set-HeliumDefault.ps1,SetColorTheme.ps1,SetStartPins.ps1,Setup-OpenSSH.ps1,Specialize.log,Specialize.ps1,TaskbarLayoutModification.xml,UnlockStartLayout.vbs,UnlockStartLayout.xml,UserOnce.ps1,V30-AutoSetup.ps1,V35-PostBootFinalize.ps1,WinUtil-PostInstall.log,WinUtil-PostInstall.ps1
+CachyWinDir=cachywin-control.exe,CachyWin-NVIDIA-Profile.nip,CachyWin-Optimizer.cs,CachyWin-Optimizer.exe,cachywin_lgpo.txt,Check-Hardware-UEFI.ps1,config.json,Enable-IrqTuning.ps1,Enable-MsiMode.ps1,Lock-AutoLogger.ps1,optimizer.log,README-CachyWin-v35.txt,Setup-WSL2-Docker.sh,Toggle-MPO.ps1,Toggle-Printer.ps1,Tune-NetworkHardware.ps1,Tune-NvidiaGpu.ps1,Win11_LTSC_CachyWin_Changelog.md
+=== NGEN
+All compilation targets are up to date.
+rc=0
+=== Screendump ===
+-rw-r----- 1 root root 3072016 Dec 18 02:12 /tmp/v35_e2e_desktop.ppm
+=== E2E_DONE ===

@@ -1,0 +1,90 @@
+# CachyWin vs Windows 11 IoT Enterprise LTSC 2024 standard — riepilogo completo modifiche
+
+Base di partenza: `en-us_windows_11_iot_enterprise_ltsc_2024_x64_dvd_f6b14814.iso` (build 26100.1742),
+poi micro-win/ReviOS come base debloated. Tutto ciò che segue è **in aggiunta** a quella base ed è
+tracciato nelle versioni v12 → v36.
+
+## A. Installazione e boot
+- ISO ibrida UEFI+BIOS con `efisys_noprompt.bin` (zero "premi un tasto"), GRUB chainloader UEFI,
+  seconda partizione GPT FAT32 appesa (USBEFI) sincronizzata con `_usb8g.img`.
+- Unattend generato a runtime (`sources\oem\prep.cmd` + `tpl_*.part`): partizionamento automatico,
+  `DevUser` (admin, password lab `DevWin11!2026`), autologon, no OOBE/account MS/BitLocker, OpenSSH
+  Server automatico su porta 22.
+- Cartella OEM del proprietario (`sources/oem/oem.ps1` + `sources/oem/pkg/oem-provision.exe`):
+  eseguito all'avvio; esito atteso `LicenseStatus=1`.
+- Driver NetKVM iniettato in `sources\$OEM$\$1\Drivers_Extra\NetKVM` (rete virtio dal primo boot, anche
+  dopo reboot); bundle `virtio-win-guest-tools` disattivato in FirstLogon (il suo MSI fallito rimuoveva netkvm).
+
+## B. Debloat / OS surface (hive offline + ReviOS 26.10 CLI)
+- Rimossi: Edge, OneDrive, Defender (servizi+residui), Teams, Xbox, Photos, DevHome, YourPhone,
+  telemetria/CEIP, AI (Windows Copilot components), Windows Media Player legacy, IE, VBSCRIPT, PowerShell ISE,
+  OCR/Speech/TTS/Handwriting, OneSync, Print Management Console, Wallpapers extended, Notepad (v39: nessun Notepad/Notepad++; testo semplice = Lite XL, codice = Zed), Windows Media Player legacy (v39: feature `MediaPlayback` disattivata, player = MPC-HC),
+  16 font CJK (244.8 MB), 12 capability DISM (rc=0), WinSxS AI components, vari task pianificati rumorosi.
+- `SearchHost.exe` rinominato (0 processi), `VBS/Secure System` disattivato ma Hyper-V/WSL2/Docker funzionanti.
+- Per-user services (`CDPUserSvc`, `WpnUserService`, `OneSyncSvc`, …) su Disabled; `SvcHostSplitThresholdInKB=64 GB`
+  → `svchost` ~24 processi; `hwschmode=2` HAGS; GameDVR off; SmartScreen off; telemetria 0.
+- `ExcludeWUDriversInQualityUpdates`, `TargetReleaseVersion=24H2`, EdgeUpdate lock, System Restore off,
+  WPBT off, Device Metadata off: vedi `docs/MAINTENANCE.md`.
+
+## C. Prestazioni / kernel / memoria (v30→v35 + v36)
+- `Win32PrioritySeparation=38`, `GlobalTimerResolutionRequests=1`, `ThreadDpcEnable=1`, `DistributeTimers=1`,
+  `IRQ8Priority=1`, `PowerThrottlingOff=1`, `tscsyncpolicy enhanced`, `disabledynamictick yes`,
+  `hypervisorlaunchtype auto` + `vsmlaunchtype off` + `DISABLE-VBS,DISABLE-LSA-ISO`.
+- `SvcHostSplitThresholdInKB=0x04000000`, `LargeSystemCache=0`, `PoolUsageMaximum=60`, `CrashDumpEnabled=0`,
+  `DisablePagingExecutive=1` solo se RAM≥12 GB, `IoPageLockLimit` scalato 16/32 GB (adattivo hardware).
+- MMAgent: MemoryCompression + PageCombining ON; ApplicationLaunchPrefetching/PreLaunch/OperationAPI OFF
+  (v37: un cmdlet per switch, riapplicato da SelfHeal/Maintenance via `CachyWin-MemoryProfile.ps1`);
+  v37: `SysMain` **Automatic su ogni disco** (gestisce lo store Memory Compression), `EnablePrefetcher=0` su
+  SSD/NVMe/virtuale e `2` su HDD; pagefile **dinamico** `1024 MB → RAM` (clamp 4–16 GB) invece del fisso 4096 MB.
+- v37 servizi on-demand: `vmms`, `WSLService`, `ssh-agent`, `ShellHWDetection` su Manual; `WalletService`,
+  `PhoneSvc`, `SmsRouter`, `perceptionsimulation`, `WSAIFabricSvc`, `McpManagementService`, `workfolderssvc`,
+  `RetailDemo` Disabled; `WlanSvc` Automatic solo se c'è un adattatore Wi-Fi; `sshd` raggiungibile solo su
+  rete Private/Domain su hardware fisico.
+- v37 residui rimossi: provisioned `SecHealthUI`, feature PowerShell 2.0 e Work Folders, `rootfs.tar.gz` WSL
+  già importato (`Sense.Client` è un pacchetto CBS permanente: non rimovibile, `0x800f0825`).
+- v38 task pianificati: 45 task di funzioni rimosse/inutilizzate disattivati (non cancellati) da `CachyWin-MemoryProfile.ps1` (attivi 141 -> 103 su VM 9002); WU/USO, ora, licenze, TPM, certificati, TRIM, WinRE e WWAN/Wi-Fi restano attivi.
+- v38 associazioni file: `CachyWin-FileAssoc.ps1` registra in HKLM testo/codice/immagini/media e unisce le voci di Helium in `C:\ProgramData\CachyWin\DefaultAssoc.xml` (policy `DefaultAssociationsConfiguration`); ripara `txtfile` e i verbi Edit di .bat/.cmd/.reg/.inf rimasti puntati a notepad.exe assente.
+- v39 app preconfigurate: `CachyWin-AppConfig.ps1` (policy Helium Memory Saver massimo + zen/tab verticali, Zed, WezTerm, Lite XL, GlazeWM) per l'utente di setup e `C:\Users\Default`; **GlazeWM** (tiling WM Rust) avviato a ogni logon; **Lite XL** editor di testo per tutti i giorni.
+- `CachyWin-Optimizer.exe` (v38: **Rust**, exe 0,2 MB, ~1 MB privati invece dei ~15 MB della build .NET; sorgente `control/cachywin-optimizer`, il `.cs` resta come ripiego): AC=Ultimate Performance + timer 0.5 ms + SmartTrim
+  (EmptyWorkingSet app in background) + EcoQoS; DC=Bilanciato e timer rilasciato.
+- `SeLockMemoryPrivilege` concesso (large pages 2 MB); `StorNVMe` IdlePowerMode=0, IoLatencyCap=0,
+  IoQueueDepth=256, MaxTransferSize=1 MB, NVMe Idle Timeout 0 ms, NOPPME=0; CompactOS XPRESS4K.
+- NTFS: disablelastaccess, disable8dot3, memoryusage=2, disableencryption=1, encryptpagingfile=0,
+  DisableDeleteNotify=0, MaximumTunnelEntries=0, mftzone 2.
+- IRQ tuning dinamico (`Enable-IrqTuning.ps1`, MSI mode, affinità fuori dal core 0, USB policy), MSI mode.
+- Rete: BBR2, RSC off, RSS on, timestamp/ECN/nonsack off, dynamic ports 10000-65535, AFD 65536,
+  TcpTimedWaitDelay 30, NetBIOS off, LLMNR off, unbind ms_llldio/ms_rspndr/ms_pacer, NIC hardware tuning
+  (EEE/Green/Flow Control/Moderation off), `.wslconfig` mirrored + dnsTunneling + autoProxy + sparseVhd.
+- GPU/audio: TDR 10 s, HAGS, DWM transparency off, mouse 1:1, flip model, audio ducking off,
+  NVIDIA per-app profile `.nip` + P2 state, MPO toggle, `UserGpuPreferences` (dove applicabile).
+- ETW: 15 AutoLogger disattivati, `NetCore`/`SpoolerLogger` lock ACL TrustedInstaller-safe, 6 attivi a idle.
+
+## D. App e toolchain (100% offline nella ISO)
+- Browser: Helium (default http/https/pdf via UserChoice+GPO), Edge assente.
+- Rust/GPUI: **CachyWin Control** (v39 / 0.39.2, Rust + GPUI 0.2.2, 4 tab, toggle, verify CLI, manutenzione),
+  **Argus** (task manager, sostituisce Taskmgr via IFEO), **RustyFiles**, **DigUp**, **Zed** (editor default),
+  **WezTerm**, **Oculante**, **Everything** (ricerca), 7-Zip, Git, Node.js, Python 3.14, QEMU-GA.
+- Rust Dev Pack in `C:\Program Files\CachyWin\bin` + PATH: uv, uvx, sccache, rg, fd, bat, eza, biome, npiperelay.
+- WSL2/Docker: feature Hyper-V/Containers/VirtualMachinePlatform/WSL pre-abilitate, script `Setup-WSL2-Docker.sh`,
+  `wsl.conf.template`, `.wslconfig` dinamico (memoria = 50% RAM), Dev Drive ReFS opzionale, large pages.
+- LGPO.exe + `cachywin_lgpo.txt` (policy ARSO/telemetria/DeliveryOptimization/SmartScreen/Chrome/Chromium).
+
+## E. Manutenzione nel tempo (v36, nuovo)
+- Task settimanale `CachyWin-Maintenance` + task event-driven `CachyWin-SelfHeal-WU` (Event 19/43),
+  golden snapshot, drift audit, re-apply LGPO/policy, cleanup DISM/temp/CBS, TRIM, log cap 8 MB.
+- Dashboard GPUI: esito ultimo task settimanale + drift + prossima esecuzione + self-heal.
+
+## F. Metriche verificate (VM 9002, 4 GB RAM, 40 GB disco)
+
+| Metrica | v30 | v31 | v32 | v33 | v34 | v35 | v36 |
+|---|---|---|---|---|---|---|---|
+| RAM idle (MB) | 1453.7 | 1313.6 | 1453.1 | 1266.2 | 1267 | 1095 / 1084* | **1079 (post-reboot) / 1105 (SSH)** |
+| CPU idle | n/d | ~1-2% | 8.1% post-boot | 2.19% | 0.86% | 0.59% | ~1% (nessuna regressione misurabile) |
+| Processi | 76 | 73 | 77 | 62 | 60 | 62 | **68 (SSH)** |
+| Servizi running | 82 | 71 | 72-73 | 62-66 | 62 | 65 | **69** |
+| Disco C: usato | n/d | n/d | 12.46 GB | 12.89 GB | 12.87 GB | 12.85 GB | **14.83 GB** |
+| AutoLogger Start=1 | >20 | 15+ | 8 | 7 | 8 | 6 | **6** |
+| `--verify` | n/d | n/d | n/d | n/d | PASS 31 WARN 1 | PASS 32 WARN 0 FAIL 0 | **PASS 41 WARN 0 FAIL 0** |
+
+\* 1095 MB subito dopo il test e2e, 1084 MB con SSH/QGA attivi. Le cifre esatte v36 sono in
+`releases/manifest.json` e nel changelog.

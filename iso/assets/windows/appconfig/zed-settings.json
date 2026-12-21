@@ -1,0 +1,91 @@
+// CachyWin v39 - Zed defaults (%APPDATA%\Zed\settings.json). Only keys that differ from Zed's own defaults
+// (assets/settings/default.json upstream); everything else, including AI, LSPs and extensions, stays stock.
+{
+  // Privacy: no crash reports or usage metrics
+  "telemetry": {
+    "diagnostics": false,
+    "metrics": false
+  },
+
+  // Look: follows the Windows light/dark setting, comfortable sizes
+  "theme": {
+    "mode": "system",
+    "light": "One Light",
+    "dark": "One Dark"
+  },
+  "ui_font_size": 16,
+  "buffer_font_size": 15,
+  "cursor_blink": false,
+  "colorize_brackets": true,
+  "tabs": {
+    "file_icons": true,
+    "git_status": true
+  },
+
+  // Editing: save on focus loss, format with the language server/Prettier on save,
+  // wrap at the window edge, show only meaningful whitespace, guide at 100 columns
+  "autosave": "on_focus_change",
+  "format_on_save": "on",
+  "soft_wrap": "editor_width",
+  "show_whitespaces": "boundary",
+  "show_wrap_guides": true,
+  "wrap_guides": [100],
+  "sticky_scroll": {
+    "enabled": true
+  },
+
+  // DX: VS Code keys (muscle memory), language support fetched on first online start for the CachyWin stack
+  "base_keymap": "VSCode",
+  "auto_install_extensions": {
+    "html": true,
+    "toml": true,
+    "dockerfile": true,
+    "lua": true
+  },
+
+  // Code intelligence: type hints (not parameter noise), signature help while typing, errors next to the code
+  "auto_signature_help": true,
+  "inlay_hints": {
+    "enabled": true,
+    "show_parameter_hints": false
+  },
+  "diagnostics": {
+    "inline": {
+      "enabled": true
+    }
+  },
+  "git": {
+    "inline_blame": {
+      "enabled": true,
+      "delay_ms": 600
+    }
+  },
+
+  // Zed's built-in terminal panel (WezTerm stays the system terminal): same shell WezTerm opens, no blinking, copy on select
+  "terminal": {
+    "shell": {
+      "with_arguments": {
+        "program": "powershell.exe",
+        "args": ["-NoLogo"]
+      }
+    },
+    "blinking": "off",
+    "copy_on_select": true
+  },
+
+  // Per-language indentation that matches each ecosystem's formatter
+  "languages": {
+    "JavaScript": { "tab_size": 2 },
+    "TypeScript": { "tab_size": 2 },
+    "TSX": { "tab_size": 2 },
+    "JSON": { "tab_size": 2 },
+    "JSONC": { "tab_size": 2 },
+    "YAML": { "tab_size": 2 },
+    "HTML": { "tab_size": 2 },
+    "CSS": { "tab_size": 2 },
+    "Markdown": {
+      "remove_trailing_whitespace_on_save": false,
+      "format_on_save": "off"
+    }
+  }
+}

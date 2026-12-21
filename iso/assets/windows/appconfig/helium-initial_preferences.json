@@ -1,0 +1,31 @@
+{
+  "browser": {
+    "theme": {
+      "color_scheme2": 2,
+      "follows_system_colors": false,
+      "is_grayscale2": true
+    }
+  },
+  "helium": {
+    "browser": {
+      "layout": 1,
+      "minimal_location_bar": true,
+      "new_tab_next_to_active": false,
+      "zen_mode": true,
+      "zen_mode_top_chrome_pinned": false
+    }
+  },
+  "vertical_tabs": {
+    "collapsed_state": false,
+    "uncollapsed_width": 200
+  },
+  "privacy_sandbox": {
+    "first_party_sets_enabled": false
+  },
+  "search": {
+    "suggest_enabled": true
+  },
+  "spellcheck": {
+    "dictionaries": ["en-US"]
+  }
+}
