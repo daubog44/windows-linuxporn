@@ -1,18 +1,91 @@
 #!/bin/bash
-# CachyWin v36 - Clean 100% offline install of _v36.iso on VM 9002, wait for convergence,
-# run --verify, run CachyWin-Maintenance + CachyWin-SelfHeal-WU, reboot persistence check, collect results.
+# CachyWin E2E - Clean 100% offline install of _v36.iso on VM 9002 (names stay v36 for continuity),
+# verify ISO hash/size vs releases/manifest.json, wait for convergence, run --verify (SYSTEM via QGA
+# AND DevUser via SSH), run CachyWin-Maintenance, run CachyWin-SelfHeal-WU and WAIT for it to finish
+# before the reboot, check persistence after reboot, then print a readable PASS/FAIL summary.
+# Exit code: 0 only if every release-gating result is PASS. NEVER touches VM 9001.
 set -u
 ISO=/var/lib/vz/template/iso/_v36.iso
+REPO="$(cd "$(dirname "$0")/.." && pwd)"
+MANIFEST="$REPO/releases/manifest.json"
 test -f "$ISO" || { echo "NO ISO"; exit 1; }
 LOG=/root/e2e_v36.log
 : > "$LOG"
 exec > >(tee -a "$LOG") 2>&1
 
-qgaps() {  # run a PowerShell snippet via QGA and print its stdout
+# --- helpers ---------------------------------------------------------------
+qgaps() {  # run a short PowerShell snippet via QGA and print its stdout
   qm guest exec 9002 --timeout 0 -- powershell -NoProfile -ExecutionPolicy Bypass -Command "$1" 2>/dev/null |
     python3 -c "import sys,json; d=json.load(sys.stdin); print(d.get('out-data','').strip()); e=d.get('err-data',''); print('ERR:'+e.strip()) if e.strip() else None" 2>/dev/null
 }
+qga_enc() {  # run a multi-line PowerShell script from stdin via EncodedCommand (robust quoting)
+  local enc; enc=$(iconv -f UTF-8 -t UTF-16LE | base64 -w0)
+  qm guest exec 9002 --timeout 0 -- powershell.exe -NoProfile -ExecutionPolicy Bypass -EncodedCommand "$enc" 2>/dev/null |
+    python3 -c "import sys,json; d=json.load(sys.stdin); print(d.get('out-data','').strip()); e=d.get('err-data',''); print('ERR:'+e.strip()) if e.strip() else None" 2>/dev/null
+}
+get_ip() {  # first routable IPv4 of VM 9002 (skip loopback / APIPA)
+  qm guest cmd 9002 network-get-interfaces 2>/dev/null | python3 -c '
+import sys,json
+try: d=json.load(sys.stdin)
+except Exception: sys.exit(0)
+for i in d:
+    for a in i.get("ip-addresses",[]):
+        ip=a.get("ip-address","")
+        if a.get("ip-address-type")=="ipv4" and not ip.startswith("127.") and not ip.startswith("169.254."):
+            print(ip); sys.exit(0)
+' 2>/dev/null
+}
+kv()        { echo "$1" | grep -oE "$2=[^ ]+" | head -1 | cut -d= -f2-; }
+fail_of()   { echo "$1" | grep -oE 'FAIL=[0-9]+' | head -1 | grep -oE '[0-9]+'; }
+summary_of(){ echo "$1" | grep -oE 'PASS=[0-9]+ WARN=[0-9]+ FAIL=[0-9]+' | head -1; }
 
+RESULTS=()
+FAILS=0
+record() {  # record <name> <PASS|FAIL|INFO> <detail>
+  RESULTS+=("$1|$2|$3")
+  [ "$2" = "FAIL" ] && FAILS=$((FAILS+1))
+  echo "RESULT: [$2] $1 -- $3"
+}
+finish() {  # print summary and exit with coherent code
+  echo ""
+  echo "======================= E2E SUMMARY ======================="
+  local r n s d
+  for r in "${RESULTS[@]:-}"; do
+    [ -z "$r" ] && continue
+    IFS='|' read -r n s d <<<"$r"
+    printf '  [%-4s] %-26s %s\n' "$s" "$n" "$d"
+  done
+  echo "-----------------------------------------------------------"
+  echo "FAILS=$FAILS"
+  if [ "$FAILS" -eq 0 ]; then echo "E2E_RESULT=PASS"; echo "=== E2E_DONE ==="; exit 0
+  else echo "E2E_RESULT=FAIL"; echo "=== E2E_DONE ==="; exit 1; fi
+}
+
+# --- [0] ISO hash/size vs manifest -----------------------------------------
+echo "=== [$(date)] Verify ISO in use vs releases/manifest.json ==="
+GOT_SHA=$(sha256sum "$ISO" | awk '{print $1}'); GOT_SIZE=$(stat -c%s "$ISO")
+echo "ISO in use: $ISO size=$GOT_SIZE sha256=$GOT_SHA"
+if [ -f "$MANIFEST" ]; then
+  read -r WANT_SHA WANT_SIZE < <(python3 - "$MANIFEST" <<'PY'
+import json,sys
+m=json.load(open(sys.argv[1]))
+latest=m.get("latest")
+rel=next((r for r in m.get("releases",[]) if r.get("version")==latest),{})
+iso=rel.get("iso",{})
+print(iso.get("sha256",""), iso.get("size",""))
+PY
+)
+  echo "Manifest latest ISO: size=$WANT_SIZE sha256=$WANT_SHA"
+  if [ -n "$WANT_SHA" ] && [ "$GOT_SHA" = "$WANT_SHA" ] && [ "$GOT_SIZE" = "$WANT_SIZE" ]; then
+    record "iso-manifest" PASS "sha256+size match manifest latest"
+  else
+    record "iso-manifest" FAIL "ISO differs from manifest latest (expected $WANT_SHA/$WANT_SIZE)"
+  fi
+else
+  record "iso-manifest" FAIL "manifest not found: $MANIFEST"
+fi
+
+# --- [1] Recreate VM 9002 offline ------------------------------------------
 echo "=== [$(date)] Recreate VM 9002 offline with _v36.iso ==="
 qm stop 9002 --skiplock 1 2>/dev/null || true
 sleep 2
@@ -29,47 +102,141 @@ qm start 9002
 
 STATUS_PS='$lic=(Get-CimInstance SoftwareLicensingProduct -Filter "PartialProductKey IS NOT NULL"|Select -First 1).LicenseStatus; $t1=[bool](Get-ScheduledTask -TaskName "*PostBootFinalize*" -EA 0); $t2=[bool](Get-ScheduledTask -TaskName "*Oem*" -EA 0); $pkg=(Test-Path "C:\Windows\Temp\pkg"); $m1=[bool](Get-ScheduledTask -TaskName "CachyWin-Maintenance" -EA 0); $m2=[bool](Get-ScheduledTask -TaskName "CachyWin-SelfHeal-WU" -EA 0); $gs=(Test-Path "C:\ProgramData\CachyWin\golden-state.json"); "LIC=$lic FIN=$t1 OEMT=$t2 PKG=$pkg MAINT=$m1 SELF=$m2 GS=$gs"'
 
-START_TS=$(date +%s); STREAK=0; OK=0
-for i in $(seq 1 120); do
+START_TS=$(date +%s); STREAK=0; OK=0; CONV_SEC=0
+for i in $(seq 1 140); do
   sleep 30
   EL=$(( $(date +%s) - START_TS ))
   if qm guest cmd 9002 ping >/dev/null 2>&1; then
     RES=$(qgaps "$STATUS_PS")
     echo "[$i | ${EL}s] QGA=yes | $RES"
     if echo "$RES" | grep -q 'LIC=1 FIN=False OEMT=False PKG=False MAINT=True SELF=True GS=True'; then
-      STREAK=$((STREAK + 1)); [ $STREAK -ge 2 ] && { OK=1; echo "=== CONVERGED at ${EL}s ==="; break; }
+      STREAK=$((STREAK + 1)); [ $STREAK -ge 2 ] && { OK=1; CONV_SEC=$EL; echo "=== CONVERGED at ${EL}s ==="; break; }
     else STREAK=0; fi
   else
     echo "[$i | ${EL}s] QGA=no"; STREAK=0
   fi
 done
-[ $OK -eq 1 ] || { echo "=== NOT CONVERGED ==="; exit 2; }
+if [ $OK -eq 1 ]; then
+  record "convergence" PASS "${CONV_SEC}s (LIC=1, finalizers cleared, tasks armed)"
+  record "license-status" PASS "LicenseStatus=1 (offline)"
+else
+  record "convergence" FAIL "NOT CONVERGED within timeout"
+  finish
+fi
 
-echo "=== Enable network (link_down=0) for DevUser SSH verify; maintenance/self-heal still run as SYSTEM via QGA ==="
+# --- [2] Enable network for DevUser SSH ------------------------------------
+echo "=== Enable network (link_down=0); maintenance/self-heal still run as SYSTEM via QGA ==="
 qm set 9002 --net0 virtio=BC:24:11:F3:17:A9,bridge=vmbr0 >/dev/null
 sleep 35
-ip neigh | grep -i bc:24:11:f3:17:a9 | head -2
-echo "=== v36 RUN MAINTENANCE TASK (manual trigger) ==="
+ip neigh | grep -i bc:24:11:f3:17:a9 | head -2 || true
+
+# --- [3] Maintenance task (trigger + wait) ---------------------------------
+echo "=== RUN MAINTENANCE TASK (manual trigger) ==="
 qgaps 'Start-ScheduledTask -TaskName "CachyWin-Maintenance"; Start-Sleep -Seconds 5; (Get-ScheduledTask -TaskName "CachyWin-Maintenance").State'
-for i in $(seq 1 40); do
+for i in $(seq 1 45); do
   sleep 10
   ST=$(qgaps '(Get-ScheduledTask -TaskName "CachyWin-Maintenance" -EA 0).State')
-  echo "  maintenance state: $ST"
+  echo "  [${i}] maintenance state: $ST"
   [ "$ST" != "Running" ] && break
 done
-qgaps '"=== maintenance-last.json ==="; Get-Content "C:\ProgramData\CachyWin\maintenance-last.json" -Raw -EA 0; "=== Tasks ==="; Get-ScheduledTask | ? TaskName -like "CachyWin-*" | % { "$($_.TaskName) = $($_.State)" } | Out-String'
+MAINT=$(qgaps '$j=Get-Content "C:\ProgramData\CachyWin\maintenance-last.json" -Raw -EA 0 | ConvertFrom-Json; "STATUS=$($j.status) DUR=$($j.durationSec) RECL=$($j.reclaimedMB) DRIFT=$([int]$j.driftNewServices+[int]$j.driftNewTasks+[int]$j.driftNewDrivers+[int]$j.driftNewFilters)"')
+echo "  maintenance: $MAINT"
+M_STATUS=$(kv "$MAINT" STATUS)
+if [ "$M_STATUS" = "ok" ]; then
+  record "maintenance" PASS "status=ok dur=$(kv "$MAINT" DUR)s reclaimed=$(kv "$MAINT" RECL)MB drift=$(kv "$MAINT" DRIFT)"
+else
+  record "maintenance" FAIL "status=${M_STATUS:-unknown} ($MAINT)"
+fi
+qgaps '"=== Tasks ==="; Get-ScheduledTask | ? TaskName -like "CachyWin-*" | % { "$($_.TaskName) = $($_.State)" } | Out-String'
 
-echo "=== v36 RUN SELF-HEAL TASK (manual trigger) ==="
-qgaps 'Start-ScheduledTask -TaskName "CachyWin-SelfHeal-WU"; Start-Sleep -Seconds 8; "=== selfheal-last.json ==="; Get-Content "C:\ProgramData\CachyWin\selfheal-last.json" -Raw -EA 0'
+# --- [4] Self-heal task (trigger + WAIT for completion BEFORE reboot) -------
+echo "=== RUN SELF-HEAL TASK (manual trigger) and WAIT for completion ==="
+SH_PS='$t=(Get-ScheduledTask -TaskName "CachyWin-SelfHeal-WU" -EA 0).State; $f=Get-Item "C:\ProgramData\CachyWin\selfheal-last.json" -EA 0; $j=$null; if($f){ $j=Get-Content $f.FullName -Raw -EA 0 | ConvertFrom-Json }; "STATE=$t TICKS=$($f.LastWriteTimeUtc.Ticks) STATUS=$($j.status) DUR=$($j.durationSec) POL=$($j.policiesCount)"'
+PREV_TICKS=$(kv "$(qgaps "$SH_PS")" TICKS)
+qgaps 'Start-ScheduledTask -TaskName "CachyWin-SelfHeal-WU"' >/dev/null
+SH_STATUS=""; SH_LINE=""
+for i in $(seq 1 48); do   # up to ~480s
+  sleep 10
+  SH_LINE=$(qgaps "$SH_PS")
+  echo "  [${i}] selfheal: $SH_LINE"
+  ST=$(kv "$SH_LINE" STATE); TK=$(kv "$SH_LINE" TICKS); SH_STATUS=$(kv "$SH_LINE" STATUS)
+  if [ "$ST" != "Running" ] && [ -n "$TK" ] && [ "$TK" != "$PREV_TICKS" ]; then break; fi
+done
+echo "  selfheal final: $SH_LINE"
+if [ "$SH_STATUS" = "ok" ]; then
+  record "selfheal" PASS "status=ok dur=$(kv "$SH_LINE" DUR)s policies=$(kv "$SH_LINE" POL)/15"
+else
+  record "selfheal" FAIL "status=${SH_STATUS:-timeout} ($SH_LINE)"
+fi
+qgaps '"=== selfheal-last.json ==="; Get-Content "C:\ProgramData\CachyWin\selfheal-last.json" -Raw -EA 0'
 
+# --- [5] Reboot and check persistence --------------------------------------
 echo "=== Reboot to check persistence ==="
 qgaps 'shutdown.exe /r /t 5 /f' >/dev/null
 sleep 60
 for i in $(seq 1 30); do qm guest cmd 9002 ping >/dev/null 2>&1 && break; sleep 10; done
 sleep 90
-echo "QGA after reboot: $(qm guest cmd 9002 ping >/dev/null 2>&1 && echo yes || echo no)"
-qgaps '"=== AFTER REBOOT: tasks ==="; Get-ScheduledTask | ? TaskName -like "CachyWin-*" | % { "$($_.TaskName) = $($_.State) Next=$($_.NextRunTime)" } | Out-String; "=== maintenance ==="; Get-Content "C:\ProgramData\CachyWin\maintenance-last.json" -Raw -EA 0 | ConvertFrom-Json | Select status,reclaimedMB,driftNewServices,driftNewTasks,driftNewDrivers,driftNewFilters | Out-String; "=== verify ==="; & "C:\Program Files\CachyWin\cachywin-control.exe" --verify 2>&1 | Select-Object -First 3 | Out-String -Width 300; "=== policies ==="; $w="HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate"; Get-ItemProperty $w | Select ExcludeWUDriversInQualityUpdates,TargetReleaseVersion,ProductVersion,TargetReleaseVersionInfo | Format-List | Out-String; "DisableSR=" + (Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore" -EA 0).DisableSR; "NoAutoUpdate=" + (Get-ItemProperty "$w\AU" -EA 0).NoAutoUpdate; "EdgeUpdateTasks=" + ((Get-ScheduledTask -TaskName "MicrosoftEdgeUpdate*" -EA 0 | Measure-Object).Count)'
+if qm guest cmd 9002 ping >/dev/null 2>&1; then
+  record "reboot-persist" PASS "QGA responsive after reboot"
+else
+  record "reboot-persist" FAIL "QGA not responsive after reboot"
+  finish
+fi
+qgaps '"=== AFTER REBOOT: tasks ==="; Get-ScheduledTask | ? TaskName -like "CachyWin-*" | % { "$($_.TaskName) = $($_.State) Next=$($_.NextRunTime)" } | Out-String; "=== maintenance ==="; Get-Content "C:\ProgramData\CachyWin\maintenance-last.json" -Raw -EA 0 | ConvertFrom-Json | Select status,reclaimedMB,driftNewServices,driftNewTasks,driftNewDrivers,driftNewFilters | Out-String; "=== policies ==="; $w="HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate"; Get-ItemProperty $w | Select ExcludeWUDriversInQualityUpdates,TargetReleaseVersion,ProductVersion,TargetReleaseVersionInfo | Format-List | Out-String; "DisableSR=" + (Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore" -EA 0).DisableSR; "NoAutoUpdate=" + (Get-ItemProperty "$w\AU" -EA 0).NoAutoUpdate; "EdgeUpdateTasks=" + ((Get-ScheduledTask -TaskName "MicrosoftEdgeUpdate*" -EA 0 | Measure-Object).Count)'
 
+# --- [6] --verify as SYSTEM (QGA) and as DevUser (SSH) ---------------------
+echo "=== --verify as SYSTEM (QGA) ==="
+SYS_VERIFY=$(qgaps '& "C:\Program Files\CachyWin\cachywin-control.exe" --verify 2>&1 | Select-Object -First 1')
+echo "  SYSTEM: $SYS_VERIFY"
+SYS_SUM=$(summary_of "$SYS_VERIFY")
+# SYSTEM runs without a user hive: the HKCU/user-profile checks FAIL by design -> informational only.
+record "verify-system" INFO "${SYS_SUM:-no summary} (HKCU checks FAIL by design as SYSTEM)"
+
+echo "=== --verify as DevUser (SSH) ==="
+VM_IP=$(get_ip)
+echo "  VM IP: ${VM_IP:-<none>}"
+if [ -n "${VM_IP:-}" ]; then
+  # Authorize the Proxmox host key for admin SSH on the VM (test-time only; no key is shipped in the ISO).
+  PUBKEY=$(cat /root/.ssh/id_rsa.pub 2>/dev/null)
+  if [ -n "$PUBKEY" ]; then
+    qga_enc <<EOF
+\$pub = @'
+$PUBKEY
+'@.Trim()
+\$d = 'C:\ProgramData\ssh'
+New-Item -ItemType Directory -Force -Path \$d | Out-Null
+\$ak = Join-Path \$d 'administrators_authorized_keys'
+\$cur = if (Test-Path \$ak) { Get-Content \$ak -Raw } else { '' }
+if (\$cur -notmatch [regex]::Escape(\$pub)) { Add-Content -Path \$ak -Value \$pub -Encoding Ascii }
+icacls \$ak /inheritance:r /grant 'Administrators:F' /grant 'SYSTEM:F' | Out-Null
+Set-Service sshd -StartupType Automatic -ErrorAction SilentlyContinue
+Start-Service sshd -ErrorAction SilentlyContinue
+Restart-Service sshd -ErrorAction SilentlyContinue
+"sshd=" + (Get-Service sshd -EA 0).Status
+EOF
+  fi
+  SSH_OPTS="-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=15 -o BatchMode=yes -i /root/.ssh/id_rsa"
+  DEV_VERIFY=""
+  for try in 1 2 3; do
+    DEV_VERIFY=$(ssh $SSH_OPTS DevUser@"$VM_IP" '"C:\Program Files\CachyWin\cachywin-control.exe" --verify' 2>/dev/null | tr -d '\r')
+    [ -n "$(summary_of "$DEV_VERIFY")" ] && break
+    sleep 8
+  done
+  echo "  DevUser: $(summary_of "$DEV_VERIFY")"
+  DEV_SUM=$(summary_of "$DEV_VERIFY")
+  DEV_FAIL=$(fail_of "$DEV_VERIFY")
+  if [ -n "$DEV_SUM" ] && [ "${DEV_FAIL:-1}" = "0" ]; then
+    record "verify-devuser" PASS "$DEV_SUM"
+  elif [ -n "$DEV_SUM" ]; then
+    record "verify-devuser" FAIL "$DEV_SUM (FAIL must be 0)"
+  else
+    record "verify-devuser" FAIL "SSH --verify produced no summary (SSH/sshd issue?)"
+  fi
+else
+  record "verify-devuser" FAIL "could not obtain VM IPv4 for DevUser SSH probe"
+fi
+
+# --- [7] v37/v38/v39 informational probes ----------------------------------
 echo "=== v37 memory profile + RAM at >=10 min uptime (probe processes excluded) ==="
 for i in $(seq 1 24); do
   UP=$(qgaps '[int]((Get-Date)-(Get-CimInstance Win32_OperatingSystem).LastBootUpTime).TotalMinutes' | head -1 | tr -dc '0-9')
@@ -88,5 +255,6 @@ echo "=== Screendump ==="
 qm sendkey 9002 shift >/dev/null 2>&1 || true
 sleep 3
 echo "screendump /tmp/v36_e2e_desktop.ppm" | qm monitor 9002 >/dev/null 2>&1 || true
-ls -l /tmp/v36_e2e_desktop.ppm
-echo "=== E2E_DONE ==="
+ls -l /tmp/v36_e2e_desktop.ppm 2>/dev/null || true
+
+finish
