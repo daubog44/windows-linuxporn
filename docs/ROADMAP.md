@@ -83,11 +83,17 @@ installa GlazeWM e distribuisce le configurazioni delle app (`iso/assets/windows
 
 ## 5. Golden image (installazione in pochi minuti)
 
-La pipeline è in `golden/` (Audit Mode → convergenza → sysprep `/generalize` → `wimlib` capture → ISO). Mancano:
-1. `golden/start-audit.sh` citato dal README ma non presente: va scritto (avvio VM golden e `sendkey ctrl-shift-f3` all'OOBE).
-2. `scripts/release.sh --golden`: va collegato alla pipeline.
-3. Idempotenza: AutoSetup/PostBootFinalize devono riconoscere un'immagine già convergente (in buona parte sono già
-   protetti da `Test-Path`), e la generalizzazione deve azzerare `golden-state.json`/drift snapshot.
+La pipeline è in `golden/` (Audit Mode → convergenza → sysprep `/generalize` → `wimlib` capture → ISO). Stato:
+1. **Fatto** — `golden/start-audit.sh`: Audit Mode deterministico (modo `reseal` iniettando `sysprep /audit /reboot`
+   in `specialize`; fallback `sendkey`), guardie su VM 9001, attesa login Administrator.
+2. **Fatto** — `scripts/release.sh --golden`: orchestra build → E2E → Audit → convergenza (QGA) → `capture-golden`
+   → `capture-wim` → `build-golden-iso` → E2E golden → entry manifest `variant: golden`.
+3. **Fatto** — Idempotenza: `capture-golden.ps1` scrive il marcatore `golden-image.json` e azzera
+   `golden-state.json`/drift/log prima del sysprep; `V36-AutoSetup` col marcatore salta lo step [1/7] ReviOS.
+   Limite noto: le app/impostazioni per-utente (Helium/Zed LOCALAPPDATA, WSL, HKCU) non sopravvivono a
+   `/generalize` senza CopyProfile → reinstallate al primo logon dal payload offline in `Installers`.
+4. **Da misurare** — esecuzione completa su VM 9002 e tempi reali (apply WIM, specialize/OOBE, primo logon,
+   convergenza fino a `--verify FAIL=0`); confronto XPRESS vs LZX se il totale supera ~10 min.
 
 La ISO golden include la cartella OEM come la ISO normale: **`scripts/release.sh --golden` esegue build, cattura ed E2E con lo stesso flusso**
 tenendo `sources/oem/` e `LicenseStatus=1` come nella ISO normale.

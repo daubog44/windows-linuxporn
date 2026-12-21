@@ -5,26 +5,29 @@ a pochi minuti, mantenendo lo stesso output finale e gli stessi script di manute
 
 ## Come funziona
 
-1. **Reference VM in Audit Mode** — avvia `_vNN.iso` su una VM "golden" (VMID 9010 o 9002), con
-   `/root/golden/start-audit.sh` (QEMU `sendkey ctrl-shift-f3` alla schermata OOBE) oppure aggiungendo
-   `<settings pass="specialize">` con `Microsoft-Windows-Deployment\RunSynchronous` che esegue
-   `C:\Windows\System32\Sysprep\sysprep.exe /audit /reboot`. In Audit Mode l'account Administrator
-   built-in accede direttamente senza OOBE.
-2. **Convergenza** — nella VM in Audit Mode esegui lo stesso bootstrap CachyWin (ReviOS, Helium, suite
-   Rust, tuning): in pratica copia `C:\Windows\Setup\Scripts\V36-AutoSetup.ps1` → `V30-AutoSetup.ps1` e
-   lancialo, poi `V36-PostBootFinalize.ps1` finché `cachywin-control.exe --verify` dà FAIL=0.
-   Rimuovi artefatti temporanei (`C:\ReviOS`, `C:\Installers`, `C:\build_gpui`, profili utente di test).
-3. **Generalizza** — `golden/capture-golden.ps1` (dentro la VM): pulizia temp/log, `sfc /scannow`
-   opzionale, quindi `C:\Windows\System32\Sysprep\sysprep.exe /generalize /oobe /shutdown /quiet`.
-4. **Cattura WIM** — `golden/capture-wim.sh` (su Proxmox): avvia la partizione Windows della VM golden
-   in sola lettura (`losetup -r -P`, `ntfs3`) e `wimlib-imagex capture` in `install.wim`
-   (LZX, 8 thread, nome immagine `Windows 11 IoT Enterprise LTSC 2024`).
-5. **Split + iniezione nella ISO** — `golden/build-golden-iso.sh`:
-   rimuove i vecchi `sources/install.swm`, copia `install.wim` (se > 3.8 GB: `wimlib-imagex split install.wim install.swm 3800`),
-   rigenera ISO (`xorriso ... -graft-points`, `efisys_noprompt.bin`, append partizione FAT32)
-   e `_usb8g.img` (copia `install*.swm` nella partizione FAT32).
-6. **Validazione** — `scripts/e2e-test.sh` sulla ISO golden: install pulita offline, `--verify`,
-   `CachyWin-Maintenance` e `CachyWin-SelfHeal-WU` devono passare come su ISO normale.
+1. **Reference VM in Audit Mode** — `golden/start-audit.sh reseal 9002 <src-iso>` (DETERMINISTICO):
+   inietta nel pass `specialize` dell'autounattend un ultimo comando
+   `sysprep /audit /reboot` e costruisce una ISO audit one-off. L'autounattend sopprime l'OOBE e crea
+   DevUser in AutoLogon, quindi il solo `sendkey ctrl-shift-f3` è una corsa: resta come fallback
+   (`start-audit.sh sendkey ...`). In Audit Mode l'Administrator built-in accede senza OOBE.
+2. **Convergenza** — nella VM in Audit Mode esegui lo stesso bootstrap CachyWin: `C:\Windows\Setup\Scripts\V30-AutoSetup.ps1`
+   (il payload `$OEM$` è già applicato) e poi un reboot fa partire il task `V36-PostBootFinalize`
+   (armato ONSTART), finché `cachywin-control.exe --verify --ignore-user` dà FAIL=0. `release.sh --golden`
+   automatizza questo via QGA.
+3. **Generalizza** — `golden/capture-golden.ps1` (dentro la VM): gate `--verify --ignore-user` BLOCCANTE,
+   pulizia artefatti, azzeramento `golden-state.json`/`*-last.json`/log, marcatore `golden-image.json`,
+   rimozione Appx/WSL per-utente che bloccano il generalize, quindi `sysprep /generalize /oobe /shutdown /quiet`.
+4. **Cattura WIM** — `golden/capture-wim.sh 9002 <out.wim> [label] [LZX|XPRESS|both]` (su Proxmox):
+   rileva DINAMICAMENTE la partizione Windows (`winload.efi`, label `ntfslabel`) e cattura con
+   `wimlib-imagex` **direttamente dal block device NTFS** (backend NTFS-3G integrato: preserva
+   ACL/short-name/reparse point), **non** da una cartella montata `ntfs3`. Poi `verify`/`info`.
+5. **Split + iniezione nella ISO** — `golden/build-golden-iso.sh <wim> [out-iso] [src-iso]`:
+   split `install.wim` in parti da 3800 MiB e **graft di TUTTE** le `install*.swm`, copia `sources/oem`
+   dal repo, rigenera ISO (`xorriso -graft-points`, `efisys_noprompt.bin`, partizione FAT32 appesa) e
+   `_usb8g.img`, poi riesegue `iso/verify-v36.sh` sui due layer (override `OUT_ISO`/`OUT_USB`).
+6. **Validazione** — `scripts/e2e-test.sh` (con `E2E_ISO`/`E2E_EXPECT_SHA`) sulla ISO golden: install
+   pulita offline, `--verify`, `CachyWin-Maintenance` e `CachyWin-SelfHeal-WU` come su ISO normale.
+   `V36-AutoSetup`, trovando `golden-image.json`, salta lo step [1/7] ReviOS (già nel WIM).
 
 ## Perché è più veloce
 
@@ -36,7 +39,12 @@ a pochi minuti, mantenendo lo stesso output finale e gli stessi script di manute
 
 ## Stato
 
-- Pipeline scripts pronti in `golden/`.
+- Pipeline scripts pronti e collegati: `capture-wim.sh`, `build-golden-iso.sh`, `capture-golden.ps1`,
+  `start-audit.sh` (nuovo), più `scripts/release.sh --golden` che orchestra tutto.
+- Nota per-profilo (limite noto): la convergenza avviene come Administrator (Audit Mode); le app e le
+  impostazioni **per-utente** (Helium/Zed in LOCALAPPDATA, distro WSL, HKCU) non sopravvivono a
+  `/generalize` a meno di CopyProfile. Il payload offline resta in `Installers`, quindi il primo logon
+  del DevUser fresco le reinstalla; lo step [1/7] ReviOS (macchina) è invece già nel WIM e viene saltato.
 - La generazione del WIM golden richiede ~20-30 min una volta (Audit Mode + sysprep + capture) e
-  ~6-8 GB di spazio su Proxmox; non è stata eseguita in questa sessione per non compromettere la
-  validazione v36. Eseguirla con `scripts/release.sh --golden` quando si vuole la ISO "istantanea".
+  ~6-8 GB di spazio su Proxmox. Eseguirla con `scripts/release.sh --golden` quando si vuole la ISO
+  "istantanea"; rifare l'E2E completo sulla ISO golden (regola 9).

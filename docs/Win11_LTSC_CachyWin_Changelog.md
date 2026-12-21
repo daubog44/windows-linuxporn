@@ -61,6 +61,16 @@ Documentazione tecnica completa delle modifiche, degli script, delle chiavi di r
   - `_v39_usb8g.img` (= `_v36_usb8g.img`, hardlink): 6.442.450.944 B, SHA256 `ff4b888d59b0b537ced97463d19eefb7da00d420252ece853ea71e5b23f1c65d`.
   - **E2E pulita offline su VM 9002 con la nuova ISO (harness v39.1, `E2E_RESULT=PASS`, FAILS=0)**: check ISO-vs-manifest PASS; convergenza **2850 s**; `LicenseStatus=1` (offline); manutenzione `status=ok` **137,9 s**, reclaimed **17,6 MB**, **drift 0**; self-heal atteso fino a fine corsa `status=ok` **128,9 s**, **15/15** policy; persistenza dopo reboot OK; `--verify` **DevUser PASS=55 WARN=0 FAIL=0** (SSH, RAM 1053/4028 MB, 66 processi, 64 servizi, C: 11,95 GB) e **SYSTEM PASS=51 WARN=0 FAIL=4** (QGA, i 4 FAIL sono check HKCU per design, RAM 1044 MB). `releases/manifest.json` aggiornato con hash e metriche reali.
 
+### Golden image pipeline (roadmap punto 2) — installazione in pochi minuti
+
+- **Verifier `cachywin-control` 0.39.3**: nuovo flag `--verify --ignore-user` (esclude i 4 check `user_scoped` HKCU/profilo dal codice di uscita; campo `user_scoped` esposto nel `--json`). Binario ricompilato, copiato in `iso/assets/tools/` e `control/cachywin-control/`: 3.841.024 B, SHA256 `0e7effb3e8552ab869f279902ab8fc3c69e435a3573003bae84a7bca1155509a`.
+- **`golden/capture-wim.sh`**: cattura dal block device NTFS (backend NTFS-3G di wimlib), detection dinamica della partizione Windows, guardia 9001, `verify`/`info`, confronto compressione LZX/XPRESS misurato.
+- **`golden/build-golden-iso.sh`**: graft di tutte le parti `install*.swm`, ISO sorgente parametrizzata, copia OEM dal repo, verifica `verify-v36.sh` sui due layer.
+- **`golden/capture-golden.ps1`**: gate `--verify --ignore-user` bloccante, azzeramento stato/drift/log, marcatore `golden-image.json`, gestione Appx/WSL per-utente, poi `sysprep /generalize /oobe /shutdown`.
+- **`golden/start-audit.sh`** (nuovo): Audit Mode deterministico su 9002 (modo `reseal` iniettando `sysprep /audit /reboot` in specialize; fallback `sendkey`), con guardie.
+- **`V36-AutoSetup.ps1`**: su immagine golden (marcatore presente) salta lo step [1/7] ReviOS; percorso normale invariato.
+- **`scripts/release.sh --golden`**: orchestratore completo della golden pipeline + entry manifest `variant: golden`; la release normale resta default.
+
 ## v38 (in sviluppo, 2026-12-21) - Optimizer in Rust, task in background, app predefinite leggere
 
 - **CachyWin-Optimizer riscritto in Rust** (`control/cachywin-optimizer`, `windows-sys` 0.59, exe 220 KB, `opt-level=s` + LTO): stesso contratto della build C# (task SYSTEM all'avvio, `config.json` ricaricato a caldo, `optimizer.log`, mutex `Global\CachyWinOptimizerSingleton`, AC=Ultimate + timer 0,5 ms / batteria=Balanced, EcoQoS + SmartTrim sotto pressione con processo in primo piano escluso, purge della standby list). L'ISO include l'exe precompilato (`iso/assets/tools/CachyWin-Optimizer.exe` → `Program Files\CachyWin`); `V30-AutoSetup` compila il `.cs` con `csc` solo se l'exe manca. **VM 9002: 15,4 → 0,94 MB privati, 217 → 74 handle**, timer 5000×100 ns e piano Ultimate confermati, seconda istanza rifiutata dal mutex; pressione forzata (`freeThresholdMB=32768`): standby 340 → 45 MB, processo stabile a 0,91 MB.
