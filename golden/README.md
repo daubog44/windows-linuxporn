@@ -15,8 +15,9 @@ a pochi minuti, mantenendo lo stesso output finale e gli stessi script di manute
    (armato ONSTART), finché `cachywin-control.exe --verify --ignore-user` dà FAIL=0. `release.sh --golden`
    automatizza questo via QGA.
 3. **Generalizza** — `golden/capture-golden.ps1` (dentro la VM): gate `--verify --ignore-user` BLOCCANTE,
-   **gate servicing/reboot pendente BLOCCANTE** (CBS `SessionsPending`/`RebootInProgress`/`PackagesPending`/
-   `RebootPending`, WU `RebootRequired`, `PendingFileRenameOperations`), pulizia artefatti, azzeramento
+   **gate servicing/reboot pendente BLOCCANTE** (CBS `RebootPending`/`RebootInProgress`/`PackagesPending`,
+   valore `SessionsPending\Pending` o sessioni CBS incomplete `Complete<>1`, WU `RebootRequired`,
+   `PendingFileRenameOperations` — NON la mera esistenza della chiave `SessionsPending`, benigna), pulizia artefatti, azzeramento
    `golden-state.json`/`*-last.json`/log, marcatore `golden-image.json`, rimozione Appx/WSL per-utente che
    bloccano il generalize, quindi `sysprep /generalize /oobe /shutdown /quiet`.
    - **CRITICO (settle):** il debloat ReviOS rimuove FoD lasciando una sessione CBS non assestata

@@ -52,7 +52,17 @@ if (-not $Force) {
   if (Test-Path "$cbs\RebootPending")    { $pend=$true; $why+='CBS RebootPending' }
   if (Test-Path "$cbs\RebootInProgress") { $pend=$true; $why+='CBS RebootInProgress' }
   if (Test-Path "$cbs\PackagesPending")  { $pend=$true; $why+='CBS PackagesPending' }
-  if (Test-Path "$cbs\SessionsPending")  { $pend=$true; $why+='CBS SessionsPending' }
+  # NB: la CHIAVE SessionsPending esiste sempre su un sistema aggiornato (storico delle sessioni
+  # CBS completate: sottochiavi con Complete=1, nessun valore 'Pending'). NON e' di per se' un
+  # reboot pendente e un reboot non la svuota. Un reboot e' davvero in sospeso solo se esiste il
+  # VALORE 'Pending' (REG_BINARY che punta a una sessione attiva) o se una sessione e' INCOMPLETA
+  # (Complete<>1). Bloccare sull'esistenza della chiave e' un falso positivo (regressione fix v39).
+  $sp = Get-Item "$cbs\SessionsPending" -EA SilentlyContinue
+  if ($sp) {
+    if ($sp.GetValueNames() -contains 'Pending') { $pend=$true; $why+='CBS SessionsPending\Pending' }
+    $incomplete = @($sp.GetSubKeyNames() | Where-Object { [int]((Get-Item "$cbs\SessionsPending\$_" -EA 0).GetValue('Complete')) -ne 1 }).Count
+    if ($incomplete -gt 0) { $pend=$true; $why+=("CBS SessionsPending ($incomplete sessioni incomplete)") }
+  }
   if (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired') { $pend=$true; $why+='WU RebootRequired' }
   $pfro = (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager' -Name PendingFileRenameOperations -EA SilentlyContinue).PendingFileRenameOperations
   if ($pfro) { $pend=$true; $why+='PendingFileRenameOperations' }

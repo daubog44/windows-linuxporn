@@ -63,7 +63,10 @@ if [ "$GOLDEN" -eq 1 ]; then
   #     DevUser -> LicenseStatus resta 5 -> golden-state.json assente. Un reboot finalizza la
   #     sessione CBS; ripetiamo finche' il pending non sparisce (max 3 cicli).
   echo "--- [golden 1b/7] SETTLE component store (reboot-until-clean prima del sysprep) ---"
-  PEND_PS='$cbs="HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing"; $w=@(); if(Test-Path "$cbs\RebootPending"){$w+="RebootPending"}; if(Test-Path "$cbs\RebootInProgress"){$w+="RebootInProgress"}; if(Test-Path "$cbs\PackagesPending"){$w+="PackagesPending"}; if(Test-Path "$cbs\SessionsPending"){$w+="SessionsPending"}; if(Test-Path "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired"){$w+="WURebootRequired"}; if((Get-ItemProperty "HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager" -Name PendingFileRenameOperations -EA 0).PendingFileRenameOperations){$w+="PendingFileRename"}; if($w.Count){"PENDING="+($w -join ",")}else{"CLEAN"}'
+  # La chiave SessionsPending esiste sempre (storico sessioni CBS completate) e un reboot non la
+  # svuota: si blocca solo sul VALORE 'Pending' o su sessioni incomplete (Complete<>1), non sulla
+  # mera esistenza della chiave (altrimenti il settle farebbe 3 reboot inutili e abortirebbe).
+  PEND_PS='$cbs="HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing"; $w=@(); if(Test-Path "$cbs\RebootPending"){$w+="RebootPending"}; if(Test-Path "$cbs\RebootInProgress"){$w+="RebootInProgress"}; if(Test-Path "$cbs\PackagesPending"){$w+="PackagesPending"}; $sp=Get-Item "$cbs\SessionsPending" -EA 0; if($sp){ if($sp.GetValueNames() -contains "Pending"){$w+="SessionsPendingValue"}; $inc=@($sp.GetSubKeyNames()|?{[int]((Get-Item "$cbs\SessionsPending\$_" -EA 0).GetValue("Complete")) -ne 1}).Count; if($inc -gt 0){$w+="SessionsIncomplete=$inc"} }; if(Test-Path "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired"){$w+="WURebootRequired"}; if((Get-ItemProperty "HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager" -Name PendingFileRenameOperations -EA 0).PendingFileRenameOperations){$w+="PendingFileRename"}; if($w.Count){"PENDING="+($w -join ",")}else{"CLEAN"}'
   for cycle in 1 2 3; do
     P=$(qgaexec "$PEND_PS"); P=${P:-UNREACHABLE}
     echo "  [settle $cycle] stato component store: $P"
