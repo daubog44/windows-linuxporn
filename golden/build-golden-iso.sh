@@ -72,6 +72,16 @@ PM=$(mktemp -d /mnt/golden_newfat.XXXXXX); PL=$(losetup -f --show "$WORK/part2.i
 # copia i soli file di boot (esclude i vecchi swm, che vengono rimpiazzati)
 (cd "$SM" && tar --exclude='sources/install*.swm' --exclude='sources/install*.wim' -cf - .) | (cd "$PM" && tar -xf -)
 mkdir -p "$PM/sources"; cp -f "$WORK"/install*.swm "$PM/sources/"
+# CRITICO: aggiorna sources/oem (e $OEM$ oem.ps1) nel layer FAT32 con la versione del REPO.
+# Il tar sopra ha copiato la copia della USB SORGENTE (_v36.iso), potenzialmente STALE. Al boot
+# WinPE legge X:\sources\oem da QUESTO layer FAT32 (la VM/USB bootano la partizione FAT32 appesa):
+# run.cmd -> prep.cmd assembla l'unattend concatenando tpl_1/2/3.part e lancia setup.exe /unattend.
+# Senza questo, ogni fix a iso/assets/oem/** (es. la guardia golden in FirstLogon/tpl_3.part) NON
+# raggiunge il deploy golden. build-v36.sh fa lo stesso con apply_payload su entrambi i layer.
+if [ -d "$REPO/iso/assets/oem" ]; then
+  rm -rf "$PM/sources/oem"; cp -a "$REPO/iso/assets/oem/." "$PM/sources/oem/"
+  cp -f "$REPO/iso/assets/oem/oem.ps1" "$PM/sources/\$OEM\$/\$1/Windows/Setup/Scripts/oem.ps1" 2>/dev/null || true
+fi
 sync; umount "$PM"; losetup -d "$PL"; rmdir "$PM"
 umount "$SM"; losetup -d "$SL"; rmdir "$SM"
 
