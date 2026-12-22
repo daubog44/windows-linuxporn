@@ -31,6 +31,25 @@ if ((Test-Path $verify) -and -not $Force) {
   W "  GATE OK: --verify --ignore-user FAIL=0 (check HKCU esclusi per design)."
 }
 
+# --- [1b] Check reboot pendente (BLOCCANTE) ----------------------------------
+# sysprep /generalize rifiuta con 0x8007139f ("one or more Windows updates require a reboot",
+# gle=0x36b7) se restano operazioni di servicing/WU in sospeso. La convergenza (feature/servicing)
+# puo' lasciare un reboot pendente: nel flusso release.sh la E2E completa riavvia la VM prima della
+# cattura; per esecuzioni diverse controlliamo qui ed abortiamo con istruzioni chiare.
+if (-not $Force) {
+  $pend = $false; $why = @()
+  if (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending') { $pend=$true; $why+='CBS RebootPending' }
+  if (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired') { $pend=$true; $why+='WU RebootRequired' }
+  $pfro = (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager' -Name PendingFileRenameOperations -EA SilentlyContinue).PendingFileRenameOperations
+  if ($pfro) { $pend=$true; $why+='PendingFileRenameOperations' }
+  if ($pend) {
+    W ("REBOOT PENDENTE rilevato ({0}): sysprep fallirebbe con 0x8007139f." -f ($why -join ', '))
+    W "Riavviare la VM, attendere il settle e rilanciare la cattura (release.sh esegue prima la E2E completa che riavvia)."
+    exit 3
+  }
+  W "  OK: nessun reboot pendente (CBS/WU/PendingFileRename)."
+}
+
 # --- [2] Pulizia artefatti di build/test (mai dentro l'immagine golden) ------
 foreach ($d in @('C:\build_gpui','C:\ReviOS','C:\Installers','C:\Drivers_Extra','C:\Licenses','C:\Dev','C:\Windows\Temp\pkg')) {
   if (Test-Path $d) { W "  rm $d"; Remove-Item $d -Recurse -Force -ErrorAction SilentlyContinue }
