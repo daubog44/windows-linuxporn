@@ -91,7 +91,14 @@ fix_metadata(){ # $1=wimfile  imposta i metadati di edizione che Windows Setup u
     --image-property WINDOWS/VERSION/MINOR=0 \
     --image-property WINDOWS/VERSION/BUILD="$WBUILD" \
     --image-property WINDOWS/VERSION/SPBUILD="$WSPBUILD" \
-    --image-property WINDOWS/VERSION/SPLEVEL=0 >/dev/null
+    --image-property WINDOWS/VERSION/SPLEVEL=0 \
+    --image-property WINDOWS/VERSION/BRANCH="${WBRANCH:-ge_release}" \
+    --image-property WINDOWS/SERVICINGDATA/GDRDUREVISION="${WGDRDU:-20240906}" \
+    --image-property "WINDOWS/SERVICINGDATA/PKEYCONFIGVERSION=${WPKEYCFG:-10.0.26100.1;2016-01-01T00:00:00Z}" \
+    --image-property WINDOWS/SERVICINGDATA/IMAGESTATE="${WIMGSTATE:-IMAGE_STATE_GENERALIZE_RESEAL_TO_OOBE}" >/dev/null
+  # SERVICINGDATA/PKEYCONFIGVERSION e' indispensabile: senza, Windows Setup non risolve
+  # ProductKey->edizione->EULA e si ferma con "Windows cannot find the Microsoft Software
+  # License Terms". IMAGESTATE=...RESEAL_TO_OOBE segnala a Setup un'immagine generalizzata.
 }
 
 capture_one(){ # $1=compress  $2=outfile
