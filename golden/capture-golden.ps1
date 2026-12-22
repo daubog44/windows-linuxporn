@@ -1,6 +1,7 @@
 # CachyWin Golden Image - eseguito DENTRO la VM golden (Audit Mode, dopo convergenza).
 # Flusso: gate --verify (BLOCCANTE) -> pulizia artefatti -> azzeramento stato/drift/log
-#         -> marcatore golden -> gestione Appx/WSL per-utente -> sysprep /generalize /oobe /shutdown.
+#         -> marcatore golden -> gestione Appx/WSL per-utente -> rimozione account di deploy
+#         (DevUser/defaultuser0, altrimenti OOBE del deploy va in hang) -> sysprep /generalize /oobe /shutdown.
 # Al prossimo boot l'unattend/$OEM$ della ISO golden riprende il controllo; V36-AutoSetup, trovando
 # il marcatore golden-image.json, salta la ri-applicazione del playbook ReviOS (gia' nel WIM).
 param(
@@ -150,11 +151,56 @@ try {
   W ("  C: used={0:N1}GB free={1:N1}GB (CompactOS disattivato: WIM conterra' file piani)" -f ($used/1GB),($free/1GB))
 } catch { W ("  ATTENZIONE: decompressione CompactOS fallita: " + $_.Exception.Message) }
 
-# --- [7] Sysprep /generalize /oobe /shutdown ---------------------------------
-$sysprep = Join-Path $env:WINDIR 'System32\Sysprep\sysprep.exe'
-if (-not (Test-Path $sysprep)) { $sysprep = 'C:\Windows\System32\Sysprep\sysprep.exe' }
+# --- [7] Rimozione account di deploy + sysprep /generalize /oobe /shutdown ----
+# CRITICO per il DEPLOY golden: un'immagine generalizzata NON deve contenere gli account locali
+# che l'autounattend ricrea nel pass oobeSystem. Se DevUser (e il temporaneo defaultuser0) restano
+# nel WIM, al deploy l'OOBE tenta di ri-creare DevUser gia' esistente -> conflitto -> CloudExperience
+# Host (WWAHost.exe) va in hang (offline, nessun input interattivo): OOBE non completa, la licenza OEM
+# non si ri-applica (LicenseStatus resta 5) e golden-state.json non viene scritto. Rimuovendo gli
+# account prima del /generalize l'immagine diventa "user-less" (come una cattura Audit Mode): al deploy
+# l'OOBE crea DevUser pulito e il FirstLogon ri-provisiona (payload da $OEM$) -> LicenseStatus=1.
+# Non si puo' cancellare l'utente CORRENTE: se giriamo come DevUser deleghiamo a un task SYSTEM
+# (logoff + rimozione account + sysprep); come Administrator (Audit Mode) o SYSTEM lo facciamo inline.
+$finalizePs = Join-Path $env:TEMP 'golden-finalize.ps1'
+$finalizeBody = @'
+$ErrorActionPreference = 'Continue'
+function L($m){ $s="[$(Get-Date -Format HH:mm:ss)] $m"; Write-Host $s; Add-Content -Path 'C:\Windows\Temp\golden-finalize.log' -Value $s -EA SilentlyContinue }
+L 'golden-finalize: rimozione account di deploy prima del sysprep'
+# 1) logoff sessioni interattive degli account di deploy (profilo non cancellabile se caricato)
+foreach ($u in @('DevUser','defaultuser0')) {
+  try {
+    $q = (quser 2>$null) | Where-Object { $_ -match "(?i)\b$u\b" }
+    foreach ($line in $q) {
+      $id = ($line -replace '^[>\s]*\S+\s+\S*\s+(\d+).*','$1')
+      if ($id -match '^\d+$') { L "  logoff $u sessione $id"; logoff $id 2>$null }
+    }
+  } catch {}
+}
+Start-Sleep -Seconds 5
+# 2) rimozione profilo + account
+foreach ($u in @('DevUser','defaultuser0')) {
+  try { Get-CimInstance Win32_UserProfile -EA Stop | Where-Object { $_.LocalPath -and ($_.LocalPath -split '\\')[-1] -ieq $u } | ForEach-Object { L "  rimuovo profilo $($_.LocalPath)"; Remove-CimInstance $_ -EA SilentlyContinue } } catch {}
+  try { if (Get-LocalUser -Name $u -EA SilentlyContinue) { L "  Remove-LocalUser $u"; Remove-LocalUser -Name $u -EA SilentlyContinue } } catch {}
+}
+# 3) rimozione task one-off di cattura/finalize (non devono finire nel WIM)
+foreach ($tn in @('CachyGoldenCapture','GoldenFinalizeSysprep')) { schtasks /Delete /TN $tn /F 2>$null | Out-Null }
+# 4) sysprep /generalize /oobe /shutdown
+$sp = 'C:\Windows\System32\Sysprep\sysprep.exe'
 Remove-Item 'C:\Windows\System32\Sysprep\Panther\*' -Recurse -Force -EA SilentlyContinue
-W 'Avvio sysprep /generalize /oobe /shutdown /quiet ...'
-Start-Process -FilePath $sysprep -ArgumentList '/generalize /oobe /shutdown /quiet' -Wait
-W 'Sysprep avviato: la VM si spegne. Ora eseguire golden/capture-wim.sh su Proxmox.'
-W 'Se sysprep fallisce, leggere C:\Windows\System32\Sysprep\Panther\setupact.log / setuperr.log.'
+L 'avvio sysprep /generalize /oobe /shutdown /quiet'
+Start-Process -FilePath $sp -ArgumentList '/generalize /oobe /shutdown /quiet' -Wait
+L 'sysprep terminato (la VM si spegne); se fallisce vedi Sysprep\Panther\setuperr.log'
+'@
+Set-Content -Path $finalizePs -Value $finalizeBody -Encoding UTF8 -Force
+
+$me = ([Security.Principal.WindowsIdentity]::GetCurrent().Name) -replace '.*\\',''
+if ($me -ieq 'DevUser') {
+  W "  Esecuzione come DevUser: delego logoff+rimozione account+sysprep a un task SYSTEM (GoldenFinalizeSysprep)."
+  $cmd = "powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$finalizePs`""
+  schtasks.exe /Create /TN GoldenFinalizeSysprep /TR $cmd /SC ONCE /ST 23:59 /RU SYSTEM /RL HIGHEST /F | Out-Null
+  schtasks.exe /Run /TN GoldenFinalizeSysprep | Out-Null
+  W "  Task SYSTEM avviato: la VM si spegnera' dopo la rimozione account + sysprep."
+} else {
+  W "  Esecuzione come $me (non-DevUser): rimozione account + sysprep inline."
+  & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $finalizePs
+}
