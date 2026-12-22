@@ -117,6 +117,14 @@ La pipeline è in `golden/` (Audit Mode → convergenza → sysprep `/generalize
        golden (o far completare l'OOBE/autologon DevUser prima del restart WinUtil), oppure catturare
        senza ri-eseguire l'OOBE. In alternativa l'Opzione A. Richiede un altro ciclo completo (~2,5h) e
        tocca il flusso FirstLogon ReviOS (sensibile): non e' un semplice "retry" di sysprep args.
+     - **FIX APPLICATO (Dec 2026):** guardia golden in `FirstLogon.ps1` (`iso/assets/oem/autounattend.tpl`):
+       `$CachyGolden = Test-Path 'C:\ProgramData\CachyWin\golden-image.json'`. Sul golden FirstLogon
+       **non** rimuove `Panther\unattend.xml` e **non** riavvia (`return` prima del `Restart-Computer`):
+       l'OOBE completa → autologon DevUser → `oem.ps1`/AutoSetup/PostBootFinalize → `GS=True`/`LIC=1`.
+       Sull'installazione normale (marcatore assente) comportamento identico. Il fix e' nel first-boot
+       script dell'ISO, non nel WIM → la ISO golden si ricostruisce dal WIM esistente (`70c4cff…`) senza
+       ri-cattura; l'E2E completa sulla ISO golden copre la regola 9. Dettagli ed esito in
+       `docs/GOLDEN_OOBE_DIAGNOSIS.md`.
    - La ISO golden resta **variante opzionale per VM** (stesso profilo HW virtuale Proxmox), **non
      universale/real-PC**; la ISO/USB **normale** (full generalize) resta il **default universale** e
      non regredisce. **Golden NON aggiunto al manifest** (regola 9 non soddisfatta). VM 9002 stopped,

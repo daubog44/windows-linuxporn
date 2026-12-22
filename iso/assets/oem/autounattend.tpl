@@ -467,16 +467,36 @@ try {
     if ($k::GetConsoleMode($h, [ref]$m)) { [void]$k::SetConsoleMode($h, ($m -band (-bnot 0x0040)) -bor 0x0080) }
 } catch {}
 
+# --- CachyWin: guardia immagine GOLDEN (handoff OOBE-&gt;FirstLogon-&gt;DevUser) ------
+# Sul deploy di un'immagine GOLDEN (sysprep /generalize /mode:vm) questo FirstLogon viene
+# eseguito come defaultuser0 DENTRO l'OOBE, PRIMA dell'autologon DevUser. In quel contesto
+# rimuovere C:\Windows\Panther\unattend.xml o riavviare lascia l'OOBE non finalizzato: al reboot
+# windeploy rimarca IMAGE_STATE_UNDEPLOYABLE e ricompare "Why did my PC restart?" (autologon non
+# armato -&gt; oem.ps1 non parte -&gt; LicenseStatus=5, golden-state.json assente, E2E golden FAIL).
+# Sul golden quindi NON tocchiamo unattend.xml e NON riavviamo: lasciamo completare l'OOBE -&gt;
+# autologon DevUser -&gt; V30-AutoSetup/PostBootFinalize/OEM (GS=True, LIC=1). Il marcatore sta in
+# ProgramData (sopravvive a /generalize). Sull'installazione universale NORMALE il marcatore e'
+# ASSENTE -&gt; $CachyGolden=$false -&gt; comportamento IDENTICO a prima (nessuna regressione).
+$CachyGolden = Test-Path -LiteralPath 'C:\ProgramData\CachyWin\golden-image.json';
+if ($CachyGolden) {
+    'CachyWin: golden-image.json rilevato -&gt; FirstLogon NON rimuove unattend.xml e NON riavvia (lascia completare OOBE -&gt; autologon DevUser).' | Out-File -LiteralPath 'C:\Windows\Setup\Scripts\FirstLogon.log' -Append -ErrorAction SilentlyContinue;
+}
+
 &amp; 'C:\Windows\Setup\Scripts\WinUtil-PostInstall.ps1';
 
 $scripts = @(
     {
-        Remove-Item -LiteralPath @(
-          'C:\Windows\Panther\unattend.xml';
-          'C:\Windows\Panther\unattend-original.xml';
+        # Sul NORMALE rimuove l'unattend (fine provisioning). Sul GOLDEN lo lascia: serve a
+        # windeploy per finalizzare l'OOBE e armare l'autologon DevUser (vedi guardia sopra).
+        $removePaths = @(
           'C:\Windows\Setup\Scripts\Wifi.xml';
           'C:\Windows.old';
-        ) -Recurse -Force -ErrorAction 'SilentlyContinue';
+        );
+        if (-not $CachyGolden) {
+            $removePaths += 'C:\Windows\Panther\unattend.xml';
+            $removePaths += 'C:\Windows\Panther\unattend-original.xml';
+        }
+        Remove-Item -LiteralPath $removePaths -Recurse -Force -ErrorAction 'SilentlyContinue';
     };
     {
         reg.exe delete "HKCU\Software\Microsoft\Windows\CurrentVersion\Run" /v OneDriveSetup /f;
@@ -648,6 +668,14 @@ try {
     'ReviOS: Registered RunOnce pop-up and Public Desktop shortcut.' | Out-File -LiteralPath 'C:\Windows\Setup\Scripts\FirstLogon.log' -Append -ErrorAction SilentlyContinue
 } catch {
     "ReviOS hook warning: $_" | Out-File -LiteralPath 'C:\Windows\Setup\Scripts\FirstLogon.log' -Append -ErrorAction SilentlyContinue
+}
+
+# Sul GOLDEN non attendiamo UserOnce e NON riavviamo: un restart qui (defaultuser0, dentro l'OOBE)
+# lascerebbe l'OOBE non finalizzato. Lasciamo che l'OOBE completi e armi l'autologon DevUser: al
+# logon DevUser partono RunOnce (oem.ps1), V30-AutoSetup e PostBootFinalize (licenza + convergenza).
+if ($CachyGolden) {
+    'WinUtil: golden image -&gt; restart SALTATO; l''OOBE completa e arma l''autologon DevUser (oem.ps1/AutoSetup al logon).' | Out-File -LiteralPath 'C:\Windows\Setup\Scripts\FirstLogon.log' -Append -ErrorAction SilentlyContinue;
+    return;
 }
 
 # UserOnce may finish first, so keep any completion flag it has already written.

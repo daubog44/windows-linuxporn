@@ -181,6 +181,37 @@ La pipeline `scripts/release.sh v39 --golden-only` e' girata interamente:
 Non e' un semplice "retry" di sysprep args: ripeterlo cosi' com'e' si rifermerebbe allo stesso punto.
 **Golden NON nel manifest (regola 9 non soddisfatta); ISO/USB normale v39 invariata.**
 
+## Fix del blocco secondario — guardia golden in `FirstLogon.ps1` (Dec 2026)
+
+Implementata l'opzione 1 del next step (la meno invasiva, mirata). In `iso/assets/oem/autounattend.tpl`,
+in testa alla `FirstLogon.ps1` generata:
+
+```powershell
+$CachyGolden = Test-Path -LiteralPath 'C:\ProgramData\CachyWin\golden-image.json';
+```
+
+- **Rimozione `unattend.xml`:** il primo elemento di `$scripts` ora costruisce `$removePaths` con solo
+  `Wifi.xml` e `Windows.old`; aggiunge `C:\Windows\Panther\unattend.xml` e `unattend-original.xml`
+  **solo se `-not $CachyGolden`**. Sul golden l'unattend resta in place finche' l'OOBE non ha finito.
+- **Restart:** prima dell'attesa `UserOnce.complete` e del `Restart-Computer -Force` finale, se
+  `$CachyGolden` lo script logga e fa **`return`**: niente restart durante l'OOBE del deploy
+  generalizzato. L'OOBE completa da solo, arma l'**autologon DevUser** (`<AutoLogon>` LogonCount=2
+  dell'oobeSystem) e al logon partono RunOnce `oem.ps1`, `V30-AutoSetup` e `PostBootFinalize`.
+
+**Perche' il marcatore e' il discriminatore giusto:** `golden-image.json` lo scrive `capture-golden.ps1`
+in `C:\ProgramData\CachyWin` (fuori dai profili utente) e **sopravvive a `/generalize`**. Esiste **solo**
+sul deploy golden; sull'installazione universale normale e' assente → `$CachyGolden=$false` → FirstLogon
+rimuove `unattend.xml` e riavvia **esattamente come prima** (nessuna regressione). Verifiche locali:
+`[xml]::Load` del template OK (ben-formato), `[Parser]::ParseInput` della `FirstLogon.ps1` estratta OK.
+
+**Perche' il fix non richiede una nuova cattura:** `FirstLogon.ps1` non vive nel WIM: viene scritta
+all'`specialize` del deploy dall'ExtractScript dell'unattend, che a sua volta deriva da
+`sources/oem/autounattend.tpl` dell'**ISO**. `build-golden-iso.sh` copia `iso/assets/oem/` dal repo nella
+ISO golden. Quindi basta **ricostruire la ISO golden dal WIM golden esistente** (`70c4cff…`, OS invariato)
+col repo aggiornato; l'E2E completa sulla ISO golden copre comunque la regola 9.
+
+Esito E2E golden del fix: vedi sezione sotto (aggiornata dopo la corsa su VM 9002).
+
 ## Riproduzione / artefatti
 
 - Log estratti offline: `root@192.168.0.200:/root/golden_diag/` (Panther setupact/setuperr,
