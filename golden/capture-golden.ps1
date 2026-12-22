@@ -107,6 +107,30 @@ if (-not $IsSystem) {
   } catch { W '  (WSL non presente: nessuna azione)' }
 }
 
+# --- [6.5] CompactOS OFF prima del capture (CRITICO per il WIM golden) -------
+# Il deploy applica CompactOS (`compact /compactos:always`, V36-AutoSetup) -> i file di sistema
+# diventano WOF/CompactOS (reparse IO_REPARSE_TAG_WOF + stream WofCompressedData). Catturando il
+# disco offline (wimlib/ntfs-3g dal block device) i file WOF finiscono nel WIM come REPARSE+stream
+# anziche' contenuto piano: Windows Setup (WIMGAPI) non li decomprime nella fase EULA
+# (SkuGetImageEulaAsString) e fallisce con 0x80070001 FILE_NOT_FOUND su license.rtf.
+# Soluzione: decomprimere CompactOS sul volume di sistema PRIMA del sysprep/cattura -> file piani
+# nel WIM (come un normale install.wim). La DEPLOY del golden ri-applica CompactOS al primo boot:
+# V36-AutoSetup gira comunque sull'immagine golden (salta solo lo step [1/7] ReviOS) ed esegue
+# `compact /compactos:always`, quindi nessuna perdita di risparmio disco sul deploy.
+W '=== [6.5] CompactOS OFF (decompressione file di sistema prima del capture) ==='
+try {
+  $before = (Get-Item 'C:\Windows\System32\kernel32.dll' -EA SilentlyContinue)
+  $ro = & "$env:WINDIR\System32\compact.exe" /compactos:query 2>&1
+  W ("  compact /compactos:query -> " + (($ro | Select-Object -Last 1) -join ' '))
+  W '  compact /compactos:never (puo'' richiedere alcuni minuti)...'
+  $cc = Start-Process -FilePath "$env:WINDIR\System32\compact.exe" -ArgumentList '/compactos:never' -Wait -PassThru -WindowStyle Hidden
+  W ("  compact /compactos:never exit=" + $cc.ExitCode)
+  $rq = & "$env:WINDIR\System32\compact.exe" /compactos:query 2>&1
+  W ("  verify -> " + (($rq | Select-Object -Last 1) -join ' '))
+  $free = (Get-PSDrive C).Free; $used = (Get-PSDrive C).Used
+  W ("  C: used={0:N1}GB free={1:N1}GB (CompactOS disattivato: WIM conterra' file piani)" -f ($used/1GB),($free/1GB))
+} catch { W ("  ATTENZIONE: decompressione CompactOS fallita: " + $_.Exception.Message) }
+
 # --- [7] Sysprep /generalize /oobe /shutdown ---------------------------------
 $sysprep = Join-Path $env:WINDIR 'System32\Sysprep\sysprep.exe'
 if (-not (Test-Path $sysprep)) { $sysprep = 'C:\Windows\System32\Sysprep\sysprep.exe' }
