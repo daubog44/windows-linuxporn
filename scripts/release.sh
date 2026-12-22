@@ -47,67 +47,51 @@ if [ "$GOLDEN" -eq 1 ]; then
   echo "--- [golden 1/7] E2E ISO normale (gate) ---"
   E2E_ISO="$ISO" E2E_LOG=/root/e2e_${VER}.log bash "$REPO/scripts/e2e-test.sh" || { echo "E2E normale FALLITA: golden annullato"; exit 1; }
 
-  # 2) Audit Mode deterministico su 9002
-  echo "--- [golden 2/7] Audit Mode (reseal) ---"
-  SRC_ISO="$ISO" bash "$REPO/golden/start-audit.sh" reseal "$VMID" "$ISO" || { echo "Audit Mode non raggiunto"; exit 1; }
-
-  # 3) Convergenza in Audit Mode come FirstLogon (AutoSetup + PostBootFinalize) fino a FAIL=0
-  echo "--- [golden 3/7] Convergenza in Audit Mode ---"
-  APPLY0=$(date +%s)
-  qgaexec "& 'C:\\Windows\\Setup\\Scripts\\V30-AutoSetup.ps1'" || true
-  qgaexec "shutdown.exe /r /t 3 /f" || true
-  sleep 60
-  CONV_OK=0; CONV_SEC=0
-  for i in $(seq 1 160); do
-    sleep 30
-    qm guest cmd "$VMID" ping >/dev/null 2>&1 || { echo "[$i] QGA=no"; continue; }
-    S=$(qgaexec "& 'C:\\Program Files\\CachyWin\\cachywin-control.exe' --verify --ignore-user | Select-Object -First 1; Write-Output \"EXIT=\$LASTEXITCODE\"")
-    echo "[$i] $S"
-    if echo "$S" | grep -q 'EXIT=0'; then CONV_OK=1; CONV_SEC=$(( $(date +%s) - APPLY0 )); echo "=== CONVERGED (audit) in ${CONV_SEC}s ==="; break; fi
-  done
-  [ "$CONV_OK" -eq 1 ] || { echo "Convergenza audit non raggiunta: golden annullato"; exit 1; }
-
-  # 4) capture-golden.ps1 (gate bloccante + sysprep /generalize /shutdown)
-  echo "--- [golden 4/7] capture-golden.ps1 (sysprep) ---"
-  # capture-golden.ps1 non e' nel $OEM$: lo copiamo nella VM e lo eseguiamo
+  # 2) La VM e' gia' convergente come DevUser dall'E2E gate. La pulizia per-utente (Appx non
+  #    provisioned come Zed, distro WSL) e sysprep vanno eseguiti in contesto UTENTE ELEVATO:
+  #    WSL e gli Appx per-utente NON sono gestibili come SYSTEM, e sysprep richiede elevazione.
+  #    Un task pianificato come DevUser /RL HIGHEST soddisfa entrambe le condizioni. Senza questa
+  #    pulizia sysprep /generalize fallisce con 0x80073cf2 (es. pacchetto ZedIndustries.Zed).
+  echo "--- [golden 2/6] capture-golden.ps1 come DevUser elevato (cleanup Appx/WSL + sysprep) ---"
   B64=$(base64 -w0 "$REPO/golden/capture-golden.ps1")
-  qgaexec "[IO.File]::WriteAllBytes('C:\\Windows\\Temp\\capture-golden.ps1',[Convert]::FromBase64String('$B64'))"
-  qgaexec "& 'C:\\Windows\\Temp\\capture-golden.ps1' -Commit '$COMMIT'" || true
-  echo "Attendo lo spegnimento della VM (sysprep /shutdown)..."
-  for i in $(seq 1 60); do sleep 15; [ "$(qm status "$VMID" | awk '{print $2}')" = "stopped" ] && break; done
-  [ "$(qm status "$VMID" | awk '{print $2}')" = "stopped" ] || { echo "VM non spenta dopo sysprep"; exit 1; }
-
-  # 5) cattura WIM dal block device (NTFS-3G)
-  echo "--- [golden 5/7] capture-wim.sh ---"
+  qgaexec "[IO.File]::WriteAllBytes('C:\\Windows\\Temp\\capture-golden.ps1',[Convert]::FromBase64String('$B64'))" >/dev/null
+  CGCMD="powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\\Windows\\Temp\\capture-golden.ps1 -Commit $COMMIT"
+  qgaexec "schtasks.exe /Create /TN CachyGoldenCapture /TR '$CGCMD' /SC ONCE /ST 23:59 /RU DevUser /RP 'DevWin11!2026' /RL HIGHEST /F | Out-Null; schtasks.exe /Run /TN CachyGoldenCapture | Out-Null; 'capture task avviato'"
+  echo "Attendo lo spegnimento della VM (sysprep /generalize /shutdown)..."
+  for i in $(seq 1 80); do sleep 15; [ "$(qm status "$VMID" | awk '{print $2}')" = "stopped" ] && break; done
+  [ "$(qm status "$VMID" | awk '{print $2}')" = "stopped" ] || { echo "VM non spenta dopo sysprep: vedi C:\\Windows\\System32\\Sysprep\\Panther\\setuperr.log"; exit 1; }
+  # 3) cattura WIM dal block device (NTFS-3G) + metadati edizione (altrimenti Setup: license terms)
+  echo "--- [golden 3/6] capture-wim.sh ---"
   bash "$REPO/golden/capture-wim.sh" "$VMID" "$GWIM" "Windows 11 IoT Enterprise LTSC 2024" LZX
   WIM_SHA=$(sha256sum "$GWIM" | awk '{print $1}'); WIM_SIZE=$(stat -c%s "$GWIM")
 
-  # 6) build ISO golden + verifica due layer
-  echo "--- [golden 6/7] build-golden-iso.sh ---"
+  # 4) build ISO golden + verifica due layer
+  echo "--- [golden 4/6] build-golden-iso.sh ---"
   SRC_ISO="$ISO" bash "$REPO/golden/build-golden-iso.sh" "$GWIM" "$GOLDEN_ISO" "$ISO"
   GISO_SHA=$(sha256sum "$GOLDEN_ISO" | awk '{print $1}'); GISO_SIZE=$(stat -c%s "$GOLDEN_ISO")
 
-  # 7) E2E completo sulla ISO golden (misura apply/convergenza reali)
-  echo "--- [golden 7/7] E2E ISO golden ---"
+  # 5) E2E completo sulla ISO golden (misura apply/convergenza reali)
+  echo "--- [golden 5/6] E2E ISO golden ---"
   GCONV0=$(date +%s)
   E2E_ISO="$GOLDEN_ISO" E2E_EXPECT_SHA="$GISO_SHA" E2E_EXPECT_SIZE="$GISO_SIZE" E2E_LABEL=golden \
     E2E_LOG=/root/e2e_${VER}_golden.log bash "$REPO/scripts/e2e-test.sh" || { echo "E2E golden FALLITA"; exit 1; }
   GCONV_SEC=$(( $(date +%s) - GCONV0 ))
   TTOTAL=$(( $(date +%s) - TSTART ))
 
-  python3 - "$REPO/releases/manifest.json" "$VER" "$GISO_SIZE" "$GISO_SHA" "$WIM_SIZE" "$WIM_SHA" "$COMMIT" "$CONV_SEC" "$GCONV_SEC" "$TTOTAL" <<'PY'
+  # 6) entry manifest variant golden
+  python3 - "$REPO/releases/manifest.json" "$VER" "$GISO_SIZE" "$GISO_SHA" "$WIM_SIZE" "$WIM_SHA" "$COMMIT" "$GCONV_SEC" "$TTOTAL" <<'PY'
 import json,sys,datetime
-path,ver,gsz,gsha,wsz,wsha,commit,conv,gconv,ttot=sys.argv[1:11]
+path,ver,gsz,gsha,wsz,wsha,commit,gconv,ttot=sys.argv[1:10]
 with open(path) as f: m=json.load(f)
 m.setdefault('releases',[]).append({
   'version':ver,'variant':'golden','releasedAt':datetime.datetime.now(datetime.timezone.utc).isoformat(),
   'commit':commit,
   'iso':{'file':f'/var/lib/vz/template/iso/_{ver}_golden.iso','size':int(gsz),'sha256':gsha},
   'wim':{'file':'/root/golden/install.wim','size':int(wsz),'sha256':wsha},
-  'metrics':{'auditConvergenceSec':int(conv),'goldenE2eConvergenceSec':int(gconv),'goldenPipelineTotalSec':int(ttot)}})
+  'metrics':{'goldenE2eConvergenceSec':int(gconv),'goldenPipelineTotalSec':int(ttot)}})
 with open(path,'w') as f: json.dump(m,f,indent=2); f.write('\n')
 PY
-  echo "GOLDEN_DONE iso=$GISO_SHA wim=$WIM_SHA auditConv=${CONV_SEC}s goldenConv=${GCONV_SEC}s total=${TTOTAL}s"
+  echo "GOLDEN_DONE iso=$GISO_SHA wim=$WIM_SHA goldenConv=${GCONV_SEC}s total=${TTOTAL}s"
 fi
 
 # --- commit + tag + push ------------------------------------------------------

@@ -10,6 +10,13 @@
 # fino a --verify FAIL=0), poi golden/capture-golden.ps1.
 # Metodo fallback (sendkey): boot della ISO sorgente e invio ripetuto di Ctrl+Shift+F3.
 #
+# NOTA IMPORTANTE (base CachyWin/ReviOS): l'autounattend NON e' un file sciolto sulla ISO (ne' root
+# ISO9660 ne' root di boot.wim): e' bakato nell'immagine. Quindi il metodo 'reseal' qui (che patcha
+# un autounattend.xml sciolto) funziona solo su ISO che ne hanno uno. Per la base CachyWin usa il
+# fallback 'sendkey' oppure — soprattutto — NON serve Audit Mode: il golden validato (scripts/release.sh
+# --golden) converge come DevUser e poi esegue golden/capture-golden.ps1 come DevUser elevato
+# (pulizia Appx/WSL in contesto utente + sysprep), senza passare dall'Audit Mode.
+#
 # Uso: golden/start-audit.sh [reseal|sendkey] [VMID] [src-iso]
 #   default: reseal 9002 /var/lib/vz/template/iso/_v36.iso
 set -u
@@ -49,7 +56,15 @@ build_audit_iso() {
   (cd "$M" && tar --exclude='sources/install*.swm' -cf - .) | (cd "$STAGE" && tar -xf -)
   local GRAFTS=(); for s in "$M"/sources/install*.swm; do GRAFTS+=("sources/$(basename "$s")=$s"); done
   chmod -R u+w "$STAGE"
-  test -f "$STAGE/autounattend.xml" || { echo "autounattend.xml non trovato sulla ISO root"; umount "$M"; return 1; }
+  if [ ! -f "$STAGE/autounattend.xml" ]; then
+    umount "$M" 2>/dev/null || true
+    echo "autounattend.xml NON presente come file sciolto sulla ISO (e' bakato nell'immagine base)."
+    echo "Il metodo 'reseal' non e' applicabile a questa ISO. Opzioni:"
+    echo "  - usa 'golden/start-audit.sh sendkey $VMID $SRC_ISO' (best-effort), oppure"
+    echo "  - usa 'scripts/release.sh <ver> --golden' che NON richiede Audit Mode (converge come"
+    echo "    DevUser e cattura via capture-golden.ps1 come DevUser elevato)."
+    return 2
+  fi
   python3 - "$STAGE/autounattend.xml" <<'PY' || { echo "injection fallita"; umount "$M"; return 1; }
 import sys, xml.etree.ElementTree as ET
 p = sys.argv[1]
