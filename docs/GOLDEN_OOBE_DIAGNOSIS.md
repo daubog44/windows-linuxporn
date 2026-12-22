@@ -1,0 +1,122 @@
+# Golden image — diagnosi definitiva del blocco OOBE ("Why did my PC restart?")
+
+Data: 2026-12-22 · VM 9002 (`v36-test`, sata0 = immagine golden `_v39_golden.iso` deployata) · commit d1306d1.
+
+Questo documento sostituisce l'ipotesi del worker precedente ("componente/app mancante —
+immersivecontrolpanel/Settings o FoD provisioned") con la **causa radice reale**, ricavata dai log
+del deploy bloccato (ispezione offline del disco + QGA live sulla VM al momento del blocco).
+
+## Sintomo
+
+Deploy della ISO golden generalizzata: lo **specialize riesce**, ma l'OOBE si ferma alla pagina
+`windeploy.exe` **"Why did my PC restart? … we think an update will help … connect to a network …"**
+(screenshot confermato). Essendo l'installazione 100% offline, non c'è rete per l'"update" → stallo.
+Nessun autologon DevUser → AutoSetup/PostBootFinalize/OEM non partono → `LicenseStatus=5`,
+`golden-state.json` assente (E2E golden: `LIC=5 GS=False`, timeout convergenza, FAIL).
+
+## Causa radice (provata)
+
+`sysprep /generalize` rende l'immagine portabile su hardware diverso: fra l'altro **de-seleziona le
+varianti kernel CPU-specifiche**. La CPU dell'host (Proxmox, Intel **i7-8565U**, Whiskey Lake) **non
+supporta LA57** (paginazione a 5 livelli; solo Ice Lake-SP / Sapphire Rapids+), quindi al deploy la
+riconciliazione FoD/kernel di `windeploy.exe` marca per rimozione la variante kernel **LA57**:
+
+```
+CBS: Microsoft-Windows-Kernel-LA57-FoD-Package … applicable: Absent, target: Absent,
+     reboot required: True, reboot reason: STATICMARKING_BOOTCRITICAL, release type: OnDemand Pack
+```
+
+La rimozione è **boot-critical** (tocca il kernel) → richiede un reboot gestito via `pending.xml`
+(`<POQ postAction="reboot">`, `SetupExecute = poqexec.exe … \WinSxS\pending.xml`). Al boot, `poqexec`
+valida le operazioni in coda e **fallisce**:
+
+```
+poqexec.log:  … ValidateQueuedOps(864): c0000428
+```
+
+`c0000428 = STATUS_INVALID_IMAGE_HASH`: la validazione di integrità/hash di un file del componente
+kernel LA57 **non corrisponde** al manifesto CBS. La transazione boot-critical non si finalizza →
+`windeploy` interpreta i reboot ripetuti come fallimento del deploy → mostra la pagina di recovery
+"serve un update via rete" (fatale offline).
+
+Stato registro sulla VM bloccata (confermato offline, hive `SOFTWARE`/`SYSTEM`):
+- `Setup\State\ImageState = IMAGE_STATE_UNDEPLOYABLE` (finale, bloccato)
+- `SYSTEM\Setup`: `OOBEInProgress=1`, `CmdLine=oobe\windeploy.exe`, `SetupPhase=4`, `SetupType=2`,
+  `GeneralizationState=7`, `RespecializeCmdLine=Sysprep\sysprep.exe /respecialize /quiet`
+- `pending.xml=True`, CBS `RebootPending=True`, `RebootInProgress=True`
+- `DevUser` viene creato dall'unattend oobeSystem, ma `AutoAdminLogon` resta vuoto e l'OOBE non
+  completa (processi `windeploy`/`oobeldr`/`msoobe` in ciclo a ogni boot).
+
+## Due fatti che cambiano la strategia
+
+1. **Il loop è auto-rigenerante al deploy.** Azzerando `pending.xml` + `SetupExecute` + i flag CBS e
+   riavviando (test eseguito), `windeploy` **ricrea** identico il reseal LA57 e torna sulla stessa
+   pagina. Quindi NON si sblocca intervenendo lato deploy (specialize/unattend/pulizia pending): il
+   fix deve stare **a monte**, prima/durante la cattura (pre-sysprep). La fase "settle
+   reboot-until-clean" in `release.sh` **non** può aiutare: il reseal LA57 non è un pending preesistente
+   da assestare, è **generato ex-novo dal generalize al deploy**.
+
+2. **Non è un singolo componente mancante, è integrità del component store.** LA57 **non** è una
+   capability/optional-feature rimovibile (`Get-WindowsCapability`/`Get-WindowsOptionalFeature` non lo
+   elencano; esistono solo 4 pacchetti CBS: `Kernel-LA57-FoD-merged`, `…-FoD-Package-Wrapper`,
+   `…-FoD-Package`, `Package-OS-Kernel-LA57`). Su un'immagine Microsoft standard la rimozione LA57 al
+   generalize-deploy verso CPU non-LA57 (la maggioranza dei PC) **riesce**; qui fallisce la validazione
+   hash. `sfc`/CBS segnalano inoltre molte incoerenze **"Found satellite package that does not match"**
+   dovute alla rimozione FoD aggressiva di ReviOS. Conclusione: **incompatibilità strutturale fra il
+   component store fortemente debloatato (ReviOS/MicroWin) e il percorso `sysprep /generalize` +
+   `windeploy` (reseal kernel boot-critical con validazione integrità)**, non un file/app da
+   ripristinare.
+
+## Perché l'ipotesi precedente (Opzione 1 "componente mancante") non si applica
+
+La pagina non deriva da CloudExperienceHost/Settings/AAD mancanti (tutti presenti): deriva dal
+fallimento della finalizzazione servicing boot-critical (`c0000428`) **prima** che l'OOBE interattivo
+parta. "Preservare un componente rimosso" non ha un bersaglio: il problema è l'**integrità** del
+componente kernel che il generalize vuole rimuovere, non la sua assenza.
+
+## Opzioni di sblocco (riviste, con evidenze)
+
+Nota trasversale: la cattura golden avviene su VM (CPU host senza LA57). Qualsiasi deploy generalizzato
+"full-HW" verso una CPU senza LA57 ripercorre lo stesso reseal: il problema non è specifico della VM
+9002, è del binomio generalize-full + store debloatato.
+
+- **A) Riparare l'integrità del component store prima del sysprep (mantiene generalize/portabilità).**
+  Cablare la `install.wim` Microsoft pulita (già su Proxmox in `_v36.iso`) come sorgente di
+  `DISM /online /Cleanup-Image /RestoreHealth /Source:wim:<install.wim>:1 /LimitAccess` **dentro** la
+  VM di cattura (richiede di copiare/montare la WIM pulita nella VM: la pipeline è offline), più
+  `StartComponentCleanup`. Obiettivo: riallineare gli hash dei file LA57 così che il reseal
+  boot-critical validi al deploy. Pro: unica opzione che preserva la portabilità full-HW (regola 3).
+  Contro: complessità pipeline offline + confidenza media (lo store debloatato può avere più incoerenze
+  oltre LA57). Costo: ≥1 iterazione (~3h).
+
+- **B) Golden "VM-optimized": `sysprep /generalize /mode:vm` (oppure `/oobe` senza `/generalize`).**
+  `/mode:vm` resetta il SID ma **salta la ri-rilevazione hardware** (incluso il reseal kernel che
+  fallisce), pensato esattamente per immagini golden deployate su VM. Pro: confidenza alta per i deploy
+  su VM (uso principale del golden: cloni istantanei su Proxmox/lab). Contro: Microsoft non garantisce
+  `/mode:vm` (né il non-generalize) su hardware fisico diverso → **non universale** (regola 3). Scelta
+  di prodotto: la ISO golden diventa una **variante opzionale per VM**, con la ISO normale generalizzata
+  come default universale/real-PC. Costo: 1 iterazione (~3h), modifica minima (`capture-golden.ps1`).
+
+- **C) Golden meno debloatato** solo per la variante golden (profilo ReviOS conservativo che non lascia
+  il component store incoerente), tenendo il debloat pieno sulla ISO normale. Costo/effetto incerti.
+
+- **D) Rinunciare al golden**: la ISO normale resta il default (convergenza ~47 min). Nessun rischio.
+
+## Raccomandazione
+
+La scelta tocca una **garanzia core** (generalize full-HW ↔ portabilità real-PC, regola 3) e va presa
+dal proprietario. Raccomandazione tecnica: **B** (golden come variante VM con `/mode:vm`), perché
+l'uso reale del golden è il clone istantaneo su VM di lab e la ISO normale resta il percorso
+universale/real-PC. Se si vuole il golden universale, serve **A** (riparazione integrità con sorgente
+pulita), più costosa e incerta. In entrambi i casi la regola 9 impone l'E2E completo sulla ISO golden
+su VM 9002 prima di dichiarare chiuso il punto 2; **A** richiede inoltre una validazione su hardware
+reale che il lab non copre.
+
+## Riproduzione / artefatti
+
+- Log estratti offline: `root@192.168.0.200:/root/golden_diag/` (Panther setupact/setuperr,
+  Sysprep Panther, unattend.xml).
+- Screenshot pagina: catturati via `qm monitor 9002` → `screendump` (PPM→PNG).
+- Script di diagnosi QGA usati: `root@192.168.0.200:/root/live*.ps1`, `mount_diag.sh`, `reg_diag.sh`,
+  `cbs_diag.sh` (sola lettura, non distruttivi).
+- VM 9002 lasciata **stopped** (non distrutta); VM 9001 mai toccata.

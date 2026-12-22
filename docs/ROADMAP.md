@@ -92,29 +92,39 @@ La pipeline è in `golden/` (Audit Mode → convergenza → sysprep `/generalize
    `golden-state.json`/drift/log prima del sysprep; `V36-AutoSetup` col marcatore salta lo step [1/7] ReviOS.
    Limite noto: le app/impostazioni per-utente (Helium/Zed LOCALAPPDATA, WSL, HKCU) non sopravvivono a
    `/generalize` senza CopyProfile → reinstallate al primo logon dal payload offline in `Installers`.
-4. **BLOCCATO (deploy OOBE)** — l'E2E sulla ISO golden resta a `LIC=5 GS=False`: il deploy dell'immagine
-   generalizzata si ferma in OOBE alla pagina **"Why did my PC restart?"** (`IMAGE_STATE_UNDEPLOYABLE`,
-   `windeploy.exe`), che offline richiede rete/WU e non la trova → nessun autologon DevUser → AutoSetup/OEM
-   non partono. Verificato (Dec 2026, VM 9002):
-   - lo **specialize del deploy riesce** (`→ SPECIALIZE_RESEAL_TO_OOBE`, `InstallWindows exit 0x0`,
-     `GeneralizationState=7`, script CachyWin Specialize/DefaultUser/DriversExtra OK); e' la **fase OOBE** a
-     non raggiungere mai `IMAGE_STATE_COMPLETE`;
-   - **non** e' il pending-reboot (ipotesi iniziale smentita: catturando da VM `IMAGE_STATE_COMPLETE` pulita
-     il deploy fallisce identico ed e' il deploy stesso a reimpostare `RebootPending`);
-   - nessun errore fatale nei log (`setuperr`: solo "System disks found"; `SysprepCorrupt` vuoto; SystemApp OOBE
-     CloudExperienceHost/ShellExperienceHost/AccountsControl/AAD presenti).
-   - Diagnosi: nota **incompatibilita' di `sysprep /generalize` + OOBE con immagini fortemente debloatate
-     (ReviOS/MicroWin)**: la pagina windeploy "needs an update" e' incompatibile con l'install 100% offline.
-   - **Opzioni di sblocco da valutare** (ognuna ~70 min/iterazione su VM 9002):
-     1. **Isolare il componente mancante**: bisezione del debloat ReviOS per trovare cosa l'OOBE reseal richiede
-        (candidati: `immersivecontrolpanel`/Settings — risultato MISSING — o pacchetti FoD/provisioned rimossi),
-        poi preservarlo/ripristinarlo prima del generalize.
-     2. **Base golden meno debloatata**: catturare un'immagine golden con un profilo ReviOS piu' conservativo
-        solo per la variante golden, tenendo il debloat pieno sulla ISO normale.
-     3. **Deploy senza OOBE reseal**: `dism /apply-image` del WIM + unattend offline + gestione SID/PnP senza la
-        pagina windeploy (perde parte della generalizzazione "pura"; valutare portabilita' HW).
-     4. **Rinunciare al golden** se l'incompatibilita' col base ReviOS e' strutturale: la ISO normale resta il
-        default (convergenza ~47 min).
+4. **BLOCCATO (deploy OOBE) — CAUSA RADICE PROVATA (Dec 2026).** Vedi `docs/GOLDEN_OOBE_DIAGNOSIS.md`
+   per le evidenze complete. L'E2E sulla ISO golden resta a `LIC=5 GS=False`: il deploy dell'immagine
+   generalizzata si ferma in OOBE alla pagina **"Why did my PC restart?"** (`windeploy.exe`, offline
+   serve rete/WU) → nessun autologon DevUser → AutoSetup/OEM non partono.
+   - **Catena reale**: `sysprep /generalize` de-seleziona le varianti kernel CPU-specifiche; la CPU host
+     (i7-8565U) **non supporta LA57** (paginazione a 5 livelli), quindi al deploy `windeploy` marca per
+     rimozione il kernel **LA57** (`reboot reason: STATICMARKING_BOOTCRITICAL`). La rimozione boot-critical
+     va in `pending.xml`; al boot `poqexec … ValidateQueuedOps(864): **c0000428**`
+     (`STATUS_INVALID_IMAGE_HASH`) → l'hash del file kernel LA57 non combacia col manifesto CBS → la
+     transazione non si finalizza → `windeploy` mostra la pagina "serve un update" (fatale offline).
+     Stato finale `ImageState=IMAGE_STATE_UNDEPLOYABLE`, `OOBEInProgress=1`, `CmdLine=oobe\windeploy.exe`.
+   - **Il loop e' auto-rigenerante al deploy**: azzerare `pending.xml`/`SetupExecute`/flag CBS e riavviare
+     NON sblocca (test fatto: `windeploy` ricrea identico il reseal LA57). Il fix deve stare **a monte**
+     (pre-sysprep). La fase "settle reboot-until-clean" di `release.sh` non aiuta: il reseal LA57 e'
+     generato ex-novo dal generalize al deploy, non e' un pending preesistente da assestare.
+   - **Non e' un componente mancante** (ipotesi Opzione 1 del worker precedente **smentita**): LA57 non e'
+     una capability/feature rimovibile (solo 4 pacchetti CBS kernel). `sfc`/CBS mostrano molte incoerenze
+     "Found satellite package that does not match" dalla rimozione FoD di ReviOS → **incompatibilita'
+     strutturale fra component store debloatato e `generalize`+`windeploy` (reseal kernel boot-critical
+     con validazione integrita')**.
+   - **Opzioni di sblocco (riviste, vedi diag doc)** — la scelta tocca una garanzia core (generalize
+     full-HW ↔ portabilita' real-PC, regola 3) → **decisione del proprietario**:
+     1. **A — Riparare l'integrita' del component store prima del sysprep** (`DISM RestoreHealth` con la
+        `install.wim` pulita di `_v36.iso` come sorgente, cablata nella VM di cattura, +
+        `StartComponentCleanup`). UNICA opzione che preserva la portabilita' full-HW. Confidenza media,
+        complessita' pipeline offline. ~3h/iterazione.
+     2. **B (raccomandata) — Golden "VM-optimized": `sysprep /generalize /mode:vm`** (o `/oobe` senza
+        `/generalize`): salta la ri-rilevazione hardware (incluso il reseal kernel che fallisce), resetta il
+        SID. Confidenza alta per deploy su VM (uso reale del golden = cloni lab istantanei). NON garantita su
+        hardware fisico → la ISO golden diventa **variante opzionale per VM**, la ISO normale resta il default
+        universale/real-PC. Modifica minima in `capture-golden.ps1`. ~3h/iterazione.
+     3. **C — Golden meno debloatato** solo per la variante golden (profilo ReviOS conservativo). Incerto.
+     4. **D — Rinunciare al golden**: la ISO normale resta il default (convergenza ~47 min). Nessun rischio.
    - Migliorie fatte agli script (restano, utili): fase **settle reboot-until-clean** in `release.sh`, gate
      pending corretto in `capture-golden.ps1` (blocca sul **valore** `SessionsPending\Pending`/sessioni
      incomplete, non sull'esistenza della chiave benigna), nuovo `release.sh --golden-only`.
