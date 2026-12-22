@@ -59,17 +59,39 @@ fi
 # iso/assets/oem/** (es. la guardia golden in tpl_3.part/FirstLogon.ps1) non raggiungono il deploy.
 # Qui aggiorniamo boot.wim (image 2) con i SOLI file-script del repo (NON pkg: rule 10). Lo stesso
 # boot.wim aggiornato viene poi copiato anche nel layer FAT32/part2 (vedi sotto).
+# Patch GOLDEN-ONLY del blocco oobeSystem/<OOBE> di tpl_3.part: aggiunge SkipMachineOOBE/
+# SkipUserOOBE (+ HideLocalAccountScreen) per SALTARE le pagine CloudExperienceHost (CXH).
+# L'immagine golden e' generalizzata (sysprep /generalize /oobe /mode:vm) e debloatata: al redeploy
+# offline CXH non renderizza e msoobe va in deadlock DOPO l'install di WinRE (AutoLogon mai applicato,
+# nessuna sessione creata -> FirstLogon/autologon DevUser non partono). I soli Hide* bastano a una
+# install FRESCA ma NON alla generalizzata. Skip* bypassa CXH e va dritto all'autologon DevUser.
+# IMPORTANTE (regola 3, ISO universale): la patch vive SOLO nella copia di tpl_3.part iniettata nel
+# boot.wim GOLDEN. Il template condiviso iso/assets/oem/tpl_3.part NON e' toccato -> la ISO normale
+# resta byte-identica e non va ri-testata per questo. verify-v36.sh non confronta tpl_3.part col repo.
+make_golden_tpl3() {  # stampa il path di una copia patchata di tpl_3.part (o quella repo se gia' patchata)
+  local src="$REPO/iso/assets/oem/tpl_3.part"
+  local out="$WORK/golden_tpl_3.part"
+  if grep -q 'SkipMachineOOBE' "$src"; then cp -f "$src" "$out"; echo "$out"; return 0; fi
+  sed 's#</OOBE>#<HideLocalAccountScreen>true</HideLocalAccountScreen><SkipMachineOOBE>true</SkipMachineOOBE><SkipUserOOBE>true</SkipUserOOBE></OOBE>#' "$src" > "$out"
+  # validazione: deve restare un solo </OOBE> e comparire i tre tag
+  if [ "$(grep -c '</OOBE>' "$out")" -ne 1 ] || ! grep -q 'SkipMachineOOBE' "$out"; then
+    echo "ERRORE patch golden tpl_3.part" >&2; return 1; fi
+  echo "$out"
+}
 inject_oem_bootwim() {  # $1 = path a boot.wim
   local bw="$1"; [ -f "$bw" ] || { echo "  (boot.wim assente: $bw)"; return 0; }
   local upd; upd=$(mktemp)
-  local s
+  local s src gtpl3
+  gtpl3=$(make_golden_tpl3) || return 1
   for s in tpl_1.part tpl_2.part tpl_3.part run.cmd prep.cmd prep.ps1 prep_disk.ps1 autounattend.tpl oem.ps1 oem_act.ps1; do
-    if [ -f "$REPO/iso/assets/oem/$s" ]; then
-      echo "delete --force /sources/oem/$s"               >> "$upd"
-      echo "add \"$REPO/iso/assets/oem/$s\" /sources/oem/$s" >> "$upd"
+    src="$REPO/iso/assets/oem/$s"
+    [ "$s" = "tpl_3.part" ] && src="$gtpl3"      # usa la copia golden patchata (Skip* -> bypass CXH)
+    if [ -f "$src" ]; then
+      echo "delete --force /sources/oem/$s"         >> "$upd"
+      echo "add \"$src\" /sources/oem/$s"           >> "$upd"
     fi
   done
-  echo "  boot.wim($bw) image 2 /sources/oem <- repo (script, no pkg)"
+  echo "  boot.wim($bw) image 2 /sources/oem <- repo (script, no pkg; tpl_3.part=golden Skip*)"
   wimlib-imagex update "$bw" 2 --rebuild < "$upd"
   rm -f "$upd"
 }
