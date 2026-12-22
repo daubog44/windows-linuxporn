@@ -176,11 +176,25 @@ foreach ($u in @('DevUser','defaultuser0')) {
     }
   } catch {}
 }
-Start-Sleep -Seconds 5
-# 2) rimozione profilo + account
+Start-Sleep -Seconds 20   # attende lo scaricamento di NTUSER.DAT dopo il logoff
+# 2) rimozione profilo (con retry: il profilo non si cancella finche' l'hive e' caricato) + account + cartella
 foreach ($u in @('DevUser','defaultuser0')) {
-  try { Get-CimInstance Win32_UserProfile -EA Stop | Where-Object { $_.LocalPath -and ($_.LocalPath -split '\\')[-1] -ieq $u } | ForEach-Object { L "  rimuovo profilo $($_.LocalPath)"; Remove-CimInstance $_ -EA SilentlyContinue } } catch {}
+  for ($try=1; $try -le 5; $try++) {
+    $prof = Get-CimInstance Win32_UserProfile -EA SilentlyContinue | Where-Object { $_.LocalPath -and ($_.LocalPath -split '\\')[-1] -ieq $u }
+    if (-not $prof) { break }
+    try { L "  rimuovo profilo $($prof.LocalPath) (tentativo $try)"; Remove-CimInstance $prof -EA Stop; break }
+    catch { L "    profilo ancora in uso, riprovo tra 10s"; Start-Sleep -Seconds 10 }
+  }
   try { if (Get-LocalUser -Name $u -EA SilentlyContinue) { L "  Remove-LocalUser $u"; Remove-LocalUser -Name $u -EA SilentlyContinue } } catch {}
+  # cancella la cartella residua (se il profilo era ancora caricato al momento di Remove-CimInstance)
+  $dir = "C:\Users\$u"
+  if (Test-Path $dir) {
+    L "  cancello cartella residua $dir"
+    try { takeown /F $dir /R /D Y 2>$null | Out-Null; icacls $dir /grant Administrators:F /T /C 2>$null | Out-Null } catch {}
+    Remove-Item $dir -Recurse -Force -EA SilentlyContinue
+    if (Test-Path $dir) { cmd /c "rmdir /S /Q `"$dir`"" 2>$null | Out-Null }
+    if (Test-Path $dir) { L "    ATTENZIONE: $dir non completamente rimossa (verra' ripulita offline o riusata dall'OOBE)" }
+  }
 }
 # 3) rimozione task one-off di cattura/finalize (non devono finire nel WIM)
 foreach ($tn in @('CachyGoldenCapture','GoldenFinalizeSysprep')) { schtasks /Delete /TN $tn /F 2>$null | Out-Null }
