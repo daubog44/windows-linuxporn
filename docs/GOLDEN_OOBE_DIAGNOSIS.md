@@ -112,6 +112,28 @@ pulita), più costosa e incerta. In entrambi i casi la regola 9 impone l'E2E com
 su VM 9002 prima di dichiarare chiuso il punto 2; **A** richiede inoltre una validazione su hardware
 reale che il lab non copre.
 
+## Decisione e implementazione (Opzione B)
+
+Il proprietario ha scelto **B**. Implementazione (commit di questo giro):
+
+- `golden/capture-golden.ps1`: nuovo parametro `-SysprepArgs` (default
+  `/generalize /oobe /mode:vm /shutdown /quiet`, override anche via env `CACHYWIN_SYSPREP_ARGS`). Gli
+  argomenti vengono iniettati nel task `GoldenFinalizeSysprep` (sostituzione del token
+  `__SYSPREP_ARGS__` nell'here-string del finalize).
+- `scripts/release.sh --golden`: logga la modalità VM-optimized e scrive nell'entry manifest
+  `variant: golden` i campi `variantNote` (limite VM-only, non real-PC) e `sysprepMode`, più
+  `usbImg` del golden quando presente.
+- Perché risolve il blocco: `/mode:vm` **salta la ri-rilevazione hardware** al deploy, quindi
+  `windeploy` **non** riesegue la riconciliazione kernel CPU-specifica che marcava LA57 per rimozione
+  boot-critical → niente `pending.xml` LA57 → niente `poqexec … c0000428` → niente pagina
+  "Why did my PC restart?". Il reset del SID resta (immagine non clonabile a SID duplicato).
+- Limite dichiarato: `/mode:vm` è garantito da Microsoft solo per deploy su **VM con lo stesso profilo
+  HW virtuale**. La ISO golden è perciò **variante opzionale VM**; la ISO/USB normale (full generalize)
+  resta il **default universale/real-PC**. Per un golden universale servirebbe l'Opzione A (tenuta
+  come percorso futuro).
+- Validazione (regola 9): E2E completa sulla ISO golden su VM 9002 — esiti/tempi reali in
+  `CHANGELOG.md` (sezione v39) e `releases/manifest.json` (`variant: golden`).
+
 ## Riproduzione / artefatti
 
 - Log estratti offline: `root@192.168.0.200:/root/golden_diag/` (Panther setupact/setuperr,

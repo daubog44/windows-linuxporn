@@ -41,8 +41,14 @@ PY
 fi
 
 # --- golden pipeline (opzionale) ---------------------------------------------
+# Il golden e' una VARIANTE OPZIONALE "VM-optimized" (roadmap punto 2, Opzione B): capture-golden.ps1
+# usa `sysprep /generalize /oobe /mode:vm /shutdown` (SID resettato, ri-rilevazione hardware SALTATA ->
+# niente reseal kernel LA57 che fallisce offline). Garantita solo su VM con lo stesso profilo HW
+# virtuale; la ISO/USB normale (full generalize) resta il default universale/real-PC. Override con
+# env CACHYWIN_SYSPREP_ARGS (letto da capture-golden.ps1).
 if [ "$GOLDEN" -eq 1 ]; then
-  echo "=================== GOLDEN PIPELINE (VM 9002) ==================="
+  echo "=================== GOLDEN PIPELINE (VM 9002, VM-optimized /mode:vm) ==================="
+  SYSPREP_MODE="${CACHYWIN_SYSPREP_ARGS:-/generalize /oobe /mode:vm /shutdown /quiet}"
   VMID=9002
   GWIM=/root/golden/install.wim
   GOLDEN_ISO="$ISO_DIR/_${VER}_golden.iso"
@@ -116,16 +122,23 @@ if [ "$GOLDEN" -eq 1 ]; then
   TTOTAL=$(( $(date +%s) - TSTART ))
 
   # 6) entry manifest variant golden
-  python3 - "$REPO/releases/manifest.json" "$VER" "$GISO_SIZE" "$GISO_SHA" "$WIM_SIZE" "$WIM_SHA" "$COMMIT" "$GCONV_SEC" "$TTOTAL" <<'PY'
+  GUSB="$ISO_DIR/_${VER}_golden_usb8g.img"
+  GUSB_SHA=""; GUSB_SIZE=""
+  if [ -f "$GUSB" ]; then GUSB_SHA=$(sha256sum "$GUSB" | awk '{print $1}'); GUSB_SIZE=$(stat -c%s "$GUSB"); fi
+  python3 - "$REPO/releases/manifest.json" "$VER" "$GISO_SIZE" "$GISO_SHA" "$WIM_SIZE" "$WIM_SHA" "$COMMIT" "$GCONV_SEC" "$TTOTAL" "$SYSPREP_MODE" "$GUSB_SIZE" "$GUSB_SHA" <<'PY'
 import json,sys,datetime
-path,ver,gsz,gsha,wsz,wsha,commit,gconv,ttot=sys.argv[1:10]
+path,ver,gsz,gsha,wsz,wsha,commit,gconv,ttot,spmode,gusz,gusha=sys.argv[1:13]
 with open(path) as f: m=json.load(f)
-m.setdefault('releases',[]).append({
-  'version':ver,'variant':'golden','releasedAt':datetime.datetime.now(datetime.timezone.utc).isoformat(),
-  'commit':commit,
+entry={
+  'version':ver,'variant':'golden','variantNote':'VM-optimized (sysprep /mode:vm): supportata solo su VM con lo stesso profilo HW virtuale; NON universale/real-PC. La ISO normale resta il default universale.',
+  'releasedAt':datetime.datetime.now(datetime.timezone.utc).isoformat(),
+  'commit':commit,'sysprepMode':spmode,
   'iso':{'file':f'/var/lib/vz/template/iso/_{ver}_golden.iso','size':int(gsz),'sha256':gsha},
   'wim':{'file':'/root/golden/install.wim','size':int(wsz),'sha256':wsha},
-  'metrics':{'goldenE2eConvergenceSec':int(gconv),'goldenPipelineTotalSec':int(ttot)}})
+  'metrics':{'goldenE2eConvergenceSec':int(gconv),'goldenPipelineTotalSec':int(ttot)}}
+if gusz and gusha:
+  entry['usbImg']={'file':f'/var/lib/vz/template/iso/_{ver}_golden_usb8g.img','size':int(gusz),'sha256':gusha}
+m.setdefault('releases',[]).append(entry)
 with open(path,'w') as f: json.dump(m,f,indent=2); f.write('\n')
 PY
   echo "GOLDEN_DONE iso=$GISO_SHA wim=$WIM_SHA goldenConv=${GCONV_SEC}s total=${TTOTAL}s"

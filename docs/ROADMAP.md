@@ -92,10 +92,17 @@ La pipeline è in `golden/` (Audit Mode → convergenza → sysprep `/generalize
    `golden-state.json`/drift/log prima del sysprep; `V36-AutoSetup` col marcatore salta lo step [1/7] ReviOS.
    Limite noto: le app/impostazioni per-utente (Helium/Zed LOCALAPPDATA, WSL, HKCU) non sopravvivono a
    `/generalize` senza CopyProfile → reinstallate al primo logon dal payload offline in `Installers`.
-4. **BLOCCATO (deploy OOBE) — CAUSA RADICE PROVATA (Dec 2026).** Vedi `docs/GOLDEN_OOBE_DIAGNOSIS.md`
-   per le evidenze complete. L'E2E sulla ISO golden resta a `LIC=5 GS=False`: il deploy dell'immagine
-   generalizzata si ferma in OOBE alla pagina **"Why did my PC restart?"** (`windeploy.exe`, offline
-   serve rete/WU) → nessun autologon DevUser → AutoSetup/OEM non partono.
+4. **CAUSA RADICE PROVATA (Dec 2026) → SBLOCCO: OPZIONE B scelta dal proprietario.** Vedi
+   `docs/GOLDEN_OOBE_DIAGNOSIS.md` per le evidenze complete. Il blocco storico: il deploy dell'immagine
+   `/generalize` full-HW si fermava in OOBE alla pagina **"Why did my PC restart?"** (`windeploy.exe`,
+   offline serve rete/WU) → nessun autologon DevUser → AutoSetup/OEM non partono.
+   - **Decisione (Opzione B, VM-optimized):** `golden/capture-golden.ps1` usa ora
+     `sysprep /generalize /oobe /mode:vm /shutdown` (default; override con `-SysprepArgs` /
+     `CACHYWIN_SYSPREP_ARGS`). `/mode:vm` resetta il SID ma **salta la ri-rilevazione hardware** al
+     deploy — incluso il reseal del kernel LA57 che falliva con `c0000428`. La ISO golden e' quindi una
+     **variante opzionale per VM** (stesso profilo HW virtuale Proxmox), **non universale/real-PC**;
+     la ISO/USB **normale** (full generalize) resta il **default universale**. Il manifest marca la
+     variante con `variant: golden`, `variantNote` e `sysprepMode`.
    - **Catena reale**: `sysprep /generalize` de-seleziona le varianti kernel CPU-specifiche; la CPU host
      (i7-8565U) **non supporta LA57** (paginazione a 5 livelli), quindi al deploy `windeploy` marca per
      rimozione il kernel **LA57** (`reboot reason: STATICMARKING_BOOTCRITICAL`). La rimozione boot-critical
@@ -113,16 +120,17 @@ La pipeline è in `golden/` (Audit Mode → convergenza → sysprep `/generalize
      strutturale fra component store debloatato e `generalize`+`windeploy` (reseal kernel boot-critical
      con validazione integrita')**.
    - **Opzioni di sblocco (riviste, vedi diag doc)** — la scelta tocca una garanzia core (generalize
-     full-HW ↔ portabilita' real-PC, regola 3) → **decisione del proprietario**:
+     full-HW ↔ portabilita' real-PC, regola 3). **Scelta del proprietario: B.**
      1. **A — Riparare l'integrita' del component store prima del sysprep** (`DISM RestoreHealth` con la
         `install.wim` pulita di `_v36.iso` come sorgente, cablata nella VM di cattura, +
         `StartComponentCleanup`). UNICA opzione che preserva la portabilita' full-HW. Confidenza media,
-        complessita' pipeline offline. ~3h/iterazione.
-     2. **B (raccomandata) — Golden "VM-optimized": `sysprep /generalize /mode:vm`** (o `/oobe` senza
-        `/generalize`): salta la ri-rilevazione hardware (incluso il reseal kernel che fallisce), resetta il
-        SID. Confidenza alta per deploy su VM (uso reale del golden = cloni lab istantanei). NON garantita su
-        hardware fisico → la ISO golden diventa **variante opzionale per VM**, la ISO normale resta il default
-        universale/real-PC. Modifica minima in `capture-golden.ps1`. ~3h/iterazione.
+        complessita' pipeline offline. ~3h/iterazione. (Non scelta: tenuta come percorso futuro per un
+        golden universale.)
+     2. **B ✅ SCELTA — Golden "VM-optimized": `sysprep /generalize /oobe /mode:vm`**: salta la
+        ri-rilevazione hardware (incluso il reseal kernel che fallisce), resetta il SID. Confidenza alta
+        per deploy su VM (uso reale del golden = cloni lab istantanei). NON garantita su hardware fisico →
+        la ISO golden e' una **variante opzionale per VM**, la ISO normale resta il default
+        universale/real-PC. Modifica minima in `capture-golden.ps1` (default `/mode:vm`). **Implementata.**
      3. **C — Golden meno debloatato** solo per la variante golden (profilo ReviOS conservativo). Incerto.
      4. **D — Rinunciare al golden**: la ISO normale resta il default (convergenza ~47 min). Nessun rischio.
    - Migliorie fatte agli script (restano, utili): fase **settle reboot-until-clean** in `release.sh`, gate

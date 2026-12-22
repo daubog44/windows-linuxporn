@@ -1,12 +1,25 @@
 # CachyWin Golden Image - eseguito DENTRO la VM golden (Audit Mode, dopo convergenza).
 # Flusso: gate --verify (BLOCCANTE) -> pulizia artefatti -> azzeramento stato/drift/log
 #         -> marcatore golden -> gestione Appx/WSL per-utente -> rimozione account di deploy
-#         (DevUser/defaultuser0, altrimenti OOBE del deploy va in hang) -> sysprep /generalize /oobe /shutdown.
+#         (DevUser/defaultuser0, altrimenti OOBE del deploy va in hang)
+#         -> sysprep /generalize /oobe /mode:vm /shutdown (DEFAULT "VM-optimized", roadmap punto 2 Opzione B;
+#            override con -SysprepArgs / env CACHYWIN_SYSPREP_ARGS).
 # Al prossimo boot l'unattend/$OEM$ della ISO golden riprende il controllo; V36-AutoSetup, trovando
 # il marcatore golden-image.json, salta la ri-applicazione del playbook ReviOS (gia' nel WIM).
 param(
   [switch]$Force,                       # salta il gate --verify (solo per diagnosi)
-  [string]$Commit = $env:CACHYWIN_COMMIT # commit sorgente, inciso nel marcatore golden
+  [string]$Commit = $env:CACHYWIN_COMMIT, # commit sorgente, inciso nel marcatore golden
+  # Argomenti di sysprep. DEFAULT = golden "VM-optimized" (roadmap punto 2, Opzione B):
+  #   /generalize /oobe /mode:vm /shutdown /quiet
+  # `/mode:vm` resetta il SID ma SALTA la ri-rilevazione hardware al deploy (incluso il reseal
+  # delle varianti kernel CPU-specifiche, es. LA57, che su component store debloatato ReviOS
+  # fallisce con c0000428/STATUS_INVALID_IMAGE_HASH e manda l'OOBE in "Why did my PC restart?").
+  # Vincolo Microsoft: con /mode:vm l'immagine e' garantita solo su VM con lo stesso profilo HW
+  # virtuale -> la ISO golden e' una VARIANTE OPZIONALE per VM; la ISO normale (full generalize)
+  # resta il default universale/real-PC. Vedi docs/GOLDEN_OOBE_DIAGNOSIS.md e docs/ROADMAP.md.
+  # Override possibile (es. diagnosi): '/generalize /oobe /shutdown /quiet' (full-HW, non-VM) o
+  # '/oobe /shutdown /quiet' (senza generalize: non resetta il SID).
+  [string]$SysprepArgs = $(if ($env:CACHYWIN_SYSPREP_ARGS) { $env:CACHYWIN_SYSPREP_ARGS } else { '/generalize /oobe /mode:vm /shutdown /quiet' })
 )
 $ErrorActionPreference = 'Continue'
 $root = 'C:\ProgramData\CachyWin'
@@ -225,13 +238,17 @@ foreach ($u in @('DevUser','defaultuser0')) {
 }
 # 3) rimozione task one-off di cattura/finalize (non devono finire nel WIM)
 foreach ($tn in @('CachyGoldenCapture','GoldenFinalizeSysprep')) { schtasks /Delete /TN $tn /F 2>$null | Out-Null }
-# 4) sysprep /generalize /oobe /shutdown
+# 4) sysprep (argomenti iniettati da capture-golden.ps1 -SysprepArgs; default VM-optimized /mode:vm)
 $sp = 'C:\Windows\System32\Sysprep\sysprep.exe'
 Remove-Item 'C:\Windows\System32\Sysprep\Panther\*' -Recurse -Force -EA SilentlyContinue
-L 'avvio sysprep /generalize /oobe /shutdown /quiet'
-Start-Process -FilePath $sp -ArgumentList '/generalize /oobe /shutdown /quiet' -Wait
+$spArgs = '__SYSPREP_ARGS__'
+L "avvio sysprep $spArgs"
+Start-Process -FilePath $sp -ArgumentList $spArgs -Wait
 L 'sysprep terminato (la VM si spegne); se fallisce vedi Sysprep\Panther\setuperr.log'
 '@
+# Inietta gli argomenti sysprep scelti (single-quoted here-string -> sostituzione del token).
+$finalizeBody = $finalizeBody.Replace('__SYSPREP_ARGS__', $SysprepArgs)
+W "  sysprep args per il finalize: $SysprepArgs"
 Set-Content -Path $finalizePs -Value $finalizeBody -Encoding UTF8 -Force
 
 $me = ([Security.Principal.WindowsIdentity]::GetCurrent().Name) -replace '.*\\',''

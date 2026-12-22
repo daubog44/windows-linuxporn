@@ -19,7 +19,8 @@ a pochi minuti, mantenendo lo stesso output finale e gli stessi script di manute
    valore `SessionsPending\Pending` o sessioni CBS incomplete `Complete<>1`, WU `RebootRequired`,
    `PendingFileRenameOperations` — NON la mera esistenza della chiave `SessionsPending`, benigna), pulizia artefatti, azzeramento
    `golden-state.json`/`*-last.json`/log, marcatore `golden-image.json`, rimozione Appx/WSL per-utente che
-   bloccano il generalize, quindi `sysprep /generalize /oobe /shutdown /quiet`.
+   bloccano il generalize, quindi `sysprep /generalize /oobe /mode:vm /shutdown /quiet`
+   (**default "VM-optimized"**, roadmap punto 2 Opzione B — vedi sotto).
    - **CRITICO (settle):** il debloat ReviOS rimuove FoD lasciando una sessione CBS non assestata
      (`reboot count: 1`); catturare cosi' produce un WIM generalizzato con pending che al deploy manda
      l'OOBE in `IMAGE_STATE_UNDEPLOYABLE` ("Why did my PC restart?") → niente logon DevUser, `LicenseStatus`
@@ -38,6 +39,24 @@ a pochi minuti, mantenendo lo stesso output finale e gli stessi script di manute
 6. **Validazione** — `scripts/e2e-test.sh` (con `E2E_ISO`/`E2E_EXPECT_SHA`) sulla ISO golden: install
    pulita offline, `--verify`, `CachyWin-Maintenance` e `CachyWin-SelfHeal-WU` come su ISO normale.
    `V36-AutoSetup`, trovando `golden-image.json`, salta lo step [1/7] ReviOS (già nel WIM).
+
+## Golden "VM-optimized" (Opzione B) — variante opzionale, NON universale
+
+La ISO golden è una **variante opzionale per VM**: `capture-golden.ps1` usa
+`sysprep /generalize /oobe /mode:vm /shutdown`. `/mode:vm` resetta il SID ma **salta la
+ri-rilevazione hardware** al deploy, evitando il reseal del kernel LA57 che — sul component store
+debloatato ReviOS/MicroWin e verso una CPU host senza LA57 — falliva con `c0000428`
+(`STATUS_INVALID_IMAGE_HASH`) e mandava l'OOBE in **"Why did my PC restart?"** (fatale offline).
+Causa radice completa in `docs/GOLDEN_OOBE_DIAGNOSIS.md`.
+
+- **Supportata solo su VM con lo stesso profilo HW virtuale** (qui: VM Proxmox q35/OVMF, `--cpu host`).
+  Microsoft **non** garantisce `/mode:vm` su hardware fisico diverso.
+- La **ISO/USB normale** (full `/generalize`) resta il **default universale/real-PC** (regola 3): il
+  golden non la sostituisce, la affianca per i cloni lab istantanei.
+- Override: `capture-golden.ps1 -SysprepArgs '...'` o env `CACHYWIN_SYSPREP_ARGS` (es.
+  `/generalize /oobe /shutdown /quiet` per tentare un golden full-HW — richiede l'Opzione A,
+  riparazione integrità pre-sysprep, oggi non implementata).
+- Il manifest marca la variante con `variant: golden`, `variantNote`, `sysprepMode`.
 
 ## Perché è più veloce
 
