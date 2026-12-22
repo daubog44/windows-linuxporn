@@ -1,29 +1,36 @@
 #!/bin/bash
 # CachyWin release pipeline (eseguito su Proxmox, dentro /root/cachywin-repo)
-# Uso: scripts/release.sh v36 [--golden]
-#   (default)  1) verifica repo pulito  2) build ISO+IMG  3) verify due layer
-#              4) aggiorna releases/manifest.json  5) commit + tag + push bare mirror
-#   --golden   dopo build+verify esegue l'intera golden pipeline su VM 9002 e aggiunge al
-#              manifest una entry 'variant: golden' (sha256 WIM, commit, tempi reali). La release
-#              normale non viene toccata; nessuna ISO/WIM esistente viene cancellata.
+# Uso: scripts/release.sh v36 [--golden | --golden-only]
+#   (default)     1) verifica repo pulito  2) build ISO+IMG  3) verify due layer
+#                 4) aggiorna releases/manifest.json  5) commit + tag + push bare mirror
+#   --golden      dopo build+verify esegue l'intera golden pipeline su VM 9002 e aggiunge al
+#                 manifest una entry 'variant: golden' (sha256 WIM, commit, tempi reali). La release
+#                 normale non viene toccata; nessuna ISO/WIM esistente viene cancellata.
+#   --golden-only salta la build/release normale (l'ISO _${VER}.iso deve gia' esistere ed essere
+#                 nel manifest) ed esegue SOLO la golden pipeline + entry 'variant: golden'. Utile
+#                 per rifare/correggere la sola golden di una versione gia' rilasciata (es. v39).
 set -euo pipefail
-GOLDEN=0; VER=""
-for a in "$@"; do case "$a" in --golden) GOLDEN=1;; *) VER="$a";; esac; done
-[ -n "$VER" ] || { echo "versione mancante (es. scripts/release.sh v36 [--golden])"; exit 1; }
+GOLDEN=0; GOLDEN_ONLY=0; VER=""
+for a in "$@"; do case "$a" in --golden) GOLDEN=1;; --golden-only) GOLDEN=1; GOLDEN_ONLY=1;; *) VER="$a";; esac; done
+[ -n "$VER" ] || { echo "versione mancante (es. scripts/release.sh v36 [--golden|--golden-only])"; exit 1; }
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 ISO_DIR=/var/lib/vz/template/iso
 cd "$REPO"
 if [ -n "$(git status --porcelain)" ]; then echo "ERRORE: working tree non pulito. Commit prima del rilascio."; git status --short; exit 1; fi
 COMMIT=$(git rev-parse --short HEAD)
 
-# --- build + verify ISO normale ----------------------------------------------
-bash "$REPO/iso/build-${VER}.sh"   | tee "/root/build_${VER}.log"
-bash "$REPO/iso/verify-${VER}.sh"  | tee "/root/verify_${VER}.log"
 ISO="$ISO_DIR/_${VER}.iso"; USB="$ISO_DIR/_${VER}_usb8g.img"
-ISO_SIZE=$(stat -c%s "$ISO"); USB_SIZE=$(stat -c%s "$USB")
-ISO_SHA=$(sha256sum "$ISO" | awk '{print $1}'); USB_SHA=$(sha256sum "$USB" | awk '{print $1}')
+if [ "$GOLDEN_ONLY" -eq 1 ]; then
+  echo "=== --golden-only: salto build/release normale, uso l'ISO esistente $ISO ==="
+  test -f "$ISO" || { echo "ERRORE: $ISO non esiste (serve una release normale $VER gia' fatta)"; exit 1; }
+else
+  # --- build + verify ISO normale --------------------------------------------
+  bash "$REPO/iso/build-${VER}.sh"   | tee "/root/build_${VER}.log"
+  bash "$REPO/iso/verify-${VER}.sh"  | tee "/root/verify_${VER}.log"
+  ISO_SIZE=$(stat -c%s "$ISO"); USB_SIZE=$(stat -c%s "$USB")
+  ISO_SHA=$(sha256sum "$ISO" | awk '{print $1}'); USB_SHA=$(sha256sum "$USB" | awk '{print $1}')
 
-python3 - "$REPO/releases/manifest.json" "$VER" "$ISO_SIZE" "$ISO_SHA" "$USB_SIZE" "$USB_SHA" <<'PY'
+  python3 - "$REPO/releases/manifest.json" "$VER" "$ISO_SIZE" "$ISO_SHA" "$USB_SIZE" "$USB_SHA" <<'PY'
 import json,sys,datetime
 path,ver,isz,isha,usz,usha=sys.argv[1:7]
 with open(path) as f: m=json.load(f)
@@ -31,6 +38,7 @@ m.setdefault('releases',[]).append({'version':ver,'releasedAt':datetime.datetime
 m['latest']=ver
 with open(path,'w') as f: json.dump(m,f,indent=2); f.write('\n')
 PY
+fi
 
 # --- golden pipeline (opzionale) ---------------------------------------------
 if [ "$GOLDEN" -eq 1 ]; then
@@ -46,6 +54,32 @@ if [ "$GOLDEN" -eq 1 ]; then
   # 1) E2E sulla ISO normale (release gate): deve passare prima di catturare il golden
   echo "--- [golden 1/7] E2E ISO normale (gate) ---"
   E2E_ISO="$ISO" E2E_LOG=/root/e2e_${VER}.log bash "$REPO/scripts/e2e-test.sh" || { echo "E2E normale FALLITA: golden annullato"; exit 1; }
+
+  # 1b) SETTLE: assesta il component store con reboot-until-clean PRIMA del sysprep.
+  #     Il debloat ReviOS rimuove FoD (WorkFolders, EnterpriseClientSync, ...) completandoli hr=0x0
+  #     ma lasciando una sessione CBS pendente ("reboot count: 1"). Se si cattura cosi', il WIM
+  #     generalizzato porta RebootPending/SessionsPending: al deploy l'OOBE non puo' finalizzare il
+  #     servicing offline -> IMAGE_STATE_UNDEPLOYABLE -> "Why did my PC restart?" -> niente logon
+  #     DevUser -> LicenseStatus resta 5 -> golden-state.json assente. Un reboot finalizza la
+  #     sessione CBS; ripetiamo finche' il pending non sparisce (max 3 cicli).
+  echo "--- [golden 1b/7] SETTLE component store (reboot-until-clean prima del sysprep) ---"
+  PEND_PS='$cbs="HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing"; $w=@(); if(Test-Path "$cbs\RebootPending"){$w+="RebootPending"}; if(Test-Path "$cbs\RebootInProgress"){$w+="RebootInProgress"}; if(Test-Path "$cbs\PackagesPending"){$w+="PackagesPending"}; if(Test-Path "$cbs\SessionsPending"){$w+="SessionsPending"}; if(Test-Path "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired"){$w+="WURebootRequired"}; if((Get-ItemProperty "HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager" -Name PendingFileRenameOperations -EA 0).PendingFileRenameOperations){$w+="PendingFileRename"}; if($w.Count){"PENDING="+($w -join ",")}else{"CLEAN"}'
+  for cycle in 1 2 3; do
+    P=$(qgaexec "$PEND_PS"); P=${P:-UNREACHABLE}
+    echo "  [settle $cycle] stato component store: $P"
+    [ "$P" = "CLEAN" ] && break
+    echo "  [settle $cycle] reboot per assestare il servicing..."
+    qgaexec 'shutdown.exe /r /t 3 /f' >/dev/null
+    sleep 60
+    for i in $(seq 1 40); do qm guest cmd "$VMID" ping >/dev/null 2>&1 && break; sleep 10; done
+    sleep 45
+  done
+  P=$(qgaexec "$PEND_PS"); P=${P:-UNREACHABLE}
+  if [ "$P" != "CLEAN" ]; then
+    echo "ATTENZIONE: component store ancora '$P' dopo 3 reboot: capture-golden abortira' (gate pending). Golden annullato."
+    exit 1
+  fi
+  echo "  SETTLE OK: component store pulito, pronto per sysprep/generalize."
 
   # 2) La VM e' gia' convergente come DevUser dall'E2E gate. La pulizia per-utente (Appx non
   #    provisioned come Zed, distro WSL) e sysprep vanno eseguiti in contesto UTENTE ELEVATO:
@@ -95,7 +129,13 @@ PY
 fi
 
 # --- commit + tag + push ------------------------------------------------------
-git add -A && git commit -m "release: ${VER}$([ "$GOLDEN" -eq 1 ] && echo ' + golden variant') (ISO ${ISO_SHA:0:12})" || true
-git tag -f "$VER"
-git push origin main --tags
-echo "RELEASE_DONE ${VER} iso=${ISO_SHA} usb=${USB_SHA}$([ "$GOLDEN" -eq 1 ] && echo " golden=${GISO_SHA:-n/a}")"
+if [ "$GOLDEN_ONLY" -eq 1 ]; then
+  git add -A && git commit -m "release: ${VER} golden variant (golden=${GISO_SHA:0:12})" || true
+  git push origin main || true
+  echo "RELEASE_DONE ${VER} golden-only golden=${GISO_SHA:-n/a}"
+else
+  git add -A && git commit -m "release: ${VER}$([ "$GOLDEN" -eq 1 ] && echo ' + golden variant') (ISO ${ISO_SHA:0:12})" || true
+  git tag -f "$VER"
+  git push origin main --tags
+  echo "RELEASE_DONE ${VER} iso=${ISO_SHA} usb=${USB_SHA}$([ "$GOLDEN" -eq 1 ] && echo " golden=${GISO_SHA:-n/a}")"
+fi

@@ -32,23 +32,38 @@ if ((Test-Path $verify) -and -not $Force) {
   W "  GATE OK: --verify --ignore-user FAIL=0 (check HKCU esclusi per design)."
 }
 
-# --- [1b] Check reboot pendente (BLOCCANTE) ----------------------------------
-# sysprep /generalize rifiuta con 0x8007139f ("one or more Windows updates require a reboot",
-# gle=0x36b7) se restano operazioni di servicing/WU in sospeso. La convergenza (feature/servicing)
-# puo' lasciare un reboot pendente: nel flusso release.sh la E2E completa riavvia la VM prima della
-# cattura; per esecuzioni diverse controlliamo qui ed abortiamo con istruzioni chiare.
+# --- [1b] Check reboot/servicing pendente (BLOCCANTE) ------------------------
+# DUE rischi distinti:
+#  1) sysprep /generalize rifiuta con 0x8007139f ("one or more Windows updates require a reboot",
+#     gle=0x36b7) se restano operazioni di servicing/WU in sospeso.
+#  2) ANCHE QUANDO sysprep riesce, un'immagine generalizzata catturata con una SESSIONE CBS
+#     PENDENTE (es. rimozioni FoD del debloat ReviOS completate hr=0x0 ma con "reboot count: 1"
+#     non assestato) finisce nel WIM con RebootPending/SessionsPending. Al DEPLOY l'OOBE prova a
+#     finalizzare quel servicing offline, non ci riesce, marca l'immagine IMAGE_STATE_UNDEPLOYABLE
+#     e mostra la schermata "Why did my PC restart?" (richiede rete/aggiornamento): la convergenza
+#     non parte mai (nessun logon DevUser, LicenseStatus resta 5, golden-state.json assente).
+# Per questo il gate copre TUTTE le forme di pending (CBS SessionsPending/RebootInProgress/
+# PackagesPending, CBS RebootPending, WU RebootRequired, PendingFileRenameOperations) e abortisce:
+# il flusso deve assestare il component store con un reboot PRIMA del sysprep (release.sh esegue la
+# fase "settle" reboot-until-clean; per esecuzioni manuali riavviare la VM e rilanciare la cattura).
 if (-not $Force) {
+  $cbs = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing'
   $pend = $false; $why = @()
-  if (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending') { $pend=$true; $why+='CBS RebootPending' }
+  if (Test-Path "$cbs\RebootPending")    { $pend=$true; $why+='CBS RebootPending' }
+  if (Test-Path "$cbs\RebootInProgress") { $pend=$true; $why+='CBS RebootInProgress' }
+  if (Test-Path "$cbs\PackagesPending")  { $pend=$true; $why+='CBS PackagesPending' }
+  if (Test-Path "$cbs\SessionsPending")  { $pend=$true; $why+='CBS SessionsPending' }
   if (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired') { $pend=$true; $why+='WU RebootRequired' }
   $pfro = (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager' -Name PendingFileRenameOperations -EA SilentlyContinue).PendingFileRenameOperations
   if ($pfro) { $pend=$true; $why+='PendingFileRenameOperations' }
   if ($pend) {
-    W ("REBOOT PENDENTE rilevato ({0}): sysprep fallirebbe con 0x8007139f." -f ($why -join ', '))
-    W "Riavviare la VM, attendere il settle e rilanciare la cattura (release.sh esegue prima la E2E completa che riavvia)."
+    W ("SERVICING/REBOOT PENDENTE rilevato ({0})." -f ($why -join ', '))
+    W "Un WIM generalizzato con pending si deploya in OOBE 'Why did my PC restart?' (IMAGE_STATE_UNDEPLOYABLE)."
+    W "Assestare il component store: riavviare la VM, attendere che il pending sparisca e rilanciare la cattura"
+    W "(release.sh --golden lo fa automaticamente nella fase 'settle' reboot-until-clean)."
     exit 3
   }
-  W "  OK: nessun reboot pendente (CBS/WU/PendingFileRename)."
+  W "  OK: nessun servicing/reboot pendente (CBS Sessions/Packages/Reboot/InProgress, WU, PendingFileRename)."
 }
 
 # --- [2] Pulizia artefatti di build/test (mai dentro l'immagine golden) ------

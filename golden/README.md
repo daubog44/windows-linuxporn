@@ -15,8 +15,17 @@ a pochi minuti, mantenendo lo stesso output finale e gli stessi script di manute
    (armato ONSTART), finché `cachywin-control.exe --verify --ignore-user` dà FAIL=0. `release.sh --golden`
    automatizza questo via QGA.
 3. **Generalizza** — `golden/capture-golden.ps1` (dentro la VM): gate `--verify --ignore-user` BLOCCANTE,
-   pulizia artefatti, azzeramento `golden-state.json`/`*-last.json`/log, marcatore `golden-image.json`,
-   rimozione Appx/WSL per-utente che bloccano il generalize, quindi `sysprep /generalize /oobe /shutdown /quiet`.
+   **gate servicing/reboot pendente BLOCCANTE** (CBS `SessionsPending`/`RebootInProgress`/`PackagesPending`/
+   `RebootPending`, WU `RebootRequired`, `PendingFileRenameOperations`), pulizia artefatti, azzeramento
+   `golden-state.json`/`*-last.json`/log, marcatore `golden-image.json`, rimozione Appx/WSL per-utente che
+   bloccano il generalize, quindi `sysprep /generalize /oobe /shutdown /quiet`.
+   - **CRITICO (settle):** il debloat ReviOS rimuove FoD lasciando una sessione CBS non assestata
+     (`reboot count: 1`); catturare cosi' produce un WIM generalizzato con pending che al deploy manda
+     l'OOBE in `IMAGE_STATE_UNDEPLOYABLE` ("Why did my PC restart?") → niente logon DevUser, `LicenseStatus`
+     resta 5, `golden-state.json` assente. `scripts/release.sh --golden` esegue una fase **"settle"
+     reboot-until-clean** (max 3 cicli) tra l'E2E gate e la cattura, che finalizza la sessione CBS PRIMA del
+     sysprep; il gate pending in `capture-golden.ps1` e' la rete di sicurezza che abortisce se l'immagine e'
+     ancora sporca. Per esecuzioni manuali: riavviare la VM finche' il pending non sparisce, poi catturare.
 4. **Cattura WIM** — `golden/capture-wim.sh 9002 <out.wim> [label] [LZX|XPRESS|both]` (su Proxmox):
    rileva DINAMICAMENTE la partizione Windows (`winload.efi`, label `ntfslabel`) e cattura con
    `wimlib-imagex` **direttamente dal block device NTFS** (backend NTFS-3G integrato: preserva
