@@ -64,8 +64,10 @@ if (-not $Force) {
     if ($incomplete -gt 0) { $pend=$true; $why+=("CBS SessionsPending ($incomplete sessioni incomplete)") }
   }
   if (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired') { $pend=$true; $why+='WU RebootRequired' }
-  $pfro = (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager' -Name PendingFileRenameOperations -EA SilentlyContinue).PendingFileRenameOperations
-  if ($pfro) { $pend=$true; $why+='PendingFileRenameOperations' }
+  # PendingFileRenameOperations: ignora le voci VUOTE (su CachyWin resta un elemento '' residuo,
+  # benigno, ricreato a ogni boot e non svuotabile da un reboot) - conta solo rename/delete reali.
+  $pfro = @((Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager' -Name PendingFileRenameOperations -EA SilentlyContinue).PendingFileRenameOperations | Where-Object { $_ -and $_.Trim() })
+  if ($pfro.Count -gt 0) { $pend=$true; $why+=("PendingFileRenameOperations ($($pfro.Count))") }
   if ($pend) {
     W ("SERVICING/REBOOT PENDENTE rilevato ({0})." -f ($why -join ', '))
     W "Un WIM generalizzato con pending si deploya in OOBE 'Why did my PC restart?' (IMAGE_STATE_UNDEPLOYABLE)."
