@@ -92,8 +92,32 @@ La pipeline è in `golden/` (Audit Mode → convergenza → sysprep `/generalize
    `golden-state.json`/drift/log prima del sysprep; `V36-AutoSetup` col marcatore salta lo step [1/7] ReviOS.
    Limite noto: le app/impostazioni per-utente (Helium/Zed LOCALAPPDATA, WSL, HKCU) non sopravvivono a
    `/generalize` senza CopyProfile → reinstallate al primo logon dal payload offline in `Installers`.
-4. **Da misurare** — esecuzione completa su VM 9002 e tempi reali (apply WIM, specialize/OOBE, primo logon,
-   convergenza fino a `--verify FAIL=0`); confronto XPRESS vs LZX se il totale supera ~10 min.
+4. **BLOCCATO (deploy OOBE)** — l'E2E sulla ISO golden resta a `LIC=5 GS=False`: il deploy dell'immagine
+   generalizzata si ferma in OOBE alla pagina **"Why did my PC restart?"** (`IMAGE_STATE_UNDEPLOYABLE`,
+   `windeploy.exe`), che offline richiede rete/WU e non la trova → nessun autologon DevUser → AutoSetup/OEM
+   non partono. Verificato (Dec 2026, VM 9002):
+   - lo **specialize del deploy riesce** (`→ SPECIALIZE_RESEAL_TO_OOBE`, `InstallWindows exit 0x0`,
+     `GeneralizationState=7`, script CachyWin Specialize/DefaultUser/DriversExtra OK); e' la **fase OOBE** a
+     non raggiungere mai `IMAGE_STATE_COMPLETE`;
+   - **non** e' il pending-reboot (ipotesi iniziale smentita: catturando da VM `IMAGE_STATE_COMPLETE` pulita
+     il deploy fallisce identico ed e' il deploy stesso a reimpostare `RebootPending`);
+   - nessun errore fatale nei log (`setuperr`: solo "System disks found"; `SysprepCorrupt` vuoto; SystemApp OOBE
+     CloudExperienceHost/ShellExperienceHost/AccountsControl/AAD presenti).
+   - Diagnosi: nota **incompatibilita' di `sysprep /generalize` + OOBE con immagini fortemente debloatate
+     (ReviOS/MicroWin)**: la pagina windeploy "needs an update" e' incompatibile con l'install 100% offline.
+   - **Opzioni di sblocco da valutare** (ognuna ~70 min/iterazione su VM 9002):
+     1. **Isolare il componente mancante**: bisezione del debloat ReviOS per trovare cosa l'OOBE reseal richiede
+        (candidati: `immersivecontrolpanel`/Settings — risultato MISSING — o pacchetti FoD/provisioned rimossi),
+        poi preservarlo/ripristinarlo prima del generalize.
+     2. **Base golden meno debloatata**: catturare un'immagine golden con un profilo ReviOS piu' conservativo
+        solo per la variante golden, tenendo il debloat pieno sulla ISO normale.
+     3. **Deploy senza OOBE reseal**: `dism /apply-image` del WIM + unattend offline + gestione SID/PnP senza la
+        pagina windeploy (perde parte della generalizzazione "pura"; valutare portabilita' HW).
+     4. **Rinunciare al golden** se l'incompatibilita' col base ReviOS e' strutturale: la ISO normale resta il
+        default (convergenza ~47 min).
+   - Migliorie fatte agli script (restano, utili): fase **settle reboot-until-clean** in `release.sh`, gate
+     pending corretto in `capture-golden.ps1` (blocca sul **valore** `SessionsPending\Pending`/sessioni
+     incomplete, non sull'esistenza della chiave benigna), nuovo `release.sh --golden-only`.
 
 La ISO golden include la cartella OEM come la ISO normale: **`scripts/release.sh --golden` esegue build, cattura ed E2E con lo stesso flusso**
 tenendo `sources/oem/` e `LicenseStatus=1` come nella ISO normale.
