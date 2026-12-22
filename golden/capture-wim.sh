@@ -67,6 +67,33 @@ done
 umount "$MNT" 2>/dev/null || true
 mkdir -p "$(dirname "$OUT")"
 
+fix_metadata(){ # $1=wimfile  imposta i metadati di edizione che Windows Setup usa per i termini di
+  # licenza. wimlib catturando da un'immagine generalizzata NON li deduce (arch=x86, niente FLAGS):
+  # Setup darebbe "Windows cannot find the Microsoft Software License Terms". Valori fissi per la
+  # famiglia Windows 11 IoT Enterprise LTSC 2024 (26100); sovrascrivibili via env EDITIONID/WBUILD.
+  local of="$1"
+  local EDITIONID="${EDITIONID:-IoTEnterpriseS}" WBUILD="${WBUILD:-26100}" WSPBUILD="${WSPBUILD:-1742}"
+  echo "=== wimlib set edition metadata ($EDITIONID, arch x64) su $of ==="
+  wimlib-imagex info "$of" 1 \
+    --image-property FLAGS="$EDITIONID" \
+    --image-property DISPLAYNAME="Windows 11 IoT Enterprise LTSC" \
+    --image-property DISPLAYDESCRIPTION="Windows 11 IoT Enterprise LTSC" \
+    --image-property WINDOWS/ARCH=9 \
+    --image-property WINDOWS/PRODUCTNAME="Microsoft Windows Operating System" \
+    --image-property WINDOWS/EDITIONID="$EDITIONID" \
+    --image-property WINDOWS/INSTALLATIONTYPE=Client \
+    --image-property WINDOWS/PRODUCTTYPE=WinNT \
+    --image-property WINDOWS/PRODUCTSUITE="Terminal Server" \
+    --image-property WINDOWS/SYSTEMROOT=WINDOWS \
+    --image-property WINDOWS/LANGUAGES/LANGUAGE=en-US \
+    --image-property WINDOWS/LANGUAGES/DEFAULT=en-US \
+    --image-property WINDOWS/VERSION/MAJOR=10 \
+    --image-property WINDOWS/VERSION/MINOR=0 \
+    --image-property WINDOWS/VERSION/BUILD="$WBUILD" \
+    --image-property WINDOWS/VERSION/SPBUILD="$WSPBUILD" \
+    --image-property WINDOWS/VERSION/SPLEVEL=0 >/dev/null
+}
+
 capture_one(){ # $1=compress  $2=outfile
   local c="$1" of="$2" t0 t1 sz
   if [ -e "$of" ]; then echo "  (sovrascrivo $of)"; rm -f "$of"; fi
@@ -74,11 +101,12 @@ capture_one(){ # $1=compress  $2=outfile
   t0=$(date +%s)
   wimlib-imagex capture "$WINPART" "$of" "$LABEL" "CachyWin golden ($c)" \
     --compress="$c" --threads="$THREADS" --check
+  fix_metadata "$of"
   t1=$(date +%s); sz=$(stat -c%s "$of")
   echo "CAPTURE_${c}: time=$((t1-t0))s size=${sz}B ($(numfmt --to=iec "$sz" 2>/dev/null || echo "$sz"))"
   echo "=== wimlib verify ($c) ==="
   wimlib-imagex verify "$of"
-  wimlib-imagex info "$of" 1 | sed -n '1,20p'
+  wimlib-imagex info "$of" 1 | grep -iE 'Name|Architecture|Edition ID|Flags|Installation Type' | sed -n '1,12p'
 }
 
 case "${COMPRESS^^}" in
