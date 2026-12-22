@@ -183,8 +183,21 @@ Non e' un semplice "retry" di sysprep args: ripeterlo cosi' com'e' si rifermereb
 
 ## Fix del blocco secondario — guardia golden in `FirstLogon.ps1` (Dec 2026)
 
-Implementata l'opzione 1 del next step (la meno invasiva, mirata). In `iso/assets/oem/autounattend.tpl`,
-in testa alla `FirstLogon.ps1` generata:
+Implementata l'opzione 1 del next step (la meno invasiva, mirata).
+
+**Scoperta sul percorso di deploy (importante).** L'unattend **reale** usato dal deploy NON è generato
+da `autounattend.tpl` + `prep.ps1`: quel percorso è **legacy e non viene mai invocato**. Il `boot.wim`
+della base ha un `winpeshl` che lancia `sources/oem/run.cmd`, che chiama **`prep.cmd`**, che **assembla
+l'unattend concatenando `tpl_1.part + <DiskID> + tpl_2.part + <PartID> + tpl_3.part`** (≈47 KB,
+esattamente l'unattend osservato sulla VM, `C:\Windows\Panther\unattend.xml`), poi lancia
+`setup.exe /unattend:X:\Windows\Temp\unattend.xml`. Quindi la sorgente **attiva** di `FirstLogon.ps1`
+è **`iso/assets/oem/tpl_3.part`**, non `autounattend.tpl` (che è ~85 KB e diverge dai `.part`: è una
+variante non usata). Il primo tentativo di fix sul solo `autounattend.tpl` è risultato inefficace: sul
+deploy la `FirstLogon.ps1` scritta dall'ExtractScript dell'unattend assemblato dai `.part` **non**
+conteneva la guardia (`CachyGolden count=0`). Il fix definitivo è in **`tpl_3.part`** (e, per coerenza,
+anche in `autounattend.tpl`).
+
+In testa alla `FirstLogon.ps1` generata:
 
 ```powershell
 $CachyGolden = Test-Path -LiteralPath 'C:\ProgramData\CachyWin\golden-image.json';
@@ -193,10 +206,13 @@ $CachyGolden = Test-Path -LiteralPath 'C:\ProgramData\CachyWin\golden-image.json
 - **Rimozione `unattend.xml`:** il primo elemento di `$scripts` ora costruisce `$removePaths` con solo
   `Wifi.xml` e `Windows.old`; aggiunge `C:\Windows\Panther\unattend.xml` e `unattend-original.xml`
   **solo se `-not $CachyGolden`**. Sul golden l'unattend resta in place finche' l'OOBE non ha finito.
-- **Restart:** prima dell'attesa `UserOnce.complete` e del `Restart-Computer -Force` finale, se
-  `$CachyGolden` lo script logga e fa **`return`**: niente restart durante l'OOBE del deploy
-  generalizzato. L'OOBE completa da solo, arma l'**autologon DevUser** (`<AutoLogon>` LogonCount=2
-  dell'oobeSystem) e al logon partono RunOnce `oem.ps1`, `V30-AutoSetup` e `PostBootFinalize`.
+- **Restart:** `V30-AutoSetup` gira comunque (inline in FirstLogon) e **arma i task ONSTART/SYSTEM**
+  `OemActivatePostReboot` (licenza, se `LicenseStatus<>1`) e `V36-PostBootFinalize` (golden-state).
+  Poi, prima dell'attesa `UserOnce.complete` e del `Restart-Computer -Force` finale, se `$CachyGolden`
+  lo script logga e fa **`return`**: niente restart durante l'OOBE. L'OOBE completa da solo, **riavvia**
+  verso l'**autologon DevUser** (`<AutoLogon>` LogonCount=2 dell'oobeSystem), e in quel boot i task
+  ONSTART (SYSTEM, indipendenti dall'utente) applicano la licenza (`LIC=1`) e scrivono
+  `golden-state.json` (`GS=True`). Nota: V30-AutoSetup col marcatore golden salta lo step [1/7] ReviOS.
 
 **Perche' il marcatore e' il discriminatore giusto:** `golden-image.json` lo scrive `capture-golden.ps1`
 in `C:\ProgramData\CachyWin` (fuori dai profili utente) e **sopravvive a `/generalize`**. Esiste **solo**

@@ -117,10 +117,13 @@ La pipeline è in `golden/` (Audit Mode → convergenza → sysprep `/generalize
        golden (o far completare l'OOBE/autologon DevUser prima del restart WinUtil), oppure catturare
        senza ri-eseguire l'OOBE. In alternativa l'Opzione A. Richiede un altro ciclo completo (~2,5h) e
        tocca il flusso FirstLogon ReviOS (sensibile): non e' un semplice "retry" di sysprep args.
-     - **FIX APPLICATO (Dec 2026):** guardia golden in `FirstLogon.ps1` (`iso/assets/oem/autounattend.tpl`):
-       `$CachyGolden = Test-Path 'C:\ProgramData\CachyWin\golden-image.json'`. Sul golden FirstLogon
-       **non** rimuove `Panther\unattend.xml` e **non** riavvia (`return` prima del `Restart-Computer`):
-       l'OOBE completa → autologon DevUser → `oem.ps1`/AutoSetup/PostBootFinalize → `GS=True`/`LIC=1`.
+     - **FIX APPLICATO (Dec 2026):** guardia golden in `FirstLogon.ps1`. **La sorgente attiva è
+       `iso/assets/oem/tpl_3.part`** (il deploy usa `prep.cmd`→`tpl_1/2/3.part`, non
+       `autounattend.tpl`/`prep.ps1`, legacy): `$CachyGolden = Test-Path 'C:\ProgramData\CachyWin\golden-image.json'`.
+       Sul golden FirstLogon **non** rimuove `Panther\unattend.xml` e **non** riavvia (`return` prima del
+       `Restart-Computer`); `V30-AutoSetup` arma comunque i task ONSTART/SYSTEM `OemActivatePostReboot`+
+       `V36-PostBootFinalize`. L'OOBE completa → reboot → autologon DevUser → i task ONSTART danno
+       `GS=True`/`LIC=1`.
        Sull'installazione normale (marcatore assente) comportamento identico. Il fix e' nel first-boot
        script dell'ISO, non nel WIM → la ISO golden si ricostruisce dal WIM esistente (`70c4cff…`) senza
        ri-cattura; l'E2E completa sulla ISO golden copre la regola 9. Dettagli ed esito in
