@@ -197,6 +197,24 @@ deploy la `FirstLogon.ps1` scritta dall'ExtractScript dell'unattend assemblato d
 conteneva la guardia (`CachyGolden count=0`). Il fix definitivo è in **`tpl_3.part`** (e, per coerenza,
 anche in `autounattend.tpl`).
 
+**Scoperta ulteriore (la decisiva).** Anche dopo aver messo la guardia in `tpl_3.part` e averla
+propagata ai layer ISO9660 **e** FAT32 della ISO golden, il deploy continuava a scrivere la vecchia
+`FirstLogon.ps1` (`CachyGolden=0`, unattend 47385 B). Motivo: `prep.cmd`/`prep.ps1`/`run.cmd` e i
+`tpl_*.part` che girano in WinPE **non** vengono letti dall'ISO/USB ma da **`X:\sources\oem`, cioè la
+copia BAKATA dentro `boot.wim` (image 2 "Windows Setup")**. `boot.wim` è caricato come `X:` dal
+RAM-disk WinPE; `X:\sources\oem\prep.cmd` assembla l'unattend dai `tpl_*.part` **interni a boot.wim**,
+fermi alla data di creazione del `boot.wim` (15 Dic, `tpl_3.part` 43585 B, `CachyGolden=0`). Né
+`build-v36.sh` né `build-golden-iso.sh` aggiornavano quella copia. **Fix (solo nella build golden,
+scope VM):** `build-golden-iso.sh` ora, con `inject_oem_bootwim`, aggiorna `boot.wim` image 2
+`/sources/oem` con i soli **file-script** del repo (`tpl_*.part`, `run.cmd`, `prep.cmd`, `prep.ps1`,
+`autounattend.tpl`, `oem.ps1`, `oem_act.ps1` — **NON `pkg`**, rule 10) via
+`wimlib-imagex update --rebuild`, e copia lo stesso boot.wim aggiornato nel layer FAT32/part2 (quello
+che la VM/USB caricano). La ISO normale non è toccata (il suo `boot.wim` resta invariato: la guardia è
+comunque inerte senza il marcatore). Nota per il proprietario: la copia di `sources/oem` dentro
+`boot.wim` è un punto di staleness latente anche per la ISO normale (gli script WinPE lì non si
+aggiornano con i rebuild); finora irrilevante perché `FirstLogon.ps1` fa solo da bootstrap e richiama
+`V30-AutoSetup` (aggiornato via `$OEM$`).
+
 In testa alla `FirstLogon.ps1` generata:
 
 ```powershell

@@ -51,6 +51,31 @@ if [ -d "$REPO/iso/assets/oem" ]; then
   cp -f "$REPO/iso/assets/oem/oem.ps1" "$STAGE/sources/\$OEM\$/\$1/Windows/Setup/Scripts/oem.ps1" 2>/dev/null || true
 fi
 
+# --- CRITICO: inietta gli script oem del repo DENTRO boot.wim (image 2) -------
+# Gli script che girano in WinPE (run.cmd -> prep.cmd, che assembla l'unattend concatenando
+# tpl_1/2/3.part e lancia setup.exe /unattend) NON vengono letti dalla ISO/USB: WinPE carica
+# boot.wim come X:, e 'X:\sources\oem\' e' la copia BAKATA in boot.wim image 2 ("Windows Setup").
+# Ne' build-v36.sh ne' le copie sui layer ISO9660/FAT32 aggiornano questa copia -> i fix a
+# iso/assets/oem/** (es. la guardia golden in tpl_3.part/FirstLogon.ps1) non raggiungono il deploy.
+# Qui aggiorniamo boot.wim (image 2) con i SOLI file-script del repo (NON pkg: rule 10). Lo stesso
+# boot.wim aggiornato viene poi copiato anche nel layer FAT32/part2 (vedi sotto).
+inject_oem_bootwim() {  # $1 = path a boot.wim
+  local bw="$1"; [ -f "$bw" ] || { echo "  (boot.wim assente: $bw)"; return 0; }
+  local upd; upd=$(mktemp)
+  local s
+  for s in tpl_1.part tpl_2.part tpl_3.part run.cmd prep.cmd prep.ps1 prep_disk.ps1 autounattend.tpl oem.ps1 oem_act.ps1; do
+    if [ -f "$REPO/iso/assets/oem/$s" ]; then
+      echo "delete --force /sources/oem/$s"               >> "$upd"
+      echo "add \"$REPO/iso/assets/oem/$s\" /sources/oem/$s" >> "$upd"
+    fi
+  done
+  echo "  boot.wim($bw) image 2 /sources/oem <- repo (script, no pkg)"
+  wimlib-imagex update "$bw" 2 --rebuild < "$upd"
+  rm -f "$upd"
+}
+echo "=== Inietto gli script oem del repo in boot.wim (ISO9660 layer) ==="
+inject_oem_bootwim "$STAGE/sources/boot.wim"
+
 # --- partizione FAT32 golden RIDIMENSIONATA sugli swm reali -------------------
 # Il WIM golden (immagine convergente) e' piu' grande del base: gli swq possono superare la FAT
 # della USB sorgente (6 GB), che darebbe "No space left". Si ricostruisce una FAT32 dimensionata
@@ -81,6 +106,13 @@ mkdir -p "$PM/sources"; cp -f "$WORK"/install*.swm "$PM/sources/"
 if [ -d "$REPO/iso/assets/oem" ]; then
   rm -rf "$PM/sources/oem"; cp -a "$REPO/iso/assets/oem/." "$PM/sources/oem/"
   cp -f "$REPO/iso/assets/oem/oem.ps1" "$PM/sources/\$OEM\$/\$1/Windows/Setup/Scripts/oem.ps1" 2>/dev/null || true
+fi
+# CRITICO: il boot.wim che la VM/USB carica come X: e' quello del layer FAT32/part2. Sostituiamolo
+# con quello dell'ISO9660 (gia' aggiornato con gli script oem del repo da inject_oem_bootwim): e'
+# da QUI che WinPE legge X:\sources\oem (prep.cmd + tpl_*.part con la guardia golden).
+if [ -f "$STAGE/sources/boot.wim" ] && [ -f "$PM/sources/boot.wim" ]; then
+  echo "  copio boot.wim aggiornato nel layer FAT32/part2"
+  cp -f "$STAGE/sources/boot.wim" "$PM/sources/boot.wim"
 fi
 sync; umount "$PM"; losetup -d "$PL"; rmdir "$PM"
 umount "$SM"; losetup -d "$SL"; rmdir "$SM"
