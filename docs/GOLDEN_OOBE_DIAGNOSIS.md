@@ -131,8 +131,55 @@ Il proprietario ha scelto **B**. Implementazione (commit di questo giro):
   HW virtuale**. La ISO golden è perciò **variante opzionale VM**; la ISO/USB normale (full generalize)
   resta il **default universale/real-PC**. Per un golden universale servirebbe l'Opzione A (tenuta
   come percorso futuro).
-- Validazione (regola 9): E2E completa sulla ISO golden su VM 9002 — esiti/tempi reali in
-  `CHANGELOG.md` (sezione v39) e `releases/manifest.json` (`variant: golden`).
+- Validazione (regola 9): E2E completa sulla ISO golden su VM 9002 — esiti/tempi reali sotto.
+
+## Esito E2E golden con `/mode:vm` (Dec 2026, VM 9002) — causa primaria risolta, blocco secondario
+
+La pipeline `scripts/release.sh v39 --golden-only` e' girata interamente:
+
+| Fase | Esito/tempo |
+|---|---|
+| Gate E2E ISO normale (`_v39.iso`) | **CONVERGED 2856s**, `LicenseStatus=1` |
+| Settle component store | CLEAN (nessun pending reale) |
+| capture-golden `/mode:vm` + sysprep | OK (VM shutdown) |
+| capture-wim LZX | **370s**, WIM **5.639.021.459 B** (5,3 GiB) |
+| build-golden-iso + verify 2 layer | OK (XOK, GOLDEN_ISO_DONE) |
+| **E2E ISO golden (deploy)** | **FAIL** (bloccato, vedi sotto) |
+
+**1. Causa primaria LA57/`c0000428` RISOLTA da `/mode:vm` (provato sulla VM deployata):**
+- `C:\Windows\WinSxS\pending.xml` **assente**; `SetupExecute` **vuoto**; `poqexec.log` **vuoto**; CBS
+  `RebootPending=False`; **nessun `LA57`/`c0000428`/`STATICMARKING`** nei log del deploy.
+- Il **primo** OOBE raggiunge per la prima volta `ImageState=IMAGE_STATE_COMPLETE`, `OOBEInProgress=0`,
+  processi `windeploy`/`msoobe`/`oobeldr` terminati, `msoobe.log`: "Successfully installed Windows
+  Recovery Environment". Conferma che la rimozione boot-critical del kernel non avviene piu'.
+
+**2. Blocco SECONDARIO (nuovo, isolato): `FirstLogon.ps1` riavvia durante l'OOBE.**
+- `C:\Windows\Setup\Scripts\FirstLogon.log`: la customizzazione WinUtil/ReviOS **rimuove
+  `C:\Windows\Panther\unattend.xml`** (primo comando) e termina con
+  `"First-logon customization complete. Restarting the computer."` — eseguita come **`defaultuser0`**
+  (l'account temporaneo OOBE), **prima** che DevUser faccia autologon.
+- Al reboot successivo (`setupact.log`: `OrchestrateUpdateImageState: IMAGE_STATE_UNDEPLOYABLE`,
+  `CBS Running under Setup's OOBE boot`) `windeploy` non puo' riprendere l'OOBE (unattend rimosso,
+  OOBE interrotto da un restart imprevisto) → rimarca **`IMAGE_STATE_UNDEPLOYABLE`** e **ricompare
+  "Why did my PC restart?"** — ma **senza servicing pendente** (pending.xml=False, poqexec vuoto),
+  quindi **non e' piu' LA57**: e' l'**handoff OOBE→FirstLogon→autologon** sul deploy generalizzato.
+- Stato bloccato: `AutoAdminLogon` vuoto, `AutoLogonCount` vuoto, nessuna sessione (`quser` vuoto),
+  RunOnce (`oem.ps1`, `Setup-OpenSSH`, `FirstLogon`) ancora pendenti → `oem.ps1` non parte →
+  `LicenseStatus=5`, `golden-state.json` assente → E2E golden FAIL.
+- Perche' il normale non si rompe: sul clean install `FirstLogon` gira come **DevUser dopo** l'OOBE e
+  il restart atterra sul desktop; sul golden generalizzato gira come `defaultuser0` **dentro** l'OOBE e
+  il restart lo lascia incompleto.
+- Screenshot: `root@192.168.0.200:/root/golden_diag/golden_whyrestart_mode_vm.png`.
+
+**Next step (prossimo giro, ~2,5h, tocca il flusso FirstLogon ReviOS):**
+1. Rendere `FirstLogon.ps1` **idempotente/non-riavviante quando gira sotto OOBE o come `defaultuser0`**
+   su un'immagine golden (es. guardia col marcatore `golden-image.json` o check `OOBEInProgress=1`:
+   rimandare il restart WinUtil a dopo l'autologon DevUser), **senza** rimuovere `unattend.xml` finche'
+   l'OOBE non e' completo.
+2. In alternativa: capture golden che **non ri-esegue l'OOBE** (profilo che preserva autologon/stato),
+   oppure Opzione A (riparazione integrita' + generalize full-HW).
+Non e' un semplice "retry" di sysprep args: ripeterlo cosi' com'e' si rifermerebbe allo stesso punto.
+**Golden NON nel manifest (regola 9 non soddisfatta); ISO/USB normale v39 invariata.**
 
 ## Riproduzione / artefatti
 

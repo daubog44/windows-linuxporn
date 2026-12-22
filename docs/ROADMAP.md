@@ -99,10 +99,29 @@ La pipeline è in `golden/` (Audit Mode → convergenza → sysprep `/generalize
    - **Decisione (Opzione B, VM-optimized):** `golden/capture-golden.ps1` usa ora
      `sysprep /generalize /oobe /mode:vm /shutdown` (default; override con `-SysprepArgs` /
      `CACHYWIN_SYSPREP_ARGS`). `/mode:vm` resetta il SID ma **salta la ri-rilevazione hardware** al
-     deploy — incluso il reseal del kernel LA57 che falliva con `c0000428`. La ISO golden e' quindi una
-     **variante opzionale per VM** (stesso profilo HW virtuale Proxmox), **non universale/real-PC**;
-     la ISO/USB **normale** (full generalize) resta il **default universale**. Il manifest marca la
-     variante con `variant: golden`, `variantNote` e `sysprepMode`.
+     deploy — incluso il reseal del kernel LA57 che falliva con `c0000428`.
+   - **Esito E2E golden `/mode:vm` (Dec 2026, VM 9002) — PROGRESSO REALE ma punto 2 ANCORA APERTO.**
+     L'intera pipeline e' girata (gate E2E normale PASS 2856s, settle, cattura WIM LZX 370s/5,64 GB,
+     build ISO golden OK). Al deploy golden:
+     - **Causa primaria RISOLTA (provato):** `/mode:vm` ha eliminato il reseal kernel LA57. Sul deploy
+       **niente `pending.xml`, `poqexec.log` vuoto, nessun `c0000428`, CBS finalizza pulito**; il primo
+       OOBE raggiunge per la prima volta **`IMAGE_STATE_COMPLETE`, `OOBEInProgress=0`**.
+     - **Blocco SECONDARIO emerso:** subito dopo, `FirstLogon.ps1` (WinUtil/ReviOS) **rimuove
+       `C:\Windows\Panther\unattend.xml` e riavvia il PC DURANTE l'OOBE** (eseguito come `defaultuser0`,
+       prima dell'autologon DevUser). Sul deploy generalizzato questo lascia l'OOBE non finalizzato →
+       al reboot `windeploy` rimarca **`IMAGE_STATE_UNDEPLOYABLE`** e **ricompare "Why did my PC
+       restart?"** — stavolta **senza** servicing pendente (pending.xml=False, poqexec vuoto): non e'
+       piu' LA57, e' l'handoff OOBE/FirstLogon. Autologon non armato (`AutoAdminLogon` vuoto), RunOnce
+       `oem.ps1` non parte → `LicenseStatus=5`, `golden-state.json` assente → E2E golden FAIL.
+     - **Next step (prossimo giro):** rendere `FirstLogon.ps1` **non-riavviante durante l'OOBE** sul
+       golden (o far completare l'OOBE/autologon DevUser prima del restart WinUtil), oppure catturare
+       senza ri-eseguire l'OOBE. In alternativa l'Opzione A. Richiede un altro ciclo completo (~2,5h) e
+       tocca il flusso FirstLogon ReviOS (sensibile): non e' un semplice "retry" di sysprep args.
+   - La ISO golden resta **variante opzionale per VM** (stesso profilo HW virtuale Proxmox), **non
+     universale/real-PC**; la ISO/USB **normale** (full generalize) resta il **default universale** e
+     non regredisce. **Golden NON aggiunto al manifest** (regola 9 non soddisfatta). VM 9002 stopped,
+     VM 9001 mai toccata. Il manifest marchierebbe la variante con `variant: golden`, `variantNote`,
+     `sysprepMode` quando la convergenza passera'. Evidenze/screenshot: `root@192.168.0.200:/root/golden_diag/`.
    - **Catena reale**: `sysprep /generalize` de-seleziona le varianti kernel CPU-specifiche; la CPU host
      (i7-8565U) **non supporta LA57** (paginazione a 5 livelli), quindi al deploy `windeploy` marca per
      rimozione il kernel **LA57** (`reboot reason: STATICMARKING_BOOTCRITICAL`). La rimozione boot-critical
@@ -127,10 +146,12 @@ La pipeline è in `golden/` (Audit Mode → convergenza → sysprep `/generalize
         complessita' pipeline offline. ~3h/iterazione. (Non scelta: tenuta come percorso futuro per un
         golden universale.)
      2. **B ✅ SCELTA — Golden "VM-optimized": `sysprep /generalize /oobe /mode:vm`**: salta la
-        ri-rilevazione hardware (incluso il reseal kernel che fallisce), resetta il SID. Confidenza alta
-        per deploy su VM (uso reale del golden = cloni lab istantanei). NON garantita su hardware fisico →
-        la ISO golden e' una **variante opzionale per VM**, la ISO normale resta il default
-        universale/real-PC. Modifica minima in `capture-golden.ps1` (default `/mode:vm`). **Implementata.**
+        ri-rilevazione hardware (incluso il reseal kernel che fallisce), resetta il SID. **Implementata**
+        in `capture-golden.ps1` (default `/mode:vm`). **Esito: risolve la causa primaria LA57/c0000428
+        (deploy raggiunge IMAGE_STATE_COMPLETE la prima volta) ma espone un blocco secondario** —
+        `FirstLogon.ps1` riavvia durante l'OOBE del deploy generalizzato → "Why did my PC restart?"
+        ritorna (senza servicing pendente). **Punto 2 ancora aperto** (vedi "Esito E2E golden" sopra).
+        NON garantita su hardware fisico → variante VM; la ISO normale resta il default universale.
      3. **C — Golden meno debloatato** solo per la variante golden (profilo ReviOS conservativo). Incerto.
      4. **D — Rinunciare al golden**: la ISO normale resta il default (convergenza ~47 min). Nessun rischio.
    - Migliorie fatte agli script (restano, utili): fase **settle reboot-until-clean** in `release.sh`, gate

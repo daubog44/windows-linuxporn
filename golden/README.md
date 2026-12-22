@@ -56,7 +56,18 @@ Causa radice completa in `docs/GOLDEN_OOBE_DIAGNOSIS.md`.
 - Override: `capture-golden.ps1 -SysprepArgs '...'` o env `CACHYWIN_SYSPREP_ARGS` (es.
   `/generalize /oobe /shutdown /quiet` per tentare un golden full-HW — richiede l'Opzione A,
   riparazione integrità pre-sysprep, oggi non implementata).
-- Il manifest marca la variante con `variant: golden`, `variantNote`, `sysprepMode`.
+- Il manifest marca la variante con `variant: golden`, `variantNote`, `sysprepMode` (solo quando l'E2E
+  golden passa).
+
+### Stato attuale (Dec 2026): causa primaria risolta, blocco secondario aperto
+
+`/mode:vm` ha **eliminato** il reseal kernel LA57/`c0000428` (il deploy raggiunge per la prima volta
+`IMAGE_STATE_COMPLETE` senza `pending.xml`/poqexec). **Ma** l'E2E golden **non passa ancora**: subito
+dopo il primo OOBE, `FirstLogon.ps1` (WinUtil/ReviOS) rimuove `C:\Windows\Panther\unattend.xml` e
+**riavvia durante l'OOBE** (come `defaultuser0`), lasciando l'OOBE incompleto → `windeploy` rimarca
+`IMAGE_STATE_UNDEPLOYABLE` e ricompare "Why did my PC restart?" (stavolta **senza** servicing pendente).
+Dettagli ed evidenze in `docs/GOLDEN_OOBE_DIAGNOSIS.md`. **Golden non ancora nel manifest** (regola 9).
+Il fix (prossimo giro) e' sul flusso FirstLogon, non sugli argomenti sysprep.
 
 ## Perché è più veloce
 
