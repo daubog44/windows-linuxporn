@@ -457,8 +457,17 @@ try {
 # Sull'installazione universale NORMALE il marcatore e' ASSENTE -&gt; $CachyGolden=$false -&gt;
 # comportamento IDENTICO a prima (rimuove unattend.xml e riavvia; nessuna regressione).
 $CachyGolden = Test-Path -LiteralPath 'C:\ProgramData\CachyWin\golden-image.json';
+# Il "hold" (NON toccare unattend / NON riavviare) serve SOLO nel caso pericoloso: FirstLogon
+# eseguito come defaultuser0 mentre l'OOBE e' ANCORA in corso (un restart li' romperebbe l'OOBE).
+# Con i bypass Skip*OOBE del boot.wim golden, FirstLogon gira invece DOPO l'OOBE come DevUser
+# (OOBEInProgress=0): li' il restart e' sicuro e NECESSARIO per far scattare i task ONSTART
+# oem/finalize (LIC=1 + golden-state.json/GS=True). Quindi sul golden ci comportiamo come sul
+# normale (rimuovi unattend + riavvia) tranne nell'esatto caso difensivo defaultuser0 + OOBE-attivo.
+$CachyOobeActive = $false;
+try { $CachyOobeActive = ((Get-ItemProperty -LiteralPath 'HKLM:\SYSTEM\Setup' -Name 'OOBEInProgress' -ErrorAction SilentlyContinue).OOBEInProgress -eq 1) } catch {}
+$CachyGoldenHold = ($CachyGolden -and $CachyOobeActive -and ($env:USERNAME -eq 'defaultuser0'));
 if ($CachyGolden) {
-    'CachyWin: golden-image.json rilevato -&gt; FirstLogon NON rimuove unattend.xml e NON riavvia (lascia completare OOBE -&gt; autologon DevUser; i task ONSTART oem/finalize convergono al boot).' | Out-File -LiteralPath 'C:\Windows\Setup\Scripts\FirstLogon.log' -Append -ErrorAction SilentlyContinue;
+    ('CachyWin: golden-image.json rilevato (OOBEInProgress={0} user={1} hold={2}) -&gt; hold=True salta unattend/restart; hold=False converge come il normale.' -f $CachyOobeActive, $env:USERNAME, $CachyGoldenHold) | Out-File -LiteralPath 'C:\Windows\Setup\Scripts\FirstLogon.log' -Append -ErrorAction SilentlyContinue;
 }
 
 &amp; 'C:\Windows\Setup\Scripts\WinUtil-PostInstall.ps1';
@@ -471,7 +480,7 @@ $scripts = @(
           'C:\Windows\Setup\Scripts\Wifi.xml';
           'C:\Windows.old';
         );
-        if (-not $CachyGolden) {
+        if (-not $CachyGoldenHold) {
             $removePaths += 'C:\Windows\Panther\unattend.xml';
             $removePaths += 'C:\Windows\Panther\unattend-original.xml';
         }
@@ -554,8 +563,8 @@ if (Test-Path 'C:\Windows\Setup\Scripts\V30-AutoSetup.ps1') {
 # ONSTART oem/finalize. Un restart qui (defaultuser0, dentro l'OOBE) lascerebbe l'OOBE non
 # finalizzato; invece lasciamo completare l'OOBE, che riavvia da solo verso l'autologon DevUser, e
 # in quel boot i task ONSTART applicano licenza (LIC=1) e scrivono golden-state.json (GS=True).
-if ($CachyGolden) {
-    'WinUtil: golden image -&gt; restart SALTATO; l''OOBE completa e riavvia verso l''autologon DevUser (task ONSTART oem/finalize convergono al boot).' | Out-File -LiteralPath 'C:\Windows\Setup\Scripts\FirstLogon.log' -Append -ErrorAction SilentlyContinue;
+if ($CachyGoldenHold) {
+    'WinUtil: golden + defaultuser0 dentro OOBE -&gt; restart SALTATO (difensivo); l''OOBE completa da sola verso l''autologon DevUser.' | Out-File -LiteralPath 'C:\Windows\Setup\Scripts\FirstLogon.log' -Append -ErrorAction SilentlyContinue;
     return;
 }
 

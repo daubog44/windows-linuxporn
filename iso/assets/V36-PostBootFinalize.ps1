@@ -219,8 +219,18 @@ return config
       & reg.exe add "$rfCls\CLSID\{645FF040-5081-101B-9F08-00AA002F954E}\shell\open\command" /ve /t REG_SZ /d "`"$rfCurExe`" `"shell:RecycleBinFolder`"" /f 2>$null | Out-Null
       & reg.exe add "$rfCls\CLSID\{645FF040-5081-101B-9F08-00AA002F954E}\shell\open\command" /v DelegateExecute /t REG_SZ /d "" /f 2>$null | Out-Null
     }
-    & reg.exe unload HKU\CachyWinDefault 2>&1 | Out-Null
-    W "  Default profile files + WezTerm context menu + PrintScreen + RustyFiles default FM written (hive unloaded)"
+    # v39 (golden): l'unload puo' bloccarsi indefinitamente se l'hive Default ha ancora handle
+    # aperti (es. ProfSvc che crea il profilo DevUser all'autologon dopo l'OOBE bypassato Skip*).
+    # reg.exe e' sincrono: un unload appeso bloccherebbe TUTTO il finalizer e golden-state.json non
+    # verrebbe mai scritto (GS=False -> E2E golden FAIL). Unload con timeout: se >25s lo si termina
+    # e si prosegue (l'hive si smonta comunque al reboot). Innocuo sul normale (unload <1s).
+    [gc]::Collect(); [gc]::WaitForPendingFinalizers()
+    $unl = Start-Process -FilePath 'reg.exe' -ArgumentList 'unload','HKU\CachyWinDefault' -WindowStyle Hidden -PassThru
+    if (-not $unl.WaitForExit(25000)) {
+      Stop-Process -Id $unl.Id -Force -ErrorAction SilentlyContinue
+      W "  Default hive unload bloccato >25s: reg.exe terminato, proseguo (unload differito al reboot)"
+    } else { W "  Default profile hive unloaded rc=$($unl.ExitCode)" }
+    W "  Default profile files + WezTerm context menu + PrintScreen + RustyFiles default FM written"
   } else { W "  Default NTUSER.DAT load failed rc=$LASTEXITCODE" }
 } catch { W "  Default profile ERR: $($_.Exception.Message)" }
 

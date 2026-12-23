@@ -478,8 +478,13 @@ try {
 # ProgramData (sopravvive a /generalize). Sull'installazione universale NORMALE il marcatore e'
 # ASSENTE -&gt; $CachyGolden=$false -&gt; comportamento IDENTICO a prima (nessuna regressione).
 $CachyGolden = Test-Path -LiteralPath 'C:\ProgramData\CachyWin\golden-image.json';
+# hold difensivo SOLO se defaultuser0 dentro l'OOBE (vedi tpl_3.part, percorso attivo). Con i
+# bypass Skip*OOBE FirstLogon gira post-OOBE come DevUser -&gt; restart sicuro e necessario (converge).
+$CachyOobeActive = $false;
+try { $CachyOobeActive = ((Get-ItemProperty -LiteralPath 'HKLM:\SYSTEM\Setup' -Name 'OOBEInProgress' -ErrorAction SilentlyContinue).OOBEInProgress -eq 1) } catch {}
+$CachyGoldenHold = ($CachyGolden -and $CachyOobeActive -and ($env:USERNAME -eq 'defaultuser0'));
 if ($CachyGolden) {
-    'CachyWin: golden-image.json rilevato -&gt; FirstLogon NON rimuove unattend.xml e NON riavvia (lascia completare OOBE -&gt; autologon DevUser).' | Out-File -LiteralPath 'C:\Windows\Setup\Scripts\FirstLogon.log' -Append -ErrorAction SilentlyContinue;
+    ('CachyWin: golden-image.json rilevato (OOBEInProgress={0} user={1} hold={2}).' -f $CachyOobeActive, $env:USERNAME, $CachyGoldenHold) | Out-File -LiteralPath 'C:\Windows\Setup\Scripts\FirstLogon.log' -Append -ErrorAction SilentlyContinue;
 }
 
 &amp; 'C:\Windows\Setup\Scripts\WinUtil-PostInstall.ps1';
@@ -492,7 +497,7 @@ $scripts = @(
           'C:\Windows\Setup\Scripts\Wifi.xml';
           'C:\Windows.old';
         );
-        if (-not $CachyGolden) {
+        if (-not $CachyGoldenHold) {
             $removePaths += 'C:\Windows\Panther\unattend.xml';
             $removePaths += 'C:\Windows\Panther\unattend-original.xml';
         }
@@ -673,8 +678,8 @@ try {
 # Sul GOLDEN non attendiamo UserOnce e NON riavviamo: un restart qui (defaultuser0, dentro l'OOBE)
 # lascerebbe l'OOBE non finalizzato. Lasciamo che l'OOBE completi e armi l'autologon DevUser: al
 # logon DevUser partono RunOnce (oem.ps1), V30-AutoSetup e PostBootFinalize (licenza + convergenza).
-if ($CachyGolden) {
-    'WinUtil: golden image -&gt; restart SALTATO; l''OOBE completa e arma l''autologon DevUser (oem.ps1/AutoSetup al logon).' | Out-File -LiteralPath 'C:\Windows\Setup\Scripts\FirstLogon.log' -Append -ErrorAction SilentlyContinue;
+if ($CachyGoldenHold) {
+    'WinUtil: golden + defaultuser0 dentro OOBE -&gt; restart SALTATO (difensivo).' | Out-File -LiteralPath 'C:\Windows\Setup\Scripts\FirstLogon.log' -Append -ErrorAction SilentlyContinue;
     return;
 }
 
