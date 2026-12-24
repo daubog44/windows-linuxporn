@@ -278,5 +278,6 @@ il timeout di 25 s. Provato su una copia della hive con i valori gia' presenti: 
 copiato sulla VM e lanciato dal task originale. Concluso in 260 s (23:17:48 → 23:22:08): blocco [2b]
 sotto 1 s, hive smontata rc=0, `DelegateExecute` vuoto nella hive Default, `golden-state.json` scritto,
 task auto-rimosso. Tempi principali: [2/10] memoria/storage 144 s, [8/10] NGEN/DISM 48 s, [5/10] ETW 20 s.
-Il `Disable-MMAgent` nello step [2/10] registra errori terminanti (gestiti): primo punto da guardare per i tempi.
+`Disable-MMAgent` non c'entra (al massimo ~2 s a chiamata): il ritardo dello step [2/10] erano 90 `Get-ScheduledTask` per nome in
+`CachyWin-MemoryProfile.ps1`. Con due enumerazioni complete lo script passa da ~142 s a 13,8 s; il finalizer intero non e' stato rimisurato.
 Non sostituisce l'E2E: nessuna ISO e' stata ricostruita con il fix.

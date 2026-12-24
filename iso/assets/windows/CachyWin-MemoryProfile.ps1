@@ -97,6 +97,15 @@ try {
 #    Disabled (not deleted), so `Enable-ScheduledTask` restores any of them; WU may re-enable a few after a CU,
 #    which is why SelfHeal/Maintenance call this profile again.
 $res.tasksDisabled = 0; $res.tasksMissing = 0; $res.tasksOrphan = 0
+# v39: one full enumeration (~1 s) before and one after. Get-ScheduledTask by name costs ~1.4 s per call, and two
+# calls per task took ~2 min of the first-boot finalizer (and of every self-heal/maintenance run).
+function Get-TaskStates {
+  $m = @{}
+  foreach ($x in @(Get-ScheduledTask -EA SilentlyContinue)) { $m[$x.TaskPath + $x.TaskName] = [string]$x.State }
+  $m
+}
+$before = Get-TaskStates
+$present = @()
 foreach ($t in @(
   '\Microsoft\Windows\Shell\FamilySafetyMonitor', '\Microsoft\Windows\Shell\FamilySafetyRefreshTask',
   '\Microsoft\Windows\Shell\ThemesSyncedImageDownload', '\Microsoft\Windows\Shell\UpdateUserPictureTask',
@@ -123,9 +132,8 @@ foreach ($t in @(
   '\Microsoft\Windows\Printing\EduPrintProv', '\Microsoft\Windows\Maps\MapsUpdateTask', '\Microsoft\Windows\Maps\MapsToastTask'
 )) {
   $i = $t.LastIndexOf('\'); $path = $t.Substring(0, $i + 1); $name = $t.Substring($i + 1)
-  $st = Get-ScheduledTask -TaskPath $path -TaskName $name -EA SilentlyContinue
-  if (-not $st) { $res.tasksMissing++; continue }
-  if ($st.State -ne 'Disabled') {
+  if (-not $before.ContainsKey($t)) { $res.tasksMissing++; continue }
+  if ($before[$t] -ne 'Disabled') {
     try { Disable-ScheduledTask -TaskPath $path -TaskName $name -EA Stop | Out-Null }
     catch {
       # Orphans: still in the TaskCache but their XML (and the Store service behind them) was removed by ReviOS.
@@ -133,9 +141,11 @@ foreach ($t in @(
       $res.notes += "task $t : $($_.Exception.Message.Trim())"
     }
   }
-  if ((Get-ScheduledTask -TaskPath $path -TaskName $name -EA SilentlyContinue).State -eq 'Disabled') { $res.tasksDisabled++ }
+  $present += $t
 }
-$res.tasksEnabledTotal = @(Get-ScheduledTask -EA SilentlyContinue | Where-Object State -ne 'Disabled').Count
+$after = Get-TaskStates
+$res.tasksDisabled = @($present | Where-Object { $after[$_] -eq 'Disabled' }).Count
+$res.tasksEnabledTotal = @($after.Values | Where-Object { $_ -ne 'Disabled' }).Count
 
 try { $res | ConvertTo-Json -Depth 4 | Set-Content -Path (Join-Path $root 'memprofile-last.json') -Encoding UTF8 -Force } catch {}
 $res
