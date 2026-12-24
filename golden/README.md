@@ -59,15 +59,20 @@ Causa radice completa in `docs/GOLDEN_OOBE_DIAGNOSIS.md`.
 - Il manifest marca la variante con `variant: golden`, `variantNote`, `sysprepMode` (solo quando l'E2E
   golden passa).
 
-### Stato attuale (Dec 2026): causa primaria risolta, blocco secondario aperto
+### Stato attuale (Dec 2026): ✅ PUNTO 2 CHIUSO — E2E golden PASS, golden nel manifest
 
-`/mode:vm` ha **eliminato** il reseal kernel LA57/`c0000428` (il deploy raggiunge per la prima volta
-`IMAGE_STATE_COMPLETE` senza `pending.xml`/poqexec). **Ma** l'E2E golden **non passa ancora**: subito
-dopo il primo OOBE, `FirstLogon.ps1` (WinUtil/ReviOS) rimuove `C:\Windows\Panther\unattend.xml` e
-**riavvia durante l'OOBE** (come `defaultuser0`), lasciando l'OOBE incompleto → `windeploy` rimarca
-`IMAGE_STATE_UNDEPLOYABLE` e ricompare "Why did my PC restart?" (stavolta **senza** servicing pendente).
-Dettagli ed evidenze in `docs/GOLDEN_OOBE_DIAGNOSIS.md`. **Golden non ancora nel manifest** (regola 9).
-Il fix (prossimo giro) e' sul flusso FirstLogon, non sugli argomenti sysprep.
+Entrambi i bug sono corretti: (1) `/mode:vm` elimina il reseal kernel LA57/`c0000428` (il deploy raggiunge
+`IMAGE_STATE_COMPLETE`); (2) la **guardia `golden-image.json` in `FirstLogon.ps1`/`tpl_3.part`** rende
+FirstLogon non-riavviante sotto OOBE sul golden (non rimuove `unattend.xml`, fa `return` prima del restart),
+così l'OOBE completa → autologon DevUser → i task ONSTART danno `LIC=1` e `GS=True`. Il fix vive nei
+first-boot script dell'ISO (iniettati anche in `boot.wim` image 2 da `build-golden-iso.sh`), **non nel WIM**:
+la ISO golden si ricostruisce dal WIM esistente senza ri-cattura.
+
+**E2E golden (VM 9002, `_v39_golden.iso`): `E2E_RESULT=PASS`, FAILS=0.** Convergenza **2098 s** (handoff OOBE
+superato → `LIC=1` → finalizer → `GS=True` → `FIN=False`), manutenzione ok 28,3 s drift 0, self-heal ok
+16,9 s 15/15, `--verify` DevUser PASS=55 FAIL=0 / SYSTEM 51/0/4. **Golden aggiunto al manifest** (`variant:
+golden`, regola 9 soddisfatta). Build golden 936 s (split WIM 85 s, cache MISS; cache HIT ≈0). Dettagli ed
+evidenze in `docs/GOLDEN_OOBE_DIAGNOSIS.md` e `docs/ROADMAP.md` (punto 2).
 
 ## Perché è più veloce
 

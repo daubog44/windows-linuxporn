@@ -104,6 +104,41 @@
                                       "docs/OEM_FOLDER.md",
                                       "docs/BASELINE_VS_STANDARD.md"
                                   ]
+                     },
+                     {
+                         "version":  "v39",
+                         "variant":  "golden",
+                         "variantNote":  "VM-optimized (sysprep /generalize /oobe /mode:vm): supportata solo su VM con lo stesso profilo HW virtuale (Proxmox q35/OVMF, --cpu host); NON universale/real-PC. La ISO normale resta il default universale.",
+                         "releasedAt":  "2026-12-25T00:32:00+01:00",
+                         "commit":  "50654a1",
+                         "sysprepMode":  "/generalize /oobe /mode:vm /shutdown /quiet",
+                         "iso":  {
+                                     "file":  "/var/lib/vz/template/iso/_v39_golden.iso",
+                                     "size":  17224826880,
+                                     "sha256":  "e05c6204a2a4714ff1864a9f27ca2ff3968f91cf3f862b1df4ae1e95d3422386"
+                                 },
+                         "usbImg":  {
+                                        "file":  "/var/lib/vz/template/iso/_v39_golden_usb8g.img",
+                                        "size":  9178185728,
+                                        "sha256":  "a673a06372e80609ca2fd6883cb3e4f0c97b4c3a80701f6c63b116ad5046c769"
+                                    },
+                         "wim":  {
+                                     "file":  "/root/golden/install.wim",
+                                     "size":  5639021459,
+                                     "sha256":  "70c4cffe1d6a2e7ca280ad6779ad67561941330348bf7a011a2e3ee380e6f57d",
+                                     "note":  "WIM esistente riusato (commit cattura 1afe707); nessuna ri-cattura: il fix vive nei first-boot script della ISO, ereditati da SRC=_v39.iso"
+                                 },
+                         "metrics":  {
+                                         "verify":  "DevUser PASS=55 WARN=0 FAIL=0; SYSTEM PASS=51 WARN=0 FAIL=4 (4 HKCU by design)",
+                                         "goldenE2eConvergenceSec":  2098,
+                                         "provisioning":  "LicenseStatus=1 (offline); golden-state.json scritto (GS=True); finalizer auto-rimosso (FIN=False)",
+                                         "maintenance":  "status=ok durationSec=28.3 reclaimedMB=-3.2 drift=0",
+                                         "selfHeal":  "status=ok durationSec=16.9 policies=15/15",
+                                         "e2e":  "clean offline install VM 9002 su _v39_golden.iso, E2E_RESULT=PASS (FAILS=0), regola 9 soddisfatta",
+                                         "buildGoldenIsoSec":  936,
+                                         "wimSplitSec":  85,
+                                         "notes":  "Golden VM-optimized ricostruita dal WIM esistente + SRC=_v39.iso (eredita i fix finalizer/memprofile). Convergenza 2098s (ReviOS saltato nel WIM) vs 2785s ISO normale. Build golden 936s (split WIM 85s, cache MISS; su cache HIT ~0)."
+                                     }
                      }
                  ]
 }

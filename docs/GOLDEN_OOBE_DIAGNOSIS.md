@@ -281,3 +281,39 @@ task auto-rimosso. Tempi principali: [2/10] memoria/storage 144 s, [8/10] NGEN/D
 `Disable-MMAgent` non c'entra (al massimo ~2 s a chiamata): il ritardo dello step [2/10] erano 90 `Get-ScheduledTask` per nome in
 `CachyWin-MemoryProfile.ps1`. Con due enumerazioni complete lo script passa da ~142 s a 13,8 s; il finalizer intero non e' stato rimisurato.
 Non sostituisce l'E2E: nessuna ISO e' stata ricostruita con il fix.
+
+## ✅ ESITO FINALE — E2E golden PASS, PUNTO 2 CHIUSO (25 Dic 2026)
+
+ISO ricostruite col fix (finalizer .NET `e96c801`/`5d8f3a0` + memprofile 2-enumerazioni `04f3e68`) ed E2E
+complete eseguite sulla VM 9002 (clean install offline).
+
+- **ISO normale `_v39.iso`** (build 420 s, SHA256 `219574a6…b1c354`, 12.859.500.544 B): `E2E_RESULT=PASS`
+  (FAILS=0), convergenza 2785 s, `LicenseStatus=1`, **manutenzione 137,9→29,3 s**, **self-heal 128,9→16,9 s**,
+  `--verify` DevUser PASS=55 FAIL=0 / SYSTEM 51/0/4. `DelegateExecute` ora stringa vuota nella hive Default
+  (non piu' `/f`).
+- **ISO golden `_v39_golden.iso`** (ricostruita **dal WIM esistente** `70c4cffe…` + `SRC=_v39.iso`, nessuna
+  ri-cattura; build 936 s, split WIM 85 s cache MISS; SHA256 `e05c6204…422386`, 17.224.826.880 B):
+  **`E2E_RESULT=PASS` (FAILS=0)**. Traiettoria del deploy golden osservata via QGA:
+  - handoff OOBE **superato** (QGA risponde a 1163 s: la guardia `golden-image.json` in `tpl_3.part`/
+    `FirstLogon.ps1` ha impedito il restart sotto OOBE; `AutoAdminLogon=1`);
+  - `PKG=True` → **`LIC=1`** (licenza OEM offline applicata) a 1276 s;
+  - `V36-AutoSetup` gira saltando lo step [1/7] ReviOS (marker golden), applica CompactOS/MMAgent, arma i
+    task ONSTART e riavvia;
+  - **finalizer `V36-PostBootFinalize` `FIN=True`** a 1859 s → scrive **`golden-state.json` (`GS=True`)** a
+    2034 s (blocco [2b] .NET senza hang) → **auto-rimosso `FIN=False`** a 2068 s;
+  - **CONVERGED a 2098 s** (~35 min, vs 2785 s ISO normale: ReviOS gia' nel WIM).
+  - Manutenzione ok 28,3 s drift 0, self-heal ok 16,9 s 15/15, persistenza dopo reboot OK, `--verify`
+    DevUser PASS=55 FAIL=0 / SYSTEM 51/0/4.
+
+**Criteri di release soddisfatti** (`LicenseStatus=1` + `--verify FAIL=0` + JSON dei task scritti): la golden
+e' stata aggiunta a `releases/manifest.json` come `variant: golden` (VM-optimized `/mode:vm`). La ISO/USB
+**normale** resta il default universale/real-PC; la golden e' variante opzionale solo per VM con lo stesso
+profilo HW virtuale. L'`oem-provision.exe` resta invariato (rule 10); `LicenseStatus=1` e' l'esito atteso.
+
+**Perf (richiesta del proprietario, punto 2 D):** fix memprofile → manutenzione/self-heal/finalizer molto
+piu' rapidi (numeri sopra); cache dello split WIM in `build-golden-iso.sh` (cache HIT salta 85 s quando il
+WIM non cambia); hash ISO+USB in parallelo; poll E2E a 20 s + meno sleep fissi (criteri di release
+invariati). `wimlib split` e `xorriso` restano single-thread I/O-bound (non parallelizzabili): il guadagno
+vero e' **non ri-catturare il WIM e non rifare lo split** quando cambiano solo gli script fuori dal WIM.
+Collo di bottiglia residuo verso i ~10 min: la sequenza **seriale di primo boot** (AutoSetup CompactOS/NGEN/
+DISM + due reboot, ognuno con l'attesa OOBE/windeploy), non l'apply del WIM (pochi minuti).

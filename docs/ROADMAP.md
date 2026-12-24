@@ -92,8 +92,24 @@ La pipeline è in `golden/` (Audit Mode → convergenza → sysprep `/generalize
    `golden-state.json`/drift/log prima del sysprep; `V36-AutoSetup` col marcatore salta lo step [1/7] ReviOS.
    Limite noto: le app/impostazioni per-utente (Helium/Zed LOCALAPPDATA, WSL, HKCU) non sopravvivono a
    `/generalize` senza CopyProfile → reinstallate al primo logon dal payload offline in `Installers`.
-4. **CAUSA RADICE PROVATA (Dec 2026) → SBLOCCO: OPZIONE B scelta dal proprietario.** Vedi
-   `docs/GOLDEN_OOBE_DIAGNOSIS.md` per le evidenze complete. Il blocco storico: il deploy dell'immagine
+4. **✅ PUNTO 2 CHIUSO (Dec 2026) — golden VM-optimized nel manifest, E2E completa PASS (regola 9).**
+   Dopo la causa radice provata (LA57/`c0000428`) e il blocco secondario (FirstLogon riavviante sotto OOBE),
+   **entrambi i bug sono corretti** e la golden converge. **Esito E2E golden (VM 9002, `_v39_golden.iso`):
+   `E2E_RESULT=PASS`, FAILS=0.** Sequenza osservata: handoff OOBE superato → QGA a 1163 s → `LIC=1` a 1276 s
+   → AutoSetup (skip ReviOS) + reboot → finalizer `FIN=True` a 1859 s → **`GS=True` (golden-state.json)** a
+   2034 s → finalizer auto-rimosso `FIN=False` a 2068 s → **CONVERGED 2098 s** (~35 min, vs 2785 s ISO
+   normale). Manutenzione ok 28,3 s drift 0, self-heal ok 16,9 s 15/15, `--verify` DevUser PASS=55 FAIL=0 /
+   SYSTEM 51/0/4, `LicenseStatus=1`. La golden è stata **ricostruita dal WIM esistente** (`70c4cffe…`, nessuna
+   ri-cattura: il fix vive nei first-boot script dell'ISO, ereditati da `SRC=_v39.iso`); build golden 936 s
+   (split WIM 85 s, cache MISS). La ISO/USB **normale** resta il default universale; la golden è variante
+   opzionale **VM-optimized** (`/mode:vm`). Dettagli ed evidenze in `docs/GOLDEN_OOBE_DIAGNOSIS.md`.
+   - **Perf (punto 2 D):** fix `CachyWin-MemoryProfile` (2 enumerazioni) → manutenzione 137,9→29,3 s e
+     self-heal 128,9→16,9 s nell'E2E; cache dello split WIM in `build-golden-iso.sh` (HIT salta 85 s);
+     hash paralleli; poll E2E a 20 s. `wimlib split`/`xorriso` single-thread I/O-bound (non parallelizzabili):
+     il guadagno è non rifare split/cattura quando il WIM non cambia. Collo di bottiglia residuo verso i
+     ~10 min: la sequenza seriale di primo boot (AutoSetup CompactOS/NGEN + 2 reboot con attesa OOBE).
+
+   *Storia della diagnosi (risolta, tenuta per riferimento).* Il blocco storico: il deploy dell'immagine
    `/generalize` full-HW si fermava in OOBE alla pagina **"Why did my PC restart?"** (`windeploy.exe`,
    offline serve rete/WU) → nessun autologon DevUser → AutoSetup/OEM non partono.
    - **Decisione (Opzione B, VM-optimized):** `golden/capture-golden.ps1` usa ora
@@ -130,9 +146,10 @@ La pipeline è in `golden/` (Audit Mode → convergenza → sysprep `/generalize
        `docs/GOLDEN_OOBE_DIAGNOSIS.md`.
    - La ISO golden resta **variante opzionale per VM** (stesso profilo HW virtuale Proxmox), **non
      universale/real-PC**; la ISO/USB **normale** (full generalize) resta il **default universale** e
-     non regredisce. **Golden NON aggiunto al manifest** (regola 9 non soddisfatta). VM 9002 stopped,
-     VM 9001 mai toccata. Il manifest marchierebbe la variante con `variant: golden`, `variantNote`,
-     `sysprepMode` quando la convergenza passera'. Evidenze/screenshot: `root@192.168.0.200:/root/golden_diag/`.
+     non regredisce. **Golden AGGIUNTO al manifest** (`variant: golden`, regola 9 soddisfatta: E2E golden
+     PASS FAILS=0, `LicenseStatus=1`, `--verify FAIL=0`). VM 9002 stopped, VM 9001 mai toccata. L'entry
+     marca la variante con `variant: golden`, `variantNote`, `sysprepMode`, hash ISO/USB/WIM e tempi reali.
+     Evidenze/screenshot: `root@192.168.0.200:/root/golden_diag/`.
    - **Catena reale**: `sysprep /generalize` de-seleziona le varianti kernel CPU-specifiche; la CPU host
      (i7-8565U) **non supporta LA57** (paginazione a 5 livelli), quindi al deploy `windeploy` marca per
      rimozione il kernel **LA57** (`reboot reason: STATICMARKING_BOOTCRITICAL`). La rimozione boot-critical
