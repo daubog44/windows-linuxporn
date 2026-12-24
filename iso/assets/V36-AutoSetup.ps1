@@ -124,33 +124,55 @@ if (Test-Path $heliumExe) {
 # ---------------------------------------------------------------------------
 W "[3/7] Installing DevTools, Everything, Rust App Suite, Dev Pack & Control Center..."
 $devDir = 'C:\Installers\DevTools'
+# v39: gli installer machine-wide scrivono in Program Files/HKLM, che sopravvivono a /generalize e
+# sono gia' nel WIM golden: se il binario finale esiste gia' si salta l'installer (idempotente, no-op su
+# install normale pulito dove nulla e' preinstallato -> stesso comportamento di prima). I collegamenti e
+# le chiavi per-utente, azzerati dal nuovo profilo, restano fuori dal guard e vengono sempre riscritti.
 if (Test-Path "$devDir\7zip.msi") {
-  $p = Start-Process msiexec.exe -ArgumentList "/i `"$devDir\7zip.msi`" /qn /norestart" -Wait -PassThru -WindowStyle Hidden
-  W "  7-Zip rc=$($p.ExitCode)"
+  if (Test-Path 'C:\Program Files\7-Zip\7z.exe') { W "  7-Zip gia' presente (WIM): salto installer" }
+  else {
+    $p = Start-Process msiexec.exe -ArgumentList "/i `"$devDir\7zip.msi`" /qn /norestart" -Wait -PassThru -WindowStyle Hidden
+    W "  7-Zip rc=$($p.ExitCode)"
+  }
 }
 if (Test-Path "$devDir\git.exe") {
-  $p = Start-Process "$devDir\git.exe" -ArgumentList '/VERYSILENT /NORESTART /NOCANCEL /SP- /CLOSEAPPLICATIONS' -Wait -PassThru -WindowStyle Hidden
-  W "  Git rc=$($p.ExitCode)"
+  if (Test-Path 'C:\Program Files\Git\cmd\git.exe') { W "  Git gia' presente (WIM): salto installer" }
+  else {
+    $p = Start-Process "$devDir\git.exe" -ArgumentList '/VERYSILENT /NORESTART /NOCANCEL /SP- /CLOSEAPPLICATIONS' -Wait -PassThru -WindowStyle Hidden
+    W "  Git rc=$($p.ExitCode)"
+  }
 }
 if (Test-Path "$devDir\nodejs.msi") {
-  $p = Start-Process msiexec.exe -ArgumentList "/i `"$devDir\nodejs.msi`" /qn /norestart" -Wait -PassThru -WindowStyle Hidden
-  W "  Node.js rc=$($p.ExitCode)"
+  if (Test-Path 'C:\Program Files\nodejs\node.exe') { W "  Node.js gia' presente (WIM): salto installer" }
+  else {
+    $p = Start-Process msiexec.exe -ArgumentList "/i `"$devDir\nodejs.msi`" /qn /norestart" -Wait -PassThru -WindowStyle Hidden
+    W "  Node.js rc=$($p.ExitCode)"
+  }
 }
 if (Test-Path "$devDir\python.exe") {
-  $p = Start-Process "$devDir\python.exe" -ArgumentList '/quiet InstallAllUsers=1 PrependPath=1 Include_test=0' -Wait -PassThru -WindowStyle Hidden
-  W "  Python rc=$($p.ExitCode)"
+  if (Test-Path 'C:\Program Files\Python3*\python.exe') { W "  Python gia' presente (WIM): salto installer" }
+  else {
+    $p = Start-Process "$devDir\python.exe" -ArgumentList '/quiet InstallAllUsers=1 PrependPath=1 Include_test=0' -Wait -PassThru -WindowStyle Hidden
+    W "  Python rc=$($p.ExitCode)"
+  }
 }
 if (Test-Path "$devDir\Everything.msi") {
-  $p = Start-Process msiexec.exe -ArgumentList "/i `"$devDir\Everything.msi`" /qn /norestart EVERYTHING_SERVICE=1 START_ON_STARTUP=0 DESKTOP_SHORTCUT=0" -Wait -PassThru -WindowStyle Hidden
-  W "  Everything rc=$($p.ExitCode)"
+  if (Test-Path 'C:\Program Files\Everything\Everything.exe') { W "  Everything gia' presente (WIM): salto installer" }
+  else {
+    $p = Start-Process msiexec.exe -ArgumentList "/i `"$devDir\Everything.msi`" /qn /norestart EVERYTHING_SERVICE=1 START_ON_STARTUP=0 DESKTOP_SHORTCUT=0" -Wait -PassThru -WindowStyle Hidden
+    W "  Everything rc=$($p.ExitCode)"
+  }
   New-AppShortcut 'Everything' 'C:\Program Files\Everything\Everything.exe' '' $true
 }
 
 # Rust 1: Argus Task Manager (Rust + GPUI)
 if (Test-Path "$devDir\Argus-setup.exe") {
-  $p = Start-Process "$devDir\Argus-setup.exe" -ArgumentList '/S' -PassThru -WindowStyle Hidden
-  if ($p) { $null = $p.WaitForExit(60000) }
-  W "  Argus rc=$($p.ExitCode) exists=$(Test-Path 'C:\Program Files\Argus\argus.exe')"
+  if (Test-Path 'C:\Program Files\Argus\argus.exe') { W "  Argus gia' presente (WIM): salto installer" }
+  else {
+    $p = Start-Process "$devDir\Argus-setup.exe" -ArgumentList '/S' -PassThru -WindowStyle Hidden
+    if ($p) { $null = $p.WaitForExit(60000) }
+    W "  Argus rc=$($p.ExitCode) exists=$(Test-Path 'C:\Program Files\Argus\argus.exe')"
+  }
   New-AppShortcut 'Argus Task Manager' 'C:\Program Files\Argus\argus.exe' '' $true
 }
 
@@ -193,17 +215,23 @@ if (Test-Path "$devDir\RustyFiles") {
 
 # Rust 3: DigUp Semantic Search (Tauri/Rust -> C:\Program Files\DigUp)
 if (Test-Path "$devDir\DigUp-setup.exe") {
-  $p = Start-Process "$devDir\DigUp-setup.exe" -ArgumentList '/S /D=C:\Program Files\DigUp' -PassThru -WindowStyle Hidden
-  if ($p) { $null = $p.WaitForExit(60000) }
-  W "  DigUp rc=$($p.ExitCode) exists=$(Test-Path 'C:\Program Files\DigUp\DigUp.exe')"
+  if (Test-Path 'C:\Program Files\DigUp\DigUp.exe') { W "  DigUp gia' presente (WIM): salto installer" }
+  else {
+    $p = Start-Process "$devDir\DigUp-setup.exe" -ArgumentList '/S /D=C:\Program Files\DigUp' -PassThru -WindowStyle Hidden
+    if ($p) { $null = $p.WaitForExit(60000) }
+    W "  DigUp rc=$($p.ExitCode) exists=$(Test-Path 'C:\Program Files\DigUp\DigUp.exe')"
+  }
   New-AppShortcut 'DigUp Search' 'C:\Program Files\DigUp\DigUp.exe' '' $true
 }
 
 # Rust 4: WezTerm (Rust GPU Terminal + context menu + config)
 if (Test-Path "$devDir\WezTerm-setup.exe") {
-  $p = Start-Process "$devDir\WezTerm-setup.exe" -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-' -PassThru -WindowStyle Hidden
-  if ($p) { $null = $p.WaitForExit(60000) }
-  W "  WezTerm rc=$($p.ExitCode) exists=$(Test-Path 'C:\Program Files\WezTerm\wezterm-gui.exe')"
+  if (Test-Path 'C:\Program Files\WezTerm\wezterm-gui.exe') { W "  WezTerm gia' presente (WIM): salto installer" }
+  else {
+    $p = Start-Process "$devDir\WezTerm-setup.exe" -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-' -PassThru -WindowStyle Hidden
+    if ($p) { $null = $p.WaitForExit(60000) }
+    W "  WezTerm rc=$($p.ExitCode) exists=$(Test-Path 'C:\Program Files\WezTerm\wezterm-gui.exe')"
+  }
   # v39: ~/.wezterm.lua comes from appconfig\wezterm.lua (CachyWin-AppConfig.ps1, below)
   New-AppShortcut 'WezTerm' 'C:\Program Files\WezTerm\wezterm-gui.exe' '' $true
   & reg.exe add "HKCU\Software\Classes\Directory\Background\shell\WezTerm" /ve /t REG_SZ /d "Open in WezTerm" /f | Out-Null

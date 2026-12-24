@@ -5,6 +5,12 @@ Start-Transcript -Path $Log -Append -ErrorAction SilentlyContinue
 function W($m) { Write-Host "[$(Get-Date -Format 'HH:mm:ss')] $m" }
 
 W "=== V36-PostBootFinalize START (Universal Hardware-Adaptive Finalizer + Maintenance/Self-Heal v36) ==="
+# v39: su immagine golden gli assembly .NET sono gia' NGen'd e il component store e' gia' stato
+# ripulito (StartComponentCleanup/ResetBase) nel WIM: al deploy si salta NGEN + DISM ResetBase in [8]
+# (ridondanti, ~1-2 min di convergenza) mantenendo CompactOS (criterio di --verify). Su install normale
+# ($Golden=$false) il percorso resta invariato: NGEN + ResetBase completi come prima.
+$Golden = Test-Path 'C:\ProgramData\CachyWin\golden-image.json'
+if ($Golden) { W 'GOLDEN image rilevata: in [8] salto NGEN + DISM ResetBase (gia nel WIM).' }
 Start-Sleep -Seconds 15
 
 # ---------------------------------------------------------------------------
@@ -504,11 +510,12 @@ foreach ($scr in @('Enable-IrqTuning.ps1','Tune-NetworkHardware.ps1','Tune-Nvidi
 # [8/10] Pre-compile .NET NGEN & Run DISM ResetBase + Confirm CompactOS
 # ---------------------------------------------------------------------------
 W "[8/10] Pre-compiling .NET NGEN queued items & running DISM ResetBase..."
+if ($Golden) { W "  golden: NGEN executequeueditems saltato (assembly gia' compilati nel WIM)" }
 foreach ($ngen in @(
   'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\ngen.exe',
   'C:\Windows\Microsoft.NET\Framework\v4.0.30319\ngen.exe'
 )) {
-  if (Test-Path $ngen) {
+  if ((Test-Path $ngen) -and -not $Golden) {
     # v35: synchronous call. v34 read ExitCode from a Start-Process object without a
     # cached handle, which reports -1 even on success.
     $nOut = & $ngen executequeueditems /nologo 2>&1
@@ -549,10 +556,14 @@ if ((Test-Path $wslRootfs) -and (Test-Path 'C:\ProgramData\CachyWin\WSL\Ubuntu\e
   W "  WSL staged rootfs removed: $(!(Test-Path $wslRootfs))"
 }
 
-$dismP = Start-Process -FilePath 'dism.exe' -ArgumentList '/Online /Cleanup-Image /StartComponentCleanup /ResetBase /Quiet' -PassThru -WindowStyle Hidden
-if ($dismP) {
-  $null = $dismP.WaitForExit(300000)
-  W "  DISM ResetBase rc=$($dismP.ExitCode)"
+if ($Golden) {
+  W "  golden: DISM StartComponentCleanup/ResetBase saltato (store gia' ripulito nel WIM)"
+} else {
+  $dismP = Start-Process -FilePath 'dism.exe' -ArgumentList '/Online /Cleanup-Image /StartComponentCleanup /ResetBase /Quiet' -PassThru -WindowStyle Hidden
+  if ($dismP) {
+    $null = $dismP.WaitForExit(300000)
+    W "  DISM ResetBase rc=$($dismP.ExitCode)"
+  }
 }
 $cmpState = (& compact.exe /compactos:query 2>&1) | Out-String
 if ($cmpState -notmatch 'in the Compact state') {
