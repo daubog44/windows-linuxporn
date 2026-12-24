@@ -112,8 +112,10 @@ qm start 9002
 STATUS_PS='$lic=(Get-CimInstance SoftwareLicensingProduct -Filter "PartialProductKey IS NOT NULL"|Select -First 1).LicenseStatus; $t1=[bool](Get-ScheduledTask -TaskName "*PostBootFinalize*" -EA 0); $t2=[bool](Get-ScheduledTask -TaskName "*Oem*" -EA 0); $pkg=(Test-Path "C:\Windows\Temp\pkg"); $m1=[bool](Get-ScheduledTask -TaskName "CachyWin-Maintenance" -EA 0); $m2=[bool](Get-ScheduledTask -TaskName "CachyWin-SelfHeal-WU" -EA 0); $gs=(Test-Path "C:\ProgramData\CachyWin\golden-state.json"); "LIC=$lic FIN=$t1 OEMT=$t2 PKG=$pkg MAINT=$m1 SELF=$m2 GS=$gs"'
 
 START_TS=$(date +%s); STREAK=0; OK=0; CONV_SEC=0
-for i in $(seq 1 140); do
-  sleep 30
+# perf (roadmap 2 D): poll piu' fine (20s invece di 30s) per rilevare la convergenza appena i
+# marker compaiono, stesso tetto di attesa (210*20s ~= 140*30s). Il requisito 2-streak resta.
+for i in $(seq 1 210); do
+  sleep 20
   EL=$(( $(date +%s) - START_TS ))
   if qm guest cmd 9002 ping >/dev/null 2>&1; then
     RES=$(qgaps "$STATUS_PS")
@@ -136,7 +138,7 @@ fi
 # --- [2] Enable network for DevUser SSH ------------------------------------
 echo "=== Enable network (link_down=0); maintenance/self-heal still run as SYSTEM via QGA ==="
 qm set 9002 --net0 virtio=BC:24:11:F3:17:A9,bridge=vmbr0 >/dev/null
-sleep 35
+sleep 20
 ip neigh | grep -i bc:24:11:f3:17:a9 | head -2 || true
 
 # --- [3] Maintenance task (trigger + wait) ---------------------------------
@@ -182,9 +184,9 @@ qgaps '"=== selfheal-last.json ==="; Get-Content "C:\ProgramData\CachyWin\selfhe
 # --- [5] Reboot and check persistence --------------------------------------
 echo "=== Reboot to check persistence ==="
 qgaps 'shutdown.exe /r /t 5 /f' >/dev/null
-sleep 60
+sleep 45
 for i in $(seq 1 30); do qm guest cmd 9002 ping >/dev/null 2>&1 && break; sleep 10; done
-sleep 90
+sleep 60
 if qm guest cmd 9002 ping >/dev/null 2>&1; then
   record "reboot-persist" PASS "QGA responsive after reboot"
 else
