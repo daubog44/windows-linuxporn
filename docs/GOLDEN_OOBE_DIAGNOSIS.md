@@ -273,3 +273,10 @@ Effetto anche sull'install normale: `DelegateExecute=/f` invece di stringa vuota
 Fix: scritture .NET (`Registry.Users.CreateSubKey/SetValue`) con chiusura delle chiavi; l'unload conserva
 il timeout di 25 s. Provato su una copia della hive con i valori gia' presenti: 0,28 s, unload rc=0.
 **Da fare:** rebuild ed E2E (golden e normale, il file e' condiviso).
+
+**Finalizer completo provato sulla VM 9002 (stato Golden6, 24 Dic 2026):** script corretto (`e96c801`)
+copiato sulla VM e lanciato dal task originale. Concluso in 260 s (23:17:48 → 23:22:08): blocco [2b]
+sotto 1 s, hive smontata rc=0, `DelegateExecute` vuoto nella hive Default, `golden-state.json` scritto,
+task auto-rimosso. Tempi principali: [2/10] memoria/storage 144 s, [8/10] NGEN/DISM 48 s, [5/10] ETW 20 s.
+Il `Disable-MMAgent` nello step [2/10] registra errori terminanti (gestiti): primo punto da guardare per i tempi.
+Non sostituisce l'E2E: nessuna ISO e' stata ricostruita con il fix.
