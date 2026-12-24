@@ -195,35 +195,43 @@ return config
   }
   & reg.exe load HKU\CachyWinDefault (Join-Path $defProf 'NTUSER.DAT') 2>&1 | Out-Null
   if ($LASTEXITCODE -eq 0) {
-    & reg.exe add "HKU\CachyWinDefault\Control Panel\Keyboard" /v PrintScreenKeyForSnippingEnabled /t REG_DWORD /d 1 /f 2>$null | Out-Null
-    & reg.exe add "HKU\CachyWinDefault\Software\Classes\Directory\Background\shell\WezTerm" /ve /t REG_SZ /d "Open in WezTerm" /f 2>$null | Out-Null
-    & reg.exe add "HKU\CachyWinDefault\Software\Classes\Directory\Background\shell\WezTerm" /v Icon /t REG_SZ /d "C:\Program Files\WezTerm\wezterm-gui.exe,0" /f 2>$null | Out-Null
-    & reg.exe add "HKU\CachyWinDefault\Software\Classes\Directory\Background\shell\WezTerm\command" /ve /t REG_SZ /d "`"C:\Program Files\WezTerm\wezterm-gui.exe`" start --cwd `"%V`"" /f 2>$null | Out-Null
-    & reg.exe add "HKU\CachyWinDefault\Software\Classes\Directory\shell\WezTerm" /ve /t REG_SZ /d "Open in WezTerm" /f 2>$null | Out-Null
-    & reg.exe add "HKU\CachyWinDefault\Software\Classes\Directory\shell\WezTerm\command" /ve /t REG_SZ /d "`"C:\Program Files\WezTerm\wezterm-gui.exe`" start --cwd `"%1`"" /f 2>$null | Out-Null
+    # v39: native registry writes, no reg.exe add. PowerShell 5.1 drops empty arguments, so `reg add ... /d "" /f`
+    # stored "/f" as data and lost the force switch: when the value already existed (golden image) reg.exe waited
+    # forever on "Value exists, overwrite(Yes/No)?" and the finalizer never reached golden-state.json.
+    function Set-DefaultHiveValue([string]$Sub, [string]$Name, $Value, [Microsoft.Win32.RegistryValueKind]$Kind = 'String') {
+      $k = $null
+      try {
+        $k = [Microsoft.Win32.Registry]::Users.CreateSubKey("CachyWinDefault\$Sub")
+        $k.SetValue($Name, $Value, $Kind)
+      } catch { W "  Default hive write ERR ${Sub}: $($_.Exception.Message)" } finally { if ($k) { $k.Close() } }
+    }
+    $wezExe = 'C:\Program Files\WezTerm\wezterm-gui.exe'
+    $cls = 'Software\Classes'
+    Set-DefaultHiveValue 'Control Panel\Keyboard' 'PrintScreenKeyForSnippingEnabled' 1 'DWord'
+    Set-DefaultHiveValue "$cls\Directory\Background\shell\WezTerm" '' 'Open in WezTerm'
+    Set-DefaultHiveValue "$cls\Directory\Background\shell\WezTerm" 'Icon' "$wezExe,0"
+    Set-DefaultHiveValue "$cls\Directory\Background\shell\WezTerm\command" '' "`"$wezExe`" start --cwd `"%V`""
+    Set-DefaultHiveValue "$cls\Directory\shell\WezTerm" '' 'Open in WezTerm'
+    Set-DefaultHiveValue "$cls\Directory\shell\WezTerm\command" '' "`"$wezExe`" start --cwd `"%1`""
     # v36 final fixes 6: RustyFiles as default file manager (folders, Win+E, This PC, Recycle Bin) - same per-user keys
     # RustyFiles' own "Set as default file manager" writes (rf-win default_fm::enable). Explorer stays the Windows shell.
     $rfCurExe = 'C:\Program Files\RustyFiles\current\rustyfiles.exe'
     if (Test-Path $rfCurExe) {
-      $rfCmd = "`"$rfCurExe`" `"%1`""
-      $rfCls = 'HKU\CachyWinDefault\Software\Classes'
-      foreach ($sub in @("$rfCls\Folder\shell\open\command", "$rfCls\Folder\shell\explore\command", "$rfCls\Directory\shell\open\command")) {
-        & reg.exe add $sub /ve /t REG_SZ /d $rfCmd /f 2>$null | Out-Null
-        & reg.exe add $sub /v DelegateExecute /t REG_SZ /d "" /f 2>$null | Out-Null
+      $rfCmds = [ordered]@{
+        "$cls\Folder\shell\open\command"    = "`"$rfCurExe`" `"%1`""
+        "$cls\Folder\shell\explore\command" = "`"$rfCurExe`" `"%1`""
+        "$cls\Directory\shell\open\command" = "`"$rfCurExe`" `"%1`""
+        "$cls\CLSID\{52205fd8-5dfb-447d-801a-d0b52f2e83e1}\shell\opennewwindow\command" = "`"$rfCurExe`""
+        "$cls\CLSID\{20D04FE0-3AEA-1069-A2D8-08002B30309D}\shell\open\command" = "`"$rfCurExe`" `"shell:MyComputerFolder`""
+        "$cls\CLSID\{645FF040-5081-101B-9F08-00AA002F954E}\shell\open\command" = "`"$rfCurExe`" `"shell:RecycleBinFolder`""
       }
-      & reg.exe add "$rfCls\Directory\shell" /ve /t REG_SZ /d "open" /f 2>$null | Out-Null
-      & reg.exe add "$rfCls\CLSID\{52205fd8-5dfb-447d-801a-d0b52f2e83e1}\shell\opennewwindow\command" /ve /t REG_SZ /d "`"$rfCurExe`"" /f 2>$null | Out-Null
-      & reg.exe add "$rfCls\CLSID\{52205fd8-5dfb-447d-801a-d0b52f2e83e1}\shell\opennewwindow\command" /v DelegateExecute /t REG_SZ /d "" /f 2>$null | Out-Null
-      & reg.exe add "$rfCls\CLSID\{20D04FE0-3AEA-1069-A2D8-08002B30309D}\shell\open\command" /ve /t REG_SZ /d "`"$rfCurExe`" `"shell:MyComputerFolder`"" /f 2>$null | Out-Null
-      & reg.exe add "$rfCls\CLSID\{20D04FE0-3AEA-1069-A2D8-08002B30309D}\shell\open\command" /v DelegateExecute /t REG_SZ /d "" /f 2>$null | Out-Null
-      & reg.exe add "$rfCls\CLSID\{645FF040-5081-101B-9F08-00AA002F954E}\shell\open\command" /ve /t REG_SZ /d "`"$rfCurExe`" `"shell:RecycleBinFolder`"" /f 2>$null | Out-Null
-      & reg.exe add "$rfCls\CLSID\{645FF040-5081-101B-9F08-00AA002F954E}\shell\open\command" /v DelegateExecute /t REG_SZ /d "" /f 2>$null | Out-Null
+      foreach ($sub in $rfCmds.Keys) {
+        Set-DefaultHiveValue $sub '' $rfCmds[$sub]
+        Set-DefaultHiveValue $sub 'DelegateExecute' ''
+      }
+      Set-DefaultHiveValue "$cls\Directory\shell" '' 'open'
     }
-    # v39 (golden): l'unload puo' bloccarsi indefinitamente se l'hive Default ha ancora handle
-    # aperti (es. ProfSvc che crea il profilo DevUser all'autologon dopo l'OOBE bypassato Skip*).
-    # reg.exe e' sincrono: un unload appeso bloccherebbe TUTTO il finalizer e golden-state.json non
-    # verrebbe mai scritto (GS=False -> E2E golden FAIL). Unload con timeout: se >25s lo si termina
-    # e si prosegue (l'hive si smonta comunque al reboot). Innocuo sul normale (unload <1s).
+    # Bounded unload: a leaked handle must never block the finalizer (the hive goes away at reboot).
     [gc]::Collect(); [gc]::WaitForPendingFinalizers()
     $unl = Start-Process -FilePath 'reg.exe' -ArgumentList 'unload','HKU\CachyWinDefault' -WindowStyle Hidden -PassThru
     if (-not $unl.WaitForExit(25000)) {

@@ -254,3 +254,22 @@ Esito E2E golden del fix: vedi sezione sotto (aggiornata dopo la corsa su VM 900
 - Script di diagnosi QGA usati: `root@192.168.0.200:/root/live*.ps1`, `mount_diag.sh`, `reg_diag.sh`,
   `cbs_diag.sh` (sola lettura, non distruttivi).
 - VM 9002 lasciata **stopped** (non distrutta); VM 9001 mai toccata.
+
+## Causa del finalizer bloccato (`FIN=True`, `GS=False`) — 24 Dic 2026
+
+L'ipotesi della contesa di handle sulla hive `HKU\CachyWinDefault` (commit `6971206`) era **errata**.
+Riga di comando del processo bloccato sulla VM 9002 (stato Golden6):
+
+    reg.exe add HKU\CachyWinDefault\...\explore\command /v DelegateExecute /t REG_SZ /d  /f
+
+PowerShell 5.1 elimina gli argomenti vuoti: `/d "" /f` diventa `/d /f`, `reg.exe` salva `/f` come dato e
+non ha piu' il flag force. Se il valore non esiste non chiede nulla (install normale); se esiste gia'
+(hive Default catturata nel golden) attende risposta a "Value exists, overwrite(Yes/No)?" per sempre.
+Riprodotto con una chiave di prova: prima scrittura OK, seconda bloccata, dato salvato = `/f`.
+Uccidere un `reg.exe` faceva quindi avanzare solo fino al `DelegateExecute` successivo.
+
+Effetto anche sull'install normale: `DelegateExecute=/f` invece di stringa vuota nella hive Default.
+
+Fix: scritture .NET (`Registry.Users.CreateSubKey/SetValue`) con chiusura delle chiavi; l'unload conserva
+il timeout di 25 s. Provato su una copia della hive con i valori gia' presenti: 0,28 s, unload rc=0.
+**Da fare:** rebuild ed E2E (golden e normale, il file e' condiviso).

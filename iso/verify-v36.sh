@@ -29,6 +29,7 @@ check() {
   grep -q 'CachyWin-MemoryProfile.ps1' "$C/CachyWin-SelfHeal.ps1"
   grep -q 'CachyWin-MemoryProfile.ps1' "$C/CachyWin-Maintenance.ps1"
   grep -q 'CachyWin-MemoryProfile.ps1' "$S/V36-PostBootFinalize.ps1"
+  ! grep -qE '^[[:space:]]*& reg(\.exe)? add .*/d ""' "$S/V36-PostBootFinalize.ps1"  # PS 5.1 drops empty args: reg.exe would prompt and hang
   # v38: Rust optimizer (prebuilt, byte-identical), file associations, background-task profile
   cmp "$A/tools/CachyWin-Optimizer.exe" "$C/CachyWin-Optimizer.exe"
   test -f "$C/CachyWin-FileAssoc.ps1"

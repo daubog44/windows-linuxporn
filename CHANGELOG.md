@@ -5,6 +5,7 @@ Documentazione tecnica completa delle modifiche, degli script, delle chiavi di r
 ---
 ## v39 (in sviluppo, 2026-12-21) - App preconfigurate, GlazeWM, Lite XL, niente WMP/Notepad
 
+- **Fix finalizer bloccato (golden) e `DelegateExecute` errato (tutte le ISO)**: PowerShell 5.1 elimina gli argomenti vuoti, quindi `reg.exe add ... /d "" /f` scriveva `/f` come dato e perdeva il flag force. Se il valore esisteva gia' (hive Default catturata nel golden) `reg.exe` restava in attesa su "Value exists, overwrite(Yes/No)?" e `golden-state.json` non veniva mai scritto. Il blocco [2b] di `V36-PostBootFinalize.ps1` usa ora scritture .NET native; `verify-v36.sh` rifiuta il vecchio pattern. Provato su una copia della hive sulla VM 9002 (0,28 s, valori corretti); ISO non ancora ricostruite e nessuna E2E eseguita con questo fix.
 - **Editor di testo per tutti i giorni: Lite XL 2.1.8** (C + Lua, zip 2,2 MB, SHA256 `de4983f8...ec2` = digest GitHub). Sostituisce Notepad4: nessun Notepad, Notepad++ o Notepad4 nell'ISO, e niente più shim `C:\Windows\notepad.exe` / App Paths `notepad.exe`. Confronto su VM 9002, file di 2000 righe:
   - **Lite XL**: 9,4 MB privati, CPU ferma a 0,36 s dopo l'avvio;
   - **FerrisPad 0.9.11** (Rust/FLTK): 5,3 MB privati, ma consuma ~1 core da fermo (13,6 s di CPU in 14 s, anche con update/plugin spenti) e apre una porta TCP in ascolto (server MCP). Scartato.
