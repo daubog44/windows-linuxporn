@@ -68,12 +68,12 @@
                          "version":  "v39",
                          "releasedAt":  "2026-12-21T17:21:29.8359412+01:00",
                          "iso":  {
-                                     "sha256":  "0f4f30ed44c6248fc3619611f5d05947e7c3ba5cfdb8a54ca8c4ddf4bc8519ae",
+                                     "sha256":  "219574a61713caebb2f79bd2123284c8dc11c92b28490e64ea4d0bfd4bb1c354",
                                      "file":  "/var/lib/vz/template/iso/_v39.iso",
-                                     "size":  12859482112
+                                     "size":  12859500544
                                  },
                          "usbImg":  {
-                                        "sha256":  "8cfc8aa53bf3db91fb4359a358f8c78ea8ce80186764ac43a352d7f6278a1d68",
+                                        "sha256":  "8bc0bbf469003170d0794de527b4eca1ffcc8f1c8dba6365303f0bbc04cbf88c",
                                         "file":  "/var/lib/vz/template/iso/_v39_usb8g.img",
                                         "size":  6442450944
                                     },
