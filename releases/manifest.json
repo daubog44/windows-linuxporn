@@ -90,12 +90,13 @@
                                          "processes":  66,
                                          "services":  64,
                                          "cUsedGB":  11.95,
-                                         "convergenceSec":  2850,
+                                         "convergenceSec":  2785,
                                          "provisioning":  "LicenseStatus=1 (offline)",
-                                         "maintenance":  "status=ok durationSec=137.9 reclaimedMB=17.6 drift=0",
-                                         "selfHeal":  "status=ok durationSec=128.9 policies=15/15 restored=0",
+                                         "maintenance":  "status=ok durationSec=29.3 reclaimedMB=-34.1 drift=0",
+                                         "selfHeal":  "status=ok durationSec=16.9 policies=15/15 restored=0",
                                          "e2e":  "clean offline install VM 9002, _v39.iso payload OEM v4, E2E_RESULT=PASS (FAILS=0), commit 09f934c",
-                                         "e2eRebuild":  "ISO ricostruita con verifier 0.39.3 (--ignore-user) + guard golden in AutoSetup: E2E_RESULT=PASS (FAILS=0), convergenza 2817s, LicenseStatus=1, maintenance ok 136.7s reclaimed 18.7MB drift 0, selfheal ok 127.2s 15/15, verify DevUser PASS=55 FAIL=0 / SYSTEM 51/0/4, commit cde8578"
+                                         "e2eRebuild":  "ISO ricostruita con verifier 0.39.3 (--ignore-user) + guard golden in AutoSetup: E2E_RESULT=PASS (FAILS=0), convergenza 2817s, LicenseStatus=1, maintenance ok 136.7s reclaimed 18.7MB drift 0, selfheal ok 127.2s 15/15, verify DevUser PASS=55 FAIL=0 / SYSTEM 51/0/4, commit cde8578",
+                                         "e2eFix":  "ISO ricostruita coi fix finalizer .NET (DelegateExecute/reg.exe) + CachyWin-MemoryProfile 2-enumerazioni (payload commit 04f3e68), harness e2e-test perf (50654a1): E2E_RESULT=PASS (FAILS=0), convergenza 2785s, LicenseStatus=1, maintenance ok 29.3s drift 0 (era 137.9s), selfheal ok 16.9s 15/15 (era 128.9s), verify DevUser PASS=55 FAIL=0 / SYSTEM 51/0/4. Build ISO 420s. _v39.iso 219574a6/12859500544, _v39_usb8g.img 8bc0bbf4."
                                      },
                          "changelog":  "CHANGELOG.md#v39",
                          "docs":  [
