@@ -188,6 +188,8 @@ fn download_once(agent: &ureq::Agent, url: &str, part: &Path, e: &Entry) -> Resu
             }
         }
         out.sync_all().map_err(|x| x.to_string())?;
+    } else if e.size == 0 {
+        File::create(part).map_err(|x| x.to_string())?;
     }
     if hex(&hasher.finalize()) != e.sha256 {
         let _ = fs::remove_file(part);
@@ -295,6 +297,15 @@ mod tests {
         for bad in ["", "../x", "a/../../x", "/x", "C:/x", "a\\b", "a:ads"] {
             assert!(safe_rel(bad).is_none(), "{bad}");
         }
+    }
+
+    #[test]
+    fn empty_file() {
+        let d = std::env::temp_dir().join(format!("netget-{}", std::process::id()));
+        let e = Entry { path: "a/.portable".into(), size: 0, sha256: hex(&Sha256::digest(b"")) };
+        assert!(fetch_one(&ureq::agent(), &["http://127.0.0.1:9".into()], &d, &e).is_ok());
+        assert!(is_complete(&d.join("a/.portable"), &e));
+        fs::remove_dir_all(d).unwrap();
     }
 
     #[test]
