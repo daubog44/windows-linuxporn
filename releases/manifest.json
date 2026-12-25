@@ -146,34 +146,35 @@
                      {
                          "version":  "v39",
                          "variant":  "netinstall",
-                         "variantNote":  "Variante opzionale: richiede rete cablata e mirror LAN. NON include strumenti di attivazione: Windows va attivato con una licenza valida. La ISO offline resta il default.",
-                         "releasedAt":  "2026-12-25T07:50:00+01:00",
-                         "commit":  "e7ce42c",
+                         "variantNote":  "Variante opzionale: richiede rete cablata e mirror LAN. Include l'helper di licenza offline del proprietario come la ISO offline (sources/oem ricopiato su CWNET al deploy): esito atteso LicenseStatus=1. La ISO offline resta il default.",
+                         "releasedAt":  "2026-12-25T09:00:00+01:00",
+                         "commit":  "5f6ff07",
                          "iso":  {
                                      "file":  "/var/lib/vz/template/iso/_v39_net.iso",
-                                     "size":  821215232,
-                                     "sha256":  "ba83d0df7a86b275aa8e9b3b1e56e0e56107689c528b99ecbce462cf56662ef5"
+                                     "size":  821483520,
+                                     "sha256":  "e1883d7ac45f4a4ac67c59bf8640a5bfbc245bf722beb1683ea84a5e40eef91d"
                                  },
                          "usbImg":  {
                                         "file":  "/var/lib/vz/template/iso/_v39_net_usb.img",
                                         "size":  987758592,
-                                        "sha256":  "059087663bae7fcd668c43bfed1330b41bc962a11d1f2dab1b1614cb6c2b080f"
+                                        "sha256":  "7049309a3ad1bc79d23a52be4f83eeb1ca7f5d23184d06656d770666e05d631c"
                                     },
                          "mirror":  {
                                         "manifest":  "/var/lib/vz/netinstall/v39/manifest.json",
-                                        "sha256":  "811e46306511dd32caaea409d3f522afd1d39bb2371446617f3296c9565556e8",
+                                        "sha256":  "325da57afd4da91c9a4565b085961d0e360028392d0c2d3a73e2d8f5f6276948",
                                         "files":  407,
                                         "bytes":  5526047321
                                     },
                          "metrics":  {
-                                         "e2e":  "VM 9002 in rete da _v39_net_usb.img con reset forzato a meta' download: E2E_RESULT=PASS (FAILS=0). ISO dello stesso build: provati avvio da CD e download; E2E completa da CD PASS sul build precedente 12fc108 (differisce solo per run.cmd e changelog)",
-                                         "convergenceSec":  2549,
-                                         "convergenceNote":  "2549 s da USB incluso il reset; 2177 s da CD senza interruzioni (build 12fc108)",
-                                         "verify":  "DevUser PASS=54 WARN=0 FAIL=1; SYSTEM PASS=50 WARN=0 FAIL=5. Il FAIL DevUser e' il check licenza (LicenseStatus=5, Windows non attivato), escluso dal gate di questa variante",
-                                         "maintenance":  "status=ok durationSec=27.3 drift=0",
-                                         "selfHeal":  "status=ok durationSec=17.2 policies=15/15",
-                                         "ramUsedMB10min":  1040,
-                                         "cUsedGB":  12.09
+                                         "e2e":  "clean install VM 9002 in rete da _v39_net.iso (CD) con l'helper di licenza offline del proprietario: E2E_RESULT=PASS (FAILS=0), LicenseStatus=1, commit 5f6ff07",
+                                         "convergenceSec":  2313,
+                                         "provisioning":  "LicenseStatus=1 (offline; oem.ps1 esegue l'helper del proprietario ricopiato su CWNET; LIC=1 a 1541s)",
+                                         "verify":  "DevUser PASS=55 WARN=0 FAIL=0; SYSTEM PASS=51 WARN=0 FAIL=4 (4 HKCU by design)",
+                                         "maintenance":  "status=ok durationSec=29 reclaimedMB=-35.2 drift=0",
+                                         "selfHeal":  "status=ok durationSec=17 policies=15/15",
+                                         "netinstallCleanup":  "CWNET=False LOG=True C=39.9/40GB",
+                                         "ramUsedMB10min":  1030,
+                                         "cUsedGB":  11.79
                                      }
                      }
                  ]
