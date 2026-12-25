@@ -2,7 +2,7 @@
 # CachyWin NETINSTALL: ISO piccola + immagine USB + mirror firmato, ricavati dalla ISO offline.
 #   SRC_ISO   ISO offline di partenza (default _v39.iso, solo lettura)
 #   Uscite:   _v39_net.iso, _v39_net_usb.img, $NET_MIRROR_ROOT/v39/{manifest.json,manifest.sig,blobs/}
-# install.swm e Installers/* vanno nel mirror; tutto il resto nella ISO. La ISO non contiene la copia
+# install.swm, Installers, ReviOS e Drivers_Extra vanno nel mirror; tutto il resto nella ISO. La ISO non contiene la copia
 # FAT32 (partizione appesa): per le chiavette UEFI c'e' l'immagine USB separata.
 # La variante NON include strumenti di attivazione: Windows va attivato con una licenza valida.
 set -euo pipefail
@@ -14,12 +14,13 @@ SRC_ISO="${SRC_ISO:-$ISO_DIR/_${VER}.iso}"
 OUT_ISO="${OUT_ISO:-$ISO_DIR/_${VER}_net.iso}"
 OUT_USB="${OUT_USB:-$ISO_DIR/_${VER}_net_usb.img}"
 MIRROR="${NET_MIRROR_ROOT:-/var/lib/vz/netinstall}/$VER"
+EFISYS_ISO="${EFISYS_ISO:-$ISO_DIR/Win11_IoT_LTSC_2024_MicroWin_ReviOS.iso}"
 KEY="${NET_KEY:-/root/cachywin-keys/netinstall_ed25519.pem}"
 exec 9>/run/lock/cachywin-netbuild.lock
 flock -n 9 || { echo "ERRORE: un'altra build netinstall e' in corso"; exit 1; }
 WORK=$(mktemp -d /root/netbuild.XXXXXX); SRC="$WORK/src"; STAGE="$WORK/stage"; OEM="$WORK/oem"; LOOP=""
 cleanup() {
-  umount "$WORK/usb" 2>/dev/null || true
+  umount "$WORK/usb" "$WORK/efi" 2>/dev/null || true
   [ -n "$LOOP" ] && losetup -d "$LOOP" 2>/dev/null || true
   if umount "$SRC" 2>/dev/null || ! mountpoint -q "$SRC"; then rm -rf --one-file-system "$WORK"; fi
 }
@@ -38,8 +39,15 @@ mkdir -p "$SRC" "$STAGE" "$OEM" "$WORK/usb"
 mount -o ro,loop "$SRC_ISO" "$SRC"
 O='sources/$OEM$/$1'
 tar -C "$SRC" --exclude='./sources/install*.swm' --exclude='./sources/oem' --exclude="./$O/Installers" \
+    --exclude="./$O/ReviOS" --exclude="./$O/Drivers_Extra" \
     --exclude='./boot.catalog' -cf - . | tar -C "$STAGE" -xf -
 chmod -R u+w "$STAGE"
+# Il noprompt delle ISO v35+ contiene shim+GRUB del Proxmox: va bene su FAT32 (USB) ma da CD non trova
+# la configurazione. Per El Torito serve l'originale Microsoft (cdboot), preso dalla ISO base.
+mkdir "$WORK/efi"; mount -o ro,loop "$EFISYS_ISO" "$WORK/efi"
+cp "$WORK/efi/efi/microsoft/boot/efisys_noprompt.bin" "$STAGE/efi/microsoft/boot/efisys_noprompt.bin"
+umount "$WORK/efi"; chmod u+w "$STAGE/efi/microsoft/boot/efisys_noprompt.bin"
+echo "bc1df11a9148b4e3b60b32095ca3dc5d400ca0d16e2b43d3a8a0282a9e66c4d5  $STAGE/efi/microsoft/boot/efisys_noprompt.bin" | sha256sum -c --quiet
 S="$STAGE/$O/Windows/Setup/Scripts"
 rm -f "$S/oem.ps1"
 cp "$A/V36-AutoSetup.ps1" "$S/V30-AutoSetup.ps1"
@@ -61,7 +69,7 @@ open(sys.argv[2], "w", encoding="utf-8", newline="").write(t)
 PY
 { cat "$OEM/tpl_1.part"; printf 0; cat "$OEM/tpl_2.part"; printf 3; cat "$OEM/tpl_3.part"; } > "$WORK/unattend.xml"
 python3 -c 'import sys,xml.dom.minidom as m; m.parse(sys.argv[1])' "$WORK/unattend.xml"
-wimlib-imagex update "$STAGE/sources/boot.wim" 2 --rebuild <<EOF
+wimlib-imagex update "$STAGE/sources/boot.wim" 2 --rebuild >/dev/null <<EOF
 delete --recursive --force /sources/oem
 add '$OEM' /sources/oem
 EOF
@@ -73,8 +81,9 @@ import hashlib, json, os, shutil, sys
 from concurrent.futures import ThreadPoolExecutor
 src, out, ver, commit = sys.argv[1:]
 paths = [f for f in sorted(os.listdir(src)) if f.startswith("install") and f.endswith(".swm")]
-for d, _, fs in os.walk(os.path.join(src, "$OEM$/$1/Installers")):
-    paths += [os.path.relpath(os.path.join(d, f), src) for f in sorted(fs)]
+for top in ("Installers", "ReviOS", "Drivers_Extra"):
+    for d, _, fs in os.walk(os.path.join(src, "$OEM$/$1", top)):
+        paths += [os.path.relpath(os.path.join(d, f), src) for f in sorted(fs)]
 def one(p):
     s = os.path.join(src, p)
     h = hashlib.file_digest(open(s, "rb"), "sha256").hexdigest()
@@ -83,7 +92,7 @@ def one(p):
         t = f"{b}.{abs(hash(p))}.tmp"
         shutil.copyfile(s, t); os.chmod(t, 0o644); os.replace(t, b)
     g = p.split("/")
-    return {"path": p, "group": "windows" if len(g) == 1 else (g[3] if len(g) > 4 else "Helium"),
+    return {"path": p, "group": "windows" if len(g) == 1 else g[2] if g[2] != "Installers" else (g[3] if len(g) > 4 else "Helium"),
             "size": os.path.getsize(s), "sha256": h}
 with ThreadPoolExecutor(4) as ex: files = list(ex.map(one, paths))
 json.dump({"schema": 1, "variant": "netinstall", "version": ver, "commit": commit, "files": files},

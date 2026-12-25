@@ -11,7 +11,7 @@ die() { echo "FAIL: $*"; exit 1; }
 check() {
   local R="$W/m" L="$1"; local O="$R/sources/\$OEM\$/\$1"
   ls "$R"/sources/install.* 2>/dev/null | grep . && die "$L: immagine Windows nel supporto"
-  test ! -e "$O/Installers" || die "$L: Installers nel supporto"
+  for d in Installers ReviOS Drivers_Extra; do test ! -e "$O/$d" || die "$L: $d nel supporto"; done
   test ! -e "$R/sources/oem" || die "$L: sources/oem presente"
   test ! -e "$O/Windows/Setup/Scripts/oem.ps1" || die "$L: oem.ps1 presente"
   cmp "$O/Windows/Setup/Scripts/V30-AutoSetup.ps1" <(sed 's/\r$//' "$A/V36-AutoSetup.ps1")
