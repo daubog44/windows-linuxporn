@@ -108,6 +108,17 @@ La pipeline è in `golden/` (Audit Mode → convergenza → sysprep `/generalize
      hash paralleli; poll E2E a 20 s. `wimlib split`/`xorriso` single-thread I/O-bound (non parallelizzabili):
      il guadagno è non rifare split/cattura quando il WIM non cambia. Collo di bottiglia residuo verso i
      ~10 min: la sequenza seriale di primo boot (AutoSetup CompactOS/NGEN + 2 reboot con attesa OOBE).
+   - **Perf (punto 2 D, round v39 — primo boot più snello): convergenza 2098→1975 s (−123 s, E2E golden
+     PASS, commit `ab6276a`).** `V36-AutoSetup` salta gli installer machine-wide (7-Zip/Git/Node/Python/
+     Everything/Argus/WezTerm/DigUp) se il binario finale è già nel WIM golden (Program Files/HKLM
+     sopravvivono a `/generalize`); collegamenti/chiavi per-utente sempre riscritti; idempotente → install
+     normale pulito invariato. `V36-PostBootFinalize` su golden salta solo NGEN `executequeueditems` (native
+     image cache già nel WIM). **`DISM ResetBase` resta eseguito anche su golden**: una variante che lo
+     saltava dava 1908 s (−190 s) ma spostava il cleanup del component store alla prima manutenzione
+     (28→75 s), con drift audit +1 svc (WARN) e `C:` +0,45 GB → scartata (regressione > guadagno). Audit
+     golden pulito: DevUser 55/0/0, drift 0, manutenzione 27,6 s. **Pavimento invariato**: `0→QGA` ~1201 s
+     (apply WIM LZX 5,6 GB + OOBE) e `LIC=1` ~1270 s sono fuori dagli step CachyWin → i ~10 min restano
+     possibili solo con WIM più veloce da applicare (es. XPRESS) o meno OOBE (lavoro futuro, Opzione A).
 
    *Storia della diagnosi (risolta, tenuta per riferimento).* Il blocco storico: il deploy dell'immagine
    `/generalize` full-HW si fermava in OOBE alla pagina **"Why did my PC restart?"** (`windeploy.exe`,

@@ -317,3 +317,31 @@ invariati). `wimlib split` e `xorriso` restano single-thread I/O-bound (non para
 vero e' **non ri-catturare il WIM e non rifare lo split** quando cambiano solo gli script fuori dal WIM.
 Collo di bottiglia residuo verso i ~10 min: la sequenza **seriale di primo boot** (AutoSetup CompactOS/NGEN/
 DISM + due reboot, ognuno con l'attesa OOBE/windeploy), non l'apply del WIM (pochi minuti).
+
+## Perf primo boot golden — round v39 (26 Dic 2026): 2098 → 1975 s (−123 s, E2E golden PASS)
+
+Con il blocco OOBE risolto e la golden nel manifest, questo round attacca la **sequenza seriale di
+primo boot** post-QGA (l'unica parte ottimizzabile lato CachyWin; `0→QGA` ~1201 s = apply WIM LZX
+5,6 GB + OOBE e `LIC=1` ~1270 s restano fuori). Modifiche (commit `ab6276a`):
+
+- **`V36-AutoSetup.ps1`:** gli installer machine-wide (7-Zip, Git, Node.js, Python, Everything, Argus,
+  WezTerm, DigUp) si saltano se il binario finale è già presente. Su golden `Program Files`/HKLM
+  sopravvivono a `/generalize` e sono già nel WIM → l'installer è ridondante. Collegamenti e chiavi
+  **per-utente** (azzerati dal nuovo profilo) restano fuori dal guard → sempre riscritti. Idempotente:
+  su install normale pulito nulla è preinstallato → gli installer girano come prima (zero regressioni).
+- **`V36-PostBootFinalize.ps1`:** su golden si salta solo **NGEN `executequeueditems`** (native image
+  cache a livello macchina già nel WIM). **`DISM StartComponentCleanup /ResetBase` resta eseguito**.
+
+**Variante scartata (misurata):** saltare anche `ResetBase` su golden portava la convergenza a **1908 s
+(−190 s)** ma lasciava il component store non ripulito → la prima manutenzione passava da **28 s a 75 s**
+(TrustedInstaller attivo durante il cleanup), il **drift audit** segnava **+1 svc** (nuovo WARN) e `C:`
+cresceva di ~0,45 GB. Il guadagno (~48 s) non giustifica la regressione → `ResetBase` mantenuto.
+
+**E2E golden `_v39_golden.iso` (`3b0fad8b…a06d`, VM 9002):** `E2E_RESULT=PASS` FAILS=0, convergenza
+**1975 s** (QGA 1201 s, `LIC=1` 1270 s, `FIN=True` 1848 s, `GS=True` 1944 s), `LicenseStatus=1`,
+manutenzione ok 27,6 s **drift 0**, self-heal ok 16,7 s 15/15, `--verify` **DevUser 55/0/0** / SYSTEM
+51/0/4 (audit pulito). Verifier `cachywin-control.exe` **non modificato** (end-state identico).
+
+**Pavimento ai ~10 min:** `0→QGA` ~1201 s domina ed è apply WIM LZX + OOBE, fuori dagli step CachyWin.
+Tagliarlo richiederebbe un WIM più veloce da applicare (ricompressione XPRESS, più grande ma apply più
+rapido — da misurare) o meno OOBE (Opzione A / full-HW). Lavoro futuro, non in questo round.
