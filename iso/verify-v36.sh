@@ -47,6 +47,13 @@ check() {
   for f in glazewm-config.yaml zed-settings.json wezterm.lua litexl-init.lua helium-initial_preferences.json everything.ini powershell-profile.ps1; do test -s "$C/appconfig/$f"; done
   ls "$R/sources/\$OEM\$/\$1/Installers/Apps/"standalone-glazewm-*-x64.msi >/dev/null
   ls "$R/sources/\$OEM\$/\$1/Installers/Apps/"lite-xl-*-windows-x86_64.zip >/dev/null
+  # v40: WinRust shell (pinned installer, guarded shell exe, no rust-explorer/wintools in the plugin list)
+  cmp "$A/tools/cachywin-shell.exe" "$C/cachywin-shell.exe"
+  cmp "$A/windows/CachyWin-WinRust.ps1" "$C/CachyWin-WinRust.ps1"
+  grep -q 'CachyWin-WinRust.ps1' "$S/V30-AutoSetup.ps1"
+  grep -q 'CachyWin-WinRust.ps1' "$C/CachyWin-Maintenance.ps1"
+  test "$(sha256sum "$R/sources/\$OEM\$/\$1/Installers/Apps/WinRust-0.8.9.exe" | cut -d' ' -f1)" = 483504e50015d844014096cc09907e15eb9687acd47664d4c0257cebf44cdc19
+  if grep '^\$plugins' "$C/CachyWin-WinRust.ps1" | grep -qE 'rust-explorer|wintools|photoview|wiztree|debloat|purge'; then echo "Unwanted WinRust plugin"; exit 1; fi
   if find "$R/sources/\$OEM\$" -iname 'notepad*' | grep -q .; then echo "Notepad payload still present"; exit 1; fi
   if grep -q 'SysMain start= disabled' "$S/V36-PostBootFinalize.ps1"; then echo "SysMain still disabled in finalizer"; exit 1; fi
   grep -q 'TargetReleaseVersion' "$C/cachywin_lgpo.txt"

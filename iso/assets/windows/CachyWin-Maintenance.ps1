@@ -21,7 +21,7 @@ $res = [ordered]@{
   status = 'running'; durationSec = 0
   freeBeforeMB = 0; freeAfterMB = 0; reclaimedMB = 0
   dismCleanup = 'skipped'; cleanupDownload = 'skipped'; cleanupTemp = 'skipped'; cleanupCbsLogs = 'skipped'
-  trim = 'skipped'; logCaps = 'skipped'; lgpoReapply = 'skipped'; memoryProfile = 'skipped'; fileAssoc = 'skipped'; appConfig = 'skipped'
+  trim = 'skipped'; logCaps = 'skipped'; lgpoReapply = 'skipped'; memoryProfile = 'skipped'; fileAssoc = 'skipped'; appConfig = 'skipped'; winRust = 'skipped'
   driftAuditOk = $false; driftNewServices = @(); driftNewTasks = @(); driftNewDrivers = @(); driftNewFilters = @()
   notes = @()
 }
@@ -115,6 +115,16 @@ try {
     W "AppConfig re-apply: $($res.appConfig)"
   } else { $res.appConfig = 'missing' }
 } catch { $res.appConfig = 'error'; W "AppConfig ERR: $($_.Exception.Message)" }
+
+# 7e) v40: WinRust stays on the tested version (its hourly network updater off), components present
+try {
+  $wrScript = 'C:\Program Files\CachyWin\CachyWin-WinRust.ps1'
+  if (Test-Path $wrScript) {
+    $wr = & $wrScript
+    $res.winRust = "components=$(@($wr.components).Count)/4 autoUpdateOff=$($wr.autoUpdateOff)"
+    W "WinRust check: $($res.winRust)"
+  } else { $res.winRust = 'missing' }
+} catch { $res.winRust = 'error'; W "WinRust ERR: $($_.Exception.Message)" }
 
 # 8) Drift audit vs golden snapshot captured by V36-PostBootFinalize
 try {

@@ -198,7 +198,7 @@ impl ControlApp {
                                     .flex()
                                     .items_center()
                                     .gap_2()
-                                    .child(div().text_sm().font_weight(gpui::FontWeight::BOLD).text_color(rgb(0x2dd4bf)).child("Manutenzione Zero-Touch & Self-Healing (v39)"))
+                                    .child(div().text_sm().font_weight(gpui::FontWeight::BOLD).text_color(rgb(0x2dd4bf)).child("Manutenzione Zero-Touch & Self-Healing (v40)"))
                                     .child(div().px_2().py_0p5().rounded_sm().bg(rgb(0x0f172a)).text_xs().text_color(rgb(st_color)).child(format!("Ultimo task: {} ({})", mt.status, mt.last_run))),
                             )
                             .child(
@@ -539,7 +539,7 @@ impl Render for ControlApp {
                                     .flex()
                                     .items_center()
                                     .gap_3()
-                                    .child(div().text_lg().font_weight(gpui::FontWeight::BOLD).text_color(rgb(0x2dd4bf)).child("CachyWin Control Center v39"))
+                                    .child(div().text_lg().font_weight(gpui::FontWeight::BOLD).text_color(rgb(0x2dd4bf)).child("CachyWin Control Center v40"))
                                     .child(div().px_2().py_0p5().rounded_sm().bg(rgb(0x1e293b)).text_xs().text_color(rgb(0x94a3b8)).child("Rust + GPUI")),
                             )
                             .child(
@@ -617,7 +617,7 @@ fn handle_cli() -> Option<i32> {
             serde_json::to_string_pretty(&rep).unwrap_or_default()
         } else {
             let mut s = format!(
-                "CachyWin v39 Audit: PASS={} WARN={} FAIL={}{} | RAM={}/{}MB (uptime {} min) Procs={} Svcs={} C={}GB (netti {}GB, pagefile/swap {}GB)\n",
+                "CachyWin v40 Audit: PASS={} WARN={} FAIL={}{} | RAM={}/{}MB (uptime {} min) Procs={} Svcs={} C={}GB (netti {}GB, pagefile/swap {}GB)\n",
                 rep.pass_count,
                 rep.warn_count,
                 rep.fail_count,

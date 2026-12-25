@@ -176,11 +176,12 @@ fn add_check(
 /// Nomi dei check che leggono HKCU / il profilo dell'utente corrente: il loro esito dipende da
 /// CHI esegue il verifier (DevUser vs SYSTEM vs Administrator in Audit Mode). Marcati user_scoped
 /// cosi' il gate golden (--ignore-user) non blocca su di essi.
-pub const USER_SCOPED_CHECKS: [&str; 4] = [
+pub const USER_SCOPED_CHECKS: [&str; 5] = [
     "TDR=10s & DWM Trasparenze Off",       // HKCU Themes\Personalize EnableTransparency
-    "Mouse 1:1 & Argus su Taskmgr",        // HKCU Control Panel\Mouse MouseSpeed
+    "Mouse 1:1 & Task Manager WinRust",     // HKCU Control Panel\Mouse MouseSpeed
     "Screenshot unico (Snipping Tool)",    // HKCU Keyboard PrintScreenKeyForSnippingEnabled
     "Cargo config con sccache",            // %USERPROFILE%\.cargo\config.toml
+    "Shell di sessione WinRust",           // HKCU Winlogon Shell
 ];
 
 fn task_query(name: &str) -> (bool, String) {
@@ -335,6 +336,10 @@ $helBg = (Get-ItemProperty $helKey -Name BackgroundModeEnabled -EA SilentlyConti
 $gwExe = Test-Path 'C:\Program Files\glzr.io\GlazeWM\glazewm.exe'
 $gwRun = "$((Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run' -Name GlazeWM -EA SilentlyContinue).GlazeWM)"
 $gwProc = ($procs | ? ProcessName -eq 'glazewm').Count
+$wrFiles = @('C:\Program Files\topbar\topbar.exe','C:\Program Files\rs-search\rs.exe','C:\Program Files\rtaskmgr\rtaskmgr-win32.exe','C:\Program Files\CachyWin\cachywin-shell.exe')
+$wrMissing = @($wrFiles | ? { -not (Test-Path $_) } | % { Split-Path $_ -Leaf }) -join ','
+$wrTask = Get-ScheduledTask -TaskName 'WinRust-update' -EA SilentlyContinue
+$wrShell = "$((Get-ItemProperty 'HKCU:\Software\Microsoft\Windows NT\CurrentVersion\Winlogon' -Name Shell -EA SilentlyContinue).Shell)"
 $wf = FeatState 'WorkFolders-Client'
 $shui = try { if (Get-AppxProvisionedPackage -Online -EA Stop | ? DisplayName -eq 'Microsoft.SecHealthUI') { 'Provisioned' } else { 'Absent' } } catch { 'NoAdmin' }
 $vols = (Get-Volume | ? { $_.FileSystem -eq '' -and $_.Size -eq 0 -and $_.DriveLetter } | % { $_.DriveLetter }) -join ','
@@ -383,6 +388,10 @@ foreach ($s in 'HvHost','vmms','vmcompute','HNS','WSLService','sshd','Everything
   glazeAutostart = ($gwRun -match 'glazewm\.exe')
   glazeRunning = ($gwProc -gt 0)
   appCfgState = (Test-Path 'C:\ProgramData\CachyWin\appconfig-last.json')
+  wrMissing = $wrMissing
+  wrUpdateOff = ((-not $wrTask) -or ("$($wrTask.State)" -eq 'Disabled'))
+  wrShell = $wrShell
+  wrBar = [bool]($procs | ? ProcessName -eq 'topbar')
   workFolders = $wf
   secHealthUi = $shui
   procs = $procs.Count
@@ -586,6 +595,13 @@ foreach ($s in 'HvHost','vmms','vmcompute','HNS','WSLService','sshd','Everything
     let gw_auto = get_b("glazeAutostart");
     add_check(&mut checks, "Suite Rust & Dev Pack", "GlazeWM tiling WM (autostart)", "installato + Run HKLM", format!("installato={} autostart={} attivo={} appconfig={}", gw_inst, gw_auto, get_b("glazeRunning"), get_b("appCfgState")), gw_inst && gw_auto, true);
 
+    // v40: WinRust topbar is the session shell (Explorer = fallback), pinned version without its network updater
+    let wr_missing = get_s("wrMissing");
+    let wr_off = get_b("wrUpdateOff");
+    add_check(&mut checks, "Suite Rust & Dev Pack", "WinRust (topbar/search/task manager)", "componenti presenti, auto-update off", format!("mancanti={} autoUpdateOff={}", if wr_missing.is_empty() { "nessuno" } else { &wr_missing }, wr_off), wr_missing.is_empty() && wr_off, false);
+    let wr_shell = get_s("wrShell");
+    add_check(&mut checks, "Suite Rust & Dev Pack", "Shell di sessione WinRust", "HKCU Shell=cachywin-shell.exe", format!("Shell={} topbar attiva={}", if wr_shell.is_empty() { "explorer.exe (HKLM)" } else { &wr_shell }, get_b("wrBar")), wr_shell.to_ascii_lowercase().contains("cachywin-shell.exe"), true);
+
     // v37: OS residues removed by the finalizer (SecHealthUI provisioned, PowerShell 2.0, Work Folders)
     let psv2 = get_s("psv2");
     let wfold = get_s("workFolders");
@@ -616,7 +632,7 @@ foreach ($s in 'HvHost','vmms','vmcompute','HNS','WSLService','sshd','Everything
 
     let m_spd = reg_str(HKEY_CURRENT_USER, r"Control Panel\Mouse", "MouseSpeed").unwrap_or_default();
     let taskmgr_dbg = reg_str(HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\taskmgr.exe", "Debugger").unwrap_or_default();
-    add_check(&mut checks, "GPU & Input", "Mouse 1:1 & Argus su Taskmgr", "MouseSpeed=0, Debugger=argus.exe", format!("Mouse={} Tmgr={}", m_spd, taskmgr_dbg), m_spd == "0" && taskmgr_dbg.to_ascii_lowercase().contains("argus"), true);
+    add_check(&mut checks, "GPU & Input", "Mouse 1:1 & Task Manager WinRust", "MouseSpeed=0, Debugger=rtaskmgr-win32.exe", format!("Mouse={} Tmgr={}", m_spd, taskmgr_dbg), m_spd == "0" && taskmgr_dbg.to_ascii_lowercase().contains("rtaskmgr"), true);
 
     let print_screen = get_i("printScreen");
     add_check(&mut checks, "GPU & Input", "Screenshot unico (Snipping Tool)", "PrintScreenKeyForSnippingEnabled=1", format!("PrintScreenKeyForSnippingEnabled={}", print_screen), print_screen == 1, false);

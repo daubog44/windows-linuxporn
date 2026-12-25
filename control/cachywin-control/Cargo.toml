@@ -1,6 +1,6 @@
 [package]
 name = "cachywin-control"
-version = "0.39.3"
+version = "0.40.0"
 edition = "2021"
 
 [dependencies]

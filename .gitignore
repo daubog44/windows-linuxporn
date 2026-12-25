@@ -22,3 +22,4 @@ Thumbs.db
 .golden_oobe*.png
 control/cachywin-netget/target/
 !iso/netinstall/cachywin-netget.exe
+control/cachywin-shell/target/

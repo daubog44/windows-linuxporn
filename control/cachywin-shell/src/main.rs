@@ -1,0 +1,172 @@
+//! CachyWin session shell (HKCU Winlogon\Shell), used instead of explorer.exe when the WinRust bar is installed.
+//!
+//! It draws nothing: it starts `topbar` (WinRust) and `reshell`, then watches the bar. If the bar is missing or keeps
+//! dying, the user gets the Windows desktop back: HKCU Shell is set to explorer.exe and Explorer is started, so a broken
+//! bar can never leave a session without a shell. Other users are not touched (their shell stays the HKLM one).
+//!
+//! State for the verifier: %LOCALAPPDATA%\CachyWin\shell-state.txt (`mode=winrust|explorer`, `reason=`, `at=`).
+#![windows_subsystem = "windows"]
+use std::{
+    env, fs,
+    os::windows::process::CommandExt,
+    path::{Path, PathBuf},
+    process::Command,
+    thread::sleep,
+    time::{Duration, Instant},
+};
+use windows_sys::Win32::{
+    System::{
+        Registry::{RegSetKeyValueW, HKEY_CURRENT_USER, REG_SZ},
+        SystemInformation::GetLocalTime,
+        Threading::CreateMutexW,
+    },
+    UI::WindowsAndMessaging::FindWindowW,
+};
+
+const NO_WINDOW: u32 = 0x0800_0000;
+const START_WAIT: Duration = Duration::from_secs(40); // first bar after sign-in, slow disks included
+const RESTART_WAIT: Duration = Duration::from_secs(20);
+const CHECK: Duration = Duration::from_secs(3);
+const MAX_RESTARTS: u32 = 3;
+const STABLE: Duration = Duration::from_secs(120); // a bar this old was fine: its next crash starts a new count
+
+fn wide(s: &str) -> Vec<u16> {
+    s.encode_utf16().chain([0]).collect()
+}
+
+fn bar_up() -> bool {
+    unsafe { !FindWindowW(wide("topbar").as_ptr(), std::ptr::null()).is_null() }
+}
+
+fn wait_bar(max: Duration) -> bool {
+    let t = Instant::now();
+    while t.elapsed() < max {
+        if bar_up() {
+            return true;
+        }
+        sleep(Duration::from_millis(250));
+    }
+    bar_up()
+}
+
+fn system32(exe: &str) -> PathBuf {
+    PathBuf::from(env::var_os("SystemRoot").unwrap_or_else(|| r"C:\Windows".into())).join("System32").join(exe)
+}
+
+/// The installer's logon task starts the bar elevated without a UAC prompt; without the task, the exe with normal rights.
+fn start(task: &str, exe: &Path) {
+    let ok = Command::new(system32("schtasks.exe"))
+        .args(["/run", "/tn", task])
+        .creation_flags(NO_WINDOW)
+        .status()
+        .is_ok_and(|s| s.success());
+    if !ok {
+        let _ = Command::new(exe).spawn();
+    }
+}
+
+fn now() -> String {
+    unsafe {
+        let mut t = std::mem::zeroed();
+        GetLocalTime(&mut t);
+        format!("{:04}-{:02}-{:02}T{:02}:{:02}:{:02}", t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond)
+    }
+}
+
+fn state(mode: &str, reason: &str) {
+    if let Some(d) = env::var_os("LOCALAPPDATA").map(|d| PathBuf::from(d).join("CachyWin")) {
+        let _ = fs::create_dir_all(&d);
+        let _ = fs::write(d.join("shell-state.txt"), format!("mode={mode}\r\nreason={reason}\r\nat={}\r\n", now()));
+    }
+}
+
+/// Explorer becomes the shell only when Winlogon\Shell names it: the value first, then the process.
+fn explorer(reason: &str) {
+    let v = wide("explorer.exe");
+    unsafe {
+        RegSetKeyValueW(
+            HKEY_CURRENT_USER,
+            wide(r"Software\Microsoft\Windows NT\CurrentVersion\Winlogon").as_ptr(),
+            wide("Shell").as_ptr(),
+            REG_SZ,
+            v.as_ptr().cast(),
+            (v.len() * 2) as u32,
+        );
+    }
+    state("explorer", reason);
+    let win = PathBuf::from(env::var_os("SystemRoot").unwrap_or_else(|| r"C:\Windows".into()));
+    let _ = Command::new(win.join("explorer.exe")).spawn();
+}
+
+/// Whether one more start is allowed after the bar went away. `alive`: how long it had been up.
+fn retry(restarts: &mut u32, alive: Duration) -> bool {
+    if alive >= STABLE {
+        *restarts = 0;
+    }
+    *restarts += 1;
+    *restarts <= MAX_RESTARTS
+}
+
+fn main() {
+    unsafe {
+        CreateMutexW(std::ptr::null(), 0, wide("Local\\cachywin-shell").as_ptr());
+        if windows_sys::Win32::Foundation::GetLastError() == windows_sys::Win32::Foundation::ERROR_ALREADY_EXISTS {
+            return;
+        }
+    }
+    let dir = PathBuf::from(env::var_os("ProgramFiles").unwrap_or_else(|| r"C:\Program Files".into())).join("topbar");
+    let (bar, keys) = (dir.join("topbar.exe"), dir.join("reshell.exe"));
+    if !bar.is_file() {
+        explorer("topbar.exe missing");
+    } else {
+        start("topbar", &bar);
+        if keys.is_file() {
+            start("reshell", &keys);
+        }
+        let mut restarts = 0;
+        let mut up = wait_bar(START_WAIT);
+        loop {
+            if up {
+                state("winrust", "ok");
+                let since = Instant::now();
+                while bar_up() {
+                    sleep(CHECK);
+                }
+                if !retry(&mut restarts, since.elapsed()) {
+                    explorer("topbar kept closing");
+                    break;
+                }
+            } else if !retry(&mut restarts, Duration::ZERO) {
+                explorer("topbar did not start");
+                break;
+            }
+            start("topbar", &bar);
+            up = wait_bar(RESTART_WAIT);
+        }
+    }
+    // Winlogon takes the end of the shell process for the end of the shell: stay, asleep, until sign-out.
+    loop {
+        sleep(Duration::from_secs(3600));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn gives_up_after_three_quick_deaths() {
+        let mut r = 0;
+        for _ in 0..MAX_RESTARTS {
+            assert!(retry(&mut r, Duration::from_secs(5)));
+        }
+        assert!(!retry(&mut r, Duration::from_secs(5)));
+    }
+
+    #[test]
+    fn a_stable_run_resets_the_count() {
+        let mut r = MAX_RESTARTS;
+        assert!(retry(&mut r, STABLE));
+        assert_eq!(r, 1);
+    }
+}

@@ -320,6 +320,16 @@ if (Test-Path $acScript) {
   } catch { W "  AppConfig ERR: $($_.Exception.Message)" }
 }
 
+# v40: WinRust topbar as the session shell (Explorer stays installed as fallback) + rust-search, task manager, settings
+$wrScript = 'C:\Program Files\CachyWin\CachyWin-WinRust.ps1'
+if (Test-Path $wrScript) {
+  try {
+    $wr = & $wrScript -Install
+    W "  WinRust $($wr.version): rc=$($wr.rc) installer=$($wr.installer) components=$($wr.components -join ',') shell=$($wr.shell) autoUpdateOff=$($wr.autoUpdateOff)"
+    foreach ($n in @($wr.notes)) { W "    $n" }
+  } catch { W "  WinRust ERR: $($_.Exception.Message)" }
+}
+
 # Rust 8: CachyWin Control Center (Rust + GPUI) shortcut with RunAsAdmin flag
 $ctrlExe = 'C:\Program Files\CachyWin\cachywin-control.exe'
 if (Test-Path $ctrlExe) {
