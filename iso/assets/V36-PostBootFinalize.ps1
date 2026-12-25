@@ -5,12 +5,12 @@ Start-Transcript -Path $Log -Append -ErrorAction SilentlyContinue
 function W($m) { Write-Host "[$(Get-Date -Format 'HH:mm:ss')] $m" }
 
 W "=== V36-PostBootFinalize START (Universal Hardware-Adaptive Finalizer + Maintenance/Self-Heal v36) ==="
-# v39: su immagine golden gli assembly .NET sono gia' NGen'd e il component store e' gia' stato
-# ripulito (StartComponentCleanup/ResetBase) nel WIM: al deploy si salta NGEN + DISM ResetBase in [8]
-# (ridondanti, ~1-2 min di convergenza) mantenendo CompactOS (criterio di --verify). Su install normale
-# ($Golden=$false) il percorso resta invariato: NGEN + ResetBase completi come prima.
+# v39: su immagine golden gli assembly .NET sono gia' NGen'd nel WIM (native image cache a livello
+# macchina, sopravvive a /generalize): al deploy si salta solo NGEN executequeueditems in [8] (ridondante,
+# nessun effetto su disco/drift). DISM ResetBase resta eseguito anche su golden (vedi nota in [8]).
+# Su install normale ($Golden=$false) il percorso e' invariato.
 $Golden = Test-Path 'C:\ProgramData\CachyWin\golden-image.json'
-if ($Golden) { W 'GOLDEN image rilevata: in [8] salto NGEN + DISM ResetBase (gia nel WIM).' }
+if ($Golden) { W 'GOLDEN image rilevata: in [8] salto solo NGEN executequeueditems (gia nel WIM); ResetBase eseguito.' }
 Start-Sleep -Seconds 15
 
 # ---------------------------------------------------------------------------
@@ -510,7 +510,7 @@ foreach ($scr in @('Enable-IrqTuning.ps1','Tune-NetworkHardware.ps1','Tune-Nvidi
 # [8/10] Pre-compile .NET NGEN & Run DISM ResetBase + Confirm CompactOS
 # ---------------------------------------------------------------------------
 W "[8/10] Pre-compiling .NET NGEN queued items & running DISM ResetBase..."
-if ($Golden) { W "  golden: NGEN executequeueditems saltato (assembly gia' compilati nel WIM)" }
+if ($Golden) { W "  golden: NGEN executequeueditems saltato (native image cache gia' nel WIM; nessun effetto disco/drift)" }
 foreach ($ngen in @(
   'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\ngen.exe',
   'C:\Windows\Microsoft.NET\Framework\v4.0.30319\ngen.exe'
@@ -556,14 +556,14 @@ if ((Test-Path $wslRootfs) -and (Test-Path 'C:\ProgramData\CachyWin\WSL\Ubuntu\e
   W "  WSL staged rootfs removed: $(!(Test-Path $wslRootfs))"
 }
 
-if ($Golden) {
-  W "  golden: DISM StartComponentCleanup/ResetBase saltato (store gia' ripulito nel WIM)"
-} else {
-  $dismP = Start-Process -FilePath 'dism.exe' -ArgumentList '/Online /Cleanup-Image /StartComponentCleanup /ResetBase /Quiet' -PassThru -WindowStyle Hidden
-  if ($dismP) {
-    $null = $dismP.WaitForExit(300000)
-    W "  DISM ResetBase rc=$($dismP.ExitCode)"
-  }
+# v39: DISM StartComponentCleanup/ResetBase resta eseguito ANCHE su golden. Saltarlo guadagnava ~48 s
+# di convergenza ma lasciava il component store non ripulito: la prima manutenzione settimanale lo
+# ripuliva (28 s -> 75 s) con TrustedInstaller attivo -> drift audit +1 svc (WARN) e C: +0,45 GB. Il
+# guadagno non vale la regressione (misurato nell'E2E golden): qui si tiene lo store pulito a fine deploy.
+$dismP = Start-Process -FilePath 'dism.exe' -ArgumentList '/Online /Cleanup-Image /StartComponentCleanup /ResetBase /Quiet' -PassThru -WindowStyle Hidden
+if ($dismP) {
+  $null = $dismP.WaitForExit(300000)
+  W "  DISM ResetBase rc=$($dismP.ExitCode)"
 }
 $cmpState = (& compact.exe /compactos:query 2>&1) | Out-String
 if ($cmpState -notmatch 'in the Compact state') {
