@@ -1,12 +1,14 @@
 //! CachyWin session shell (HKCU Winlogon\Shell), used instead of explorer.exe when the WinRust bar is installed.
 //!
-//! It draws nothing: it starts `topbar` (WinRust) and `reshell`, then watches the bar. If the bar is missing or keeps
+//! It draws only the wallpaper; it starts `topbar` (WinRust) and `reshell`, then watches the bar. If the bar is missing or keeps
 //! dying, the user gets the Windows desktop back: HKCU Shell is set to explorer.exe and Explorer is started, so a broken
 //! bar can never leave a session without a shell. Other users are not touched (their shell stays the HKLM one).
 //!
 //! State for the verifier: %LOCALAPPDATA%\CachyWin\shell-state.txt (`mode=winrust|explorer`, `reason=`, `at=`).
 #![windows_subsystem = "windows"]
 mod autostart;
+mod desktop;
+mod hotkeys;
 use std::{
     env, fs,
     os::windows::process::CommandExt,
@@ -21,7 +23,10 @@ use windows_sys::Win32::{
         SystemInformation::GetLocalTime,
         Threading::CreateMutexW,
     },
-    UI::WindowsAndMessaging::FindWindowW,
+    UI::{
+        Shell::{SHAppBarMessage, ABM_SETSTATE, ABS_ALWAYSONTOP, APPBARDATA},
+        WindowsAndMessaging::{FindWindowW, ShowWindow, SW_SHOWNOACTIVATE},
+    },
 };
 
 const NO_WINDOW: u32 = 0x0800_0000;
@@ -95,8 +100,31 @@ fn explorer(reason: &str) {
         );
     }
     state("explorer", reason);
+    desktop::hide();
     let win = PathBuf::from(env::var_os("SystemRoot").unwrap_or_else(|| r"C:\Windows".into()));
     let _ = Command::new(win.join("explorer.exe")).spawn();
+    show_taskbar();
+}
+
+/// The bar hides the Windows taskbar and may have died without undoing it (or its exe is gone, so `--restore` cannot).
+fn show_taskbar() {
+    let t = Instant::now();
+    while t.elapsed() < START_WAIT {
+        sleep(Duration::from_millis(500));
+        unsafe {
+            let tray = FindWindowW(wide("Shell_TrayWnd").as_ptr(), std::ptr::null());
+            if !tray.is_null() {
+                sleep(Duration::from_secs(2)); // Explorer applies its saved auto-hide state while starting
+                let mut d: APPBARDATA = std::mem::zeroed();
+                d.cbSize = size_of::<APPBARDATA>() as u32;
+                d.hWnd = tray;
+                d.lParam = ABS_ALWAYSONTOP as isize;
+                SHAppBarMessage(ABM_SETSTATE, &mut d);
+                ShowWindow(tray, SW_SHOWNOACTIVATE);
+                return;
+            }
+        }
+    }
 }
 
 /// Whether one more start is allowed after the bar went away. `alive`: how long it had been up.
@@ -120,7 +148,8 @@ fn main() {
     if !bar.is_file() {
         explorer("topbar.exe missing");
     } else {
-        autostart::wallpaper();
+        desktop::show();
+        hotkeys::listen();
         start("topbar", &bar);
         if keys.is_file() {
             start("reshell", &keys);
@@ -128,6 +157,10 @@ fn main() {
         let mut restarts = 0;
         let mut up = wait_bar(START_WAIT);
         loop {
+            if !up && !bar.is_file() {
+                explorer("topbar.exe missing");
+                break;
+            }
             if up {
                 state("winrust", "ok");
                 autostart::all(); // after the bar: tray icons need it; a no-op when done already

@@ -1,5 +1,5 @@
 //! What explorer.exe does once per sign-in besides drawing: Run keys, RunOnce, Startup folders (entries switched off in
-//! Task Manager / Settings are skipped) and the wallpaper.
+//! Task Manager / Settings are skipped).
 use std::{env, ffi::OsStr, fs, os::windows::{ffi::OsStrExt, process::CommandExt}, path::PathBuf, process::Command, ptr::{null, null_mut}};
 use windows_sys::Win32::{
     Foundation::{CloseHandle, ERROR_SUCCESS},
@@ -9,7 +9,7 @@ use windows_sys::Win32::{
         RemoteDesktop::ProcessIdToSessionId,
         Threading::{CreateProcessW, PROCESS_INFORMATION, STARTUPINFOW},
     },
-    UI::{Shell::ShellExecuteW, WindowsAndMessaging::{SystemParametersInfoW, SPI_SETDESKWALLPAPER, SW_SHOWNORMAL}},
+    UI::{Shell::ShellExecuteW, WindowsAndMessaging::SW_SHOWNORMAL},
 };
 
 const CV: &str = r"Software\Microsoft\Windows\CurrentVersion";
@@ -59,6 +59,11 @@ pub fn is_off(data: &[u8]) -> bool {
     data.first().is_some_and(|b| b & 1 == 1)
 }
 
+pub fn default_value(path: &str) -> Option<String> {
+    let k = Key::open(HKEY_CURRENT_USER, path, KEY_READ)?;
+    k.values().into_iter().find(|(n, _, _)| n.is_empty()).and_then(|(_, t, d)| text(t, &d))
+}
+
 fn off_names(root: HKEY, sub: &str) -> Vec<String> {
     Key::open(root, &format!(r"{CV}\Explorer\StartupApproved\{sub}"), KEY_READ)
         .map(|k| k.values().into_iter().filter(|(_, _, d)| is_off(d)).map(|(n, _, _)| n.to_lowercase()).collect())
@@ -72,7 +77,7 @@ fn expand(s: &str) -> String {
 }
 
 /// A command line as Explorer runs it: a program first, then (scripts, documents, elevation needed) the shell's open verb.
-fn run(cmd: &str) {
+pub fn run(cmd: &str) {
     let cmd = expand(cmd);
     let mut line = wide(&cmd);
     unsafe {
@@ -161,14 +166,6 @@ fn mark(keys: &[String]) {
                 RegCloseKey(h);
             }
         }
-    }
-}
-
-/// Without Explorer the system itself paints the desktop, and it only reads BMP files: CachyWin-WinRust.ps1 converts the
-/// user's picture to this one. No file: plain background. The user's saved wallpaper setting is not changed.
-pub fn wallpaper() {
-    if let Some(p) = env::var_os("LOCALAPPDATA").map(|d| PathBuf::from(d).join(r"CachyWin\wallpaper.bmp")).filter(|p| p.is_file()) {
-        unsafe { SystemParametersInfoW(SPI_SETDESKWALLPAPER, 0, wide(p).as_mut_ptr().cast(), 0) };
     }
 }
 

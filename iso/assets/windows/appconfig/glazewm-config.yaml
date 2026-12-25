@@ -1,12 +1,13 @@
 # CachyWin v39 - GlazeWM (tiling window manager, Rust) default configuration
 # Based on the upstream sample config (glazewm v3.10.1). Changes vs upstream:
-#  - no Zebar (WebView2 bar, tens of MB): the native taskbar stays, so no 60px top gap
+#  - no Zebar (WebView2 bar, tens of MB): the WinRust bar reserves its own space, so no 60px top gap
 #  - tighter gaps, single focused-window border (cheap DWM attribute), no border on other windows
 #  - Alt+Enter opens WezTerm; Alt+E RustyFiles; Alt+B Helium; Alt+N Lite XL (App Paths names: CachyWin-AppConfig + Helium's own chrome.exe)
 #  - Alt+G Everything (find any file), Alt+C CachyWin Control
 #  - CachyWin Control, Argus, Everything, dialogs, installers and pickers float instead of tiling
 #  - UX: no Alt+Arrow (browser back/forward) and no Alt+D (address bar) bindings; focus = Alt+H/J/K/L.
 #    No Ctrl+Alt bindings at all: that is AltGr on Italian/European layouts (@ # [ ]).
+# Alt+Space is the WinRust search box, so cycle-focus (tiling/floating/fullscreen) is Alt+X.
 # Alt+Shift+P pauses tiling, Alt+Shift+E exits GlazeWM. Config: %USERPROFILE%\.glzr\glazewm\config.yaml
 general:
   startup_commands: []
@@ -87,11 +88,16 @@ window_rules:
       - window_process: { equals: 'StartMenuExperienceHost' }
       - window_process: { equals: 'SearchHost' }
       - window_process: { equals: 'LockApp' }
+      # WinRust bar, its panels and the Alt+Space / Win+R box: tiling them steals their focus
+      - window_process: { equals: 'topbar' }
+      - window_process: { equals: 'rs-launcher' }
+      - window_process: { equals: 'reshell' }
   - commands: ['set-floating --centered']
     match:
       # Small utility windows: control center, task manager, search, pickers, setup wizards
       - window_process: { equals: 'cachywin-control' }
       - window_process: { equals: 'argus' }
+      - window_process: { equals: 'rtaskmgr-win32' }
       - window_process: { equals: 'Everything' }
       - window_process: { equals: 'msiexec' }
       - window_process: { regex: '(?i)setup|install' }
@@ -144,7 +150,7 @@ keybindings:
   - commands: ['toggle-tiling-direction']
     bindings: ['alt+v']
   - commands: ['wm-cycle-focus']
-    bindings: ['alt+space']
+    bindings: ['alt+x']
   - commands: ['toggle-floating --centered']
     bindings: ['alt+shift+space']
   - commands: ['toggle-tiling']
