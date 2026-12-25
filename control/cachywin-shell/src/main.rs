@@ -6,6 +6,7 @@
 //!
 //! State for the verifier: %LOCALAPPDATA%\CachyWin\shell-state.txt (`mode=winrust|explorer`, `reason=`, `at=`).
 #![windows_subsystem = "windows"]
+mod autostart;
 use std::{
     env, fs,
     os::windows::process::CommandExt,
@@ -119,6 +120,7 @@ fn main() {
     if !bar.is_file() {
         explorer("topbar.exe missing");
     } else {
+        autostart::wallpaper();
         start("topbar", &bar);
         if keys.is_file() {
             start("reshell", &keys);
@@ -128,6 +130,7 @@ fn main() {
         loop {
             if up {
                 state("winrust", "ok");
+                autostart::all(); // after the bar: tray icons need it; a no-op when done already
                 let since = Instant::now();
                 while bar_up() {
                     sleep(CHECK);

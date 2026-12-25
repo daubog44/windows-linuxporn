@@ -34,6 +34,21 @@ if ($Install) {
   $exe = Find-Installer
   if ($exe) {
     $res.rc = Invoke-WinRust $exe (@('install') + $plugins + '--yes')
+    # without Explorer Windows paints the desktop itself, from BMP files only (cachywin-shell sets it at sign-in)
+    try {
+      $src = (Get-ItemProperty 'HKCU:\Control Panel\Desktop').Wallpaper
+      if ($src -and (Test-Path $src)) {
+        Add-Type -AssemblyName System.Drawing
+        New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\CachyWin" | Out-Null
+        $img = [Drawing.Image]::FromFile($src)
+        $k = [math]::Min([double]1, 1920 / $img.Width)
+        $bmp = New-Object Drawing.Bitmap ([int]($img.Width * $k)), ([int]($img.Height * $k)), ([Drawing.Imaging.PixelFormat]::Format24bppRgb)
+        $g = [Drawing.Graphics]::FromImage($bmp); $g.InterpolationMode = 'HighQualityBicubic'
+        $g.DrawImage($img, 0, 0, $bmp.Width, $bmp.Height)
+        $bmp.Save("$env:LOCALAPPDATA\CachyWin\wallpaper.bmp", [Drawing.Imaging.ImageFormat]::Bmp)
+        $g.Dispose(); $bmp.Dispose(); $img.Dispose()
+      }
+    } catch { $res.notes += "wallpaper: $($_.Exception.Message)" }
     # kept for -Rollback: C:\Installers is deleted at the end of AutoSetup
     if ($exe -notlike "$root\*") { Copy-Item $exe "$root\WinRust-$version.exe" -Force }
     if ((Test-Path $bar) -and (Test-Path $shellExe)) {
@@ -54,7 +69,7 @@ if ($Rollback) {
 $t = Get-ScheduledTask -TaskName 'WinRust-update' -EA SilentlyContinue
 if ($t -and $t.State -ne 'Disabled') { $t | Disable-ScheduledTask -EA SilentlyContinue | Out-Null; $t = Get-ScheduledTask -TaskName 'WinRust-update' -EA SilentlyContinue }
 $res.autoUpdateOff = (-not $t) -or ($t.State -eq 'Disabled')
-$files = [ordered]@{ 'topbar' = $bar; 'rust-search' = 'C:\Program Files\rs-search\rs.exe'; 'rtaskmgr-win32' = 'C:\Program Files\rtaskmgr\rtaskmgr-win32.exe'; 'cachywin-shell' = $shellExe }
+$files = [ordered]@{ 'topbar' = $bar; 'rust-search' = 'C:\Program Files\rs-search\rs.exe'; 'rtaskmgr-win32' = 'C:\Program Files\rtaskmgr\rtaskmgr-win32.exe'; 'rust-settings' = 'C:\Program Files\rust-settings\rust-settings.exe'; 'cachywin-shell' = $shellExe }
 $res.components = @($files.Keys | Where-Object { Test-Path $files[$_] })
 $res.shell = "$((Get-ItemProperty $wl -Name Shell -EA SilentlyContinue).Shell)"
 New-Item -ItemType Directory -Force -Path $root | Out-Null

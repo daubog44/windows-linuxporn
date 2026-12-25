@@ -121,7 +121,7 @@ try {
   $wrScript = 'C:\Program Files\CachyWin\CachyWin-WinRust.ps1'
   if (Test-Path $wrScript) {
     $wr = & $wrScript
-    $res.winRust = "components=$(@($wr.components).Count)/4 autoUpdateOff=$($wr.autoUpdateOff)"
+    $res.winRust = "components=$(@($wr.components).Count)/5 autoUpdateOff=$($wr.autoUpdateOff)"
     W "WinRust check: $($res.winRust)"
   } else { $res.winRust = 'missing' }
 } catch { $res.winRust = 'error'; W "WinRust ERR: $($_.Exception.Message)" }
