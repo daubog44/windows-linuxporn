@@ -11,8 +11,8 @@ ISO="${E2E_ISO:-/var/lib/vz/template/iso/_v36.iso}"
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 MANIFEST="$REPO/releases/manifest.json"
 test -f "$ISO" || { echo "NO ISO"; exit 1; }
-# E2E_VARIANT=netinstall: ISO montata come CD-ROM (o E2E_MEDIA=usb), rete attiva da subito, nessuno
-# strumento di attivazione: lo stato licenza e' solo riportato e non e' un criterio di esito.
+# E2E_VARIANT=netinstall: ISO montata come CD-ROM (o E2E_MEDIA=usb), rete attiva da subito. Include l'helper di
+# licenza offline del proprietario come la ISO offline: LicenseStatus=1 e' atteso ed e' criterio di esito (gate uguale).
 VARIANT="${E2E_VARIANT:-full}"
 MEDIA="${E2E_MEDIA:-cdrom}"
 LOG="${E2E_LOG:-/root/e2e_v36.log}"
@@ -122,8 +122,9 @@ qm start 9002
 
 STATUS_PS='$lic=(Get-CimInstance SoftwareLicensingProduct -Filter "PartialProductKey IS NOT NULL"|Select -First 1).LicenseStatus; $t1=[bool](Get-ScheduledTask -TaskName "*PostBootFinalize*" -EA 0); $t2=[bool](Get-ScheduledTask -TaskName "*Oem*" -EA 0); $pkg=(Test-Path "C:\Windows\Temp\pkg"); $m1=[bool](Get-ScheduledTask -TaskName "CachyWin-Maintenance" -EA 0); $m2=[bool](Get-ScheduledTask -TaskName "CachyWin-SelfHeal-WU" -EA 0); $gs=(Test-Path "C:\ProgramData\CachyWin\golden-state.json"); "LIC=$lic FIN=$t1 OEMT=$t2 PKG=$pkg MAINT=$m1 SELF=$m2 GS=$gs"'
 
+# netinstall usa lo stesso criterio dell'offline, LIC=1 incluso: la variante include l'helper di licenza del
+# proprietario (sources/oem ricopiato su CWNET) -> attivazione offline come la ISO offline.
 CONV_RE='LIC=1 FIN=False OEMT=False PKG=False MAINT=True SELF=True GS=True'
-[ "$VARIANT" = netinstall ] && CONV_RE='FIN=False OEMT=False PKG=False MAINT=True SELF=True GS=True'
 START_TS=$(date +%s); STREAK=0; OK=0; CONV_SEC=0
 # perf (roadmap 2 D): poll piu' fine (20s invece di 30s) per rilevare la convergenza appena i
 # marker compaiono, stesso tetto di attesa (210*20s ~= 140*30s). Il requisito 2-streak resta.
@@ -142,12 +143,10 @@ for i in $(seq 1 210); do
 done
 if [ $OK -eq 1 ]; then
   record "convergence" PASS "${CONV_SEC}s (finalizers cleared, tasks armed)"
+  record "license-status" PASS "LicenseStatus=1 (offline)"
   if [ "$VARIANT" = netinstall ]; then
-    record "license-status" INFO "$(echo "$RES" | grep -oE "LIC=[^ ]*") (attivazione con licenza valida a cura dell'utente)"
     NP=$(qgaps '$c=Get-Partition -DriveLetter C; "CWNET=$([bool](Get-Volume -FileSystemLabel CWNET -EA 0)) LOG=$(Test-Path C:\ProgramData\CachyWin\netinstall.log) CGB=$([math]::Round($c.Size/1GB,1)) DISKGB=$([math]::Round((Get-Disk $c.DiskNumber).Size/1GB,1))"')
     if echo "$NP" | grep -q "CWNET=False LOG=True"; then record "netinstall-cleanup" PASS "$NP"; else record "netinstall-cleanup" FAIL "$NP"; fi
-  else
-    record "license-status" PASS "LicenseStatus=1 (offline)"
   fi
 else
   record "convergence" FAIL "NOT CONVERGED within timeout"
@@ -260,11 +259,8 @@ EOF
   echo "  DevUser: $(summary_of "$DEV_VERIFY")"
   DEV_SUM=$(summary_of "$DEV_VERIFY")
   DEV_FAIL=$(fail_of "$DEV_VERIFY")
-  # netinstall: il check licenza del verifier fallisce finche' Windows non e' attivato. Si scala solo
-  # quella riga; il sommario riportato resta quello reale.
-  if [ "$VARIANT" = netinstall ] && echo "$DEV_VERIFY" | grep "FAIL" | grep -q "Provisioning OEM Windows IoT LTSC"; then
-    DEV_FAIL=$((DEV_FAIL-1)); DEV_SUM="$DEV_SUM (1 FAIL = Windows non attivato, atteso)"
-  fi
+  # netinstall include l'helper di licenza del proprietario come la ISO offline: il check licenza deve passare
+  # (LicenseStatus=1), quindi il gate e' lo stesso dell'offline (PASS=55 FAIL=0). Nessuna esclusione.
   echo "$DEV_VERIFY" | grep FAIL | head -10
   if [ -n "$DEV_SUM" ] && [ "${DEV_FAIL:-1}" = "0" ]; then
     record "verify-devuser" PASS "$DEV_SUM"

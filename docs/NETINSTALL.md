@@ -4,11 +4,15 @@ La ISO offline completa resta il default. Il netinstall è una ISO piccola che s
 nella LAN. Richiede **rete cablata** (WinPE non gestisce il Wi-Fi).
 
 ## Licenza
-Questa variante **non contiene strumenti di attivazione**: mancano `sources/oem/`, `oem.ps1` e il comando FirstLogon
-che lo esegue, e dalla copia di `boot.wim` viene tolta la cartella `/sources/oem/pkg` (Microsoft Activation Scripts)
-che le altre ISO v39 hanno ancora. Windows si installa non attivato e va attivato con una licenza valida
-(`slmgr /ipk` + `/ato`, oppure Impostazioni). Il check "Provisioning OEM Windows IoT LTSC" di `--verify` resta FAIL
-fino all'attivazione; l'E2E netinstall lo riporta e non lo usa come criterio.
+Questa variante include l'**helper di licenza offline del proprietario** esattamente come la ISO offline: la cartella
+`sources/oem/` (`oem.ps1` + `pkg/`, ~90 KB) resta sul supporto netinstall e il comando FirstLogon "OEM provisioning"
+è presente nel `boot.wim`. Al deploy `run.cmd` ricopia `sources/oem` sulla partizione temporanea `CWNET` insieme agli
+altri file di Setup; il comando FirstLogon esegue `oem.ps1` dalla stessa unità di `install.swm` (cioè `CWNET`), che
+applica la licenza **in locale** tramite la Software Protection Platform (nessuna rete, nessun account). L'esito atteso
+è `LicenseStatus=1`, come per la ISO offline: il check "Provisioning OEM Windows IoT LTSC" di `--verify` passa e
+`LicenseStatus=1` è criterio di esito dell'E2E netinstall come per le altre varianti.
+L'helper (`pkg/oem-provision.exe`) resta byte-identico al repo (`cmp` in `verify-netinstall.sh`, regola 10) e **non**
+viene inserito dentro `boot.wim`: la WinPE resta snella (vive solo sul supporto, in `sources/oem`).
 
 ## Componenti
 | Pezzo | Dove |

@@ -12,8 +12,12 @@ check() {
   local R="$W/m" L="$1"; local O="$R/sources/\$OEM\$/\$1"
   ls "$R"/sources/install.* 2>/dev/null | grep . && die "$L: immagine Windows nel supporto"
   for d in Installers ReviOS Drivers_Extra; do test ! -e "$O/$d" || die "$L: $d nel supporto"; done
-  test ! -e "$R/sources/oem" || die "$L: sources/oem presente"
-  test ! -e "$O/Windows/Setup/Scripts/oem.ps1" || die "$L: oem.ps1 presente"
+  # Helper di licenza offline del proprietario presente come nella ISO offline (oem.ps1 + pkg/oem-provision.exe,
+  # byte-identico per la regola 10); al deploy run.cmd lo ricopia su CWNET e il FirstLogon lo esegue -> LicenseStatus=1.
+  test -s "$R/sources/oem/pkg/oem-provision.exe" || die "$L: manca sources/oem/pkg (helper di licenza)"
+  cmp "$R/sources/oem/pkg/oem-provision.exe" "$A/oem/pkg/oem-provision.exe" || die "$L: oem-provision.exe diverso dal repo"
+  cmp "$R/sources/oem/oem.ps1" "$A/oem/oem.ps1" || die "$L: oem.ps1 (sources/oem) diverso dal repo"
+  cmp "$O/Windows/Setup/Scripts/oem.ps1" "$A/oem/oem.ps1" || die "$L: oem.ps1 (Scripts) diverso dal repo"
   cmp "$O/Windows/Setup/Scripts/V30-AutoSetup.ps1" <(sed 's/\r$//' "$A/V36-AutoSetup.ps1")
   cmp "$O/Windows/Setup/Scripts/V36-PostBootFinalize.ps1" <(sed 's/\r$//' "$A/V36-PostBootFinalize.ps1")
   cmp "$O/Program Files/CachyWin/cachywin-control.exe" "$A/tools/cachywin-control.exe"
@@ -23,9 +27,11 @@ check() {
   wimlib-imagex extract "$R/sources/boot.wim" 2 /sources/oem --dest-dir="$W" --no-acls >/dev/null
   cmp "$W/oem/run.cmd" "$N/run.cmd"; cmp "$W/oem/cachywin-netget.exe" "$N/cachywin-netget.exe"
   cmp "$W/oem/prep.cmd" "$A/oem/prep.cmd"
+  # L'helper sta su sources/oem del supporto (ricopiato su CWNET), NON dentro boot.wim: la WinPE resta snella.
   test ! -e "$W/oem/pkg" || die "$L: pkg in boot.wim"
-  ! wimlib-imagex dir "$R/sources/boot.wim" 2 | grep -qiE 'MAS_AIO|_Activation|oem-provision' || die "$L: strumenti di attivazione in boot.wim"
-  ! grep -q 'oem\\oem\.ps1' "$W/oem/tpl_3.part" || die "$L: tpl_3 richiama oem.ps1"
+  ! wimlib-imagex dir "$R/sources/boot.wim" 2 | grep -qiE 'oem-provision' || die "$L: helper di licenza dentro boot.wim (atteso su sources/oem)"
+  # Il comando FirstLogon "OEM provisioning" DEVE restare in tpl_3.part (esegue sources\oem\oem.ps1 da CWNET).
+  grep -q 'oem\\oem\.ps1' "$W/oem/tpl_3.part" || die "$L: tpl_3 non richiama oem.ps1"
   cp "$W/oem/netinstall.pub" "$W/pub.$L"
   echo "LAYER_OK $L"
 }

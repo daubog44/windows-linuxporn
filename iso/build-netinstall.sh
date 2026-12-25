@@ -4,7 +4,8 @@
 #   Uscite:   _v39_net.iso, _v39_net_usb.img, $NET_MIRROR_ROOT/v39/{manifest.json,manifest.sig,blobs/}
 # install.swm, Installers, ReviOS e Drivers_Extra vanno nel mirror; tutto il resto nella ISO. La ISO non contiene la copia
 # FAT32 (partizione appesa): per le chiavette UEFI c'e' l'immagine USB separata.
-# La variante NON include strumenti di attivazione: Windows va attivato con una licenza valida.
+# La variante include l'helper di licenza offline del proprietario come la ISO offline: sources/oem (oem.ps1 + pkg,
+# 90 KB) resta sul supporto e viene ricopiato sulla partizione CWNET insieme a Setup; l'esito atteso e' LicenseStatus=1.
 set -euo pipefail
 VER="${VER:-v39}"
 ISO_DIR=/var/lib/vz/template/iso
@@ -38,7 +39,10 @@ step "Stage da $SRC_ISO"
 mkdir -p "$SRC" "$STAGE" "$OEM" "$WORK/usb"
 mount -o ro,loop "$SRC_ISO" "$SRC"
 O='sources/$OEM$/$1'
-tar -C "$SRC" --exclude='./sources/install*.swm' --exclude='./sources/oem' --exclude="./$O/Installers" \
+# sources/oem (oem.ps1 + pkg/oem-provision.exe, 90 KB) resta sul supporto: e' l'helper di licenza offline del
+# proprietario, identico alla ISO offline. Al deploy run.cmd lo ricopia su CWNET con il resto di sources (robocopy),
+# e il comando FirstLogon lo esegue dalla stessa unita' di install.swm (la CWNET) -> LicenseStatus=1.
+tar -C "$SRC" --exclude='./sources/install*.swm' --exclude="./$O/Installers" \
     --exclude="./$O/ReviOS" --exclude="./$O/Drivers_Extra" \
     --exclude='./boot.catalog' -cf - . | tar -C "$STAGE" -xf -
 chmod -R u+w "$STAGE"
@@ -49,7 +53,7 @@ cp "$WORK/efi/efi/microsoft/boot/efisys_noprompt.bin" "$STAGE/efi/microsoft/boot
 umount "$WORK/efi"; chmod u+w "$STAGE/efi/microsoft/boot/efisys_noprompt.bin"
 echo "bc1df11a9148b4e3b60b32095ca3dc5d400ca0d16e2b43d3a8a0282a9e66c4d5  $STAGE/efi/microsoft/boot/efisys_noprompt.bin" | sha256sum -c --quiet
 S="$STAGE/$O/Windows/Setup/Scripts"
-rm -f "$S/oem.ps1"
+# oem.ps1 resta in Windows\Setup\Scripts (ScriptDst del retry OemActivatePostReboot), come la ISO offline.
 cp "$A/V36-AutoSetup.ps1" "$S/V30-AutoSetup.ps1"
 cp "$A/V36-PostBootFinalize.ps1" "$S/V36-PostBootFinalize.ps1"
 sed -i 's/\r$//' "$S/V30-AutoSetup.ps1" "$S/V36-PostBootFinalize.ps1"
@@ -57,16 +61,10 @@ mkdir -p "$STAGE/sources/netinstall"
 cp "$N/mirror.txt" "$STAGE/sources/netinstall/"
 
 step "boot.wim: launcher netinstall al posto di /sources/oem"
-cp "$A/oem/prep.cmd" "$A/oem/tpl_1.part" "$A/oem/tpl_2.part" "$N/run.cmd" "$N/cachywin-netget.exe" "$OEM/"
+# tpl_3.part copiato invariato: il comando FirstLogon "OEM provisioning" esegue sources\oem\oem.ps1 dalla stessa
+# unita' di install.swm. Al deploy netinstall quell'unita' e' la CWNET, dove run.cmd ha ricopiato sources/oem (helper).
+cp "$A/oem/prep.cmd" "$A/oem/tpl_1.part" "$A/oem/tpl_2.part" "$A/oem/tpl_3.part" "$N/run.cmd" "$N/cachywin-netget.exe" "$OEM/"
 echo "$PUB" > "$OEM/netinstall.pub"
-python3 - "$A/oem/tpl_3.part" "$OEM/tpl_3.part" <<'PY'
-import re, sys
-t = open(sys.argv[1], encoding="utf-8", newline="").read()
-# il comando FirstLogon che esegue sources\oem\oem.ps1 non ha senso senza quella cartella
-t, n = re.subn(r"[ \t]*<SynchronousCommand wcm:action=\"add\">(?:(?!</SynchronousCommand>).)*?oem\\oem\.ps1.*?</SynchronousCommand>\r?\n", "", t, flags=re.S)
-assert n == 1, f"attesa 1 occorrenza, trovate {n}"
-open(sys.argv[2], "w", encoding="utf-8", newline="").write(t)
-PY
 { cat "$OEM/tpl_1.part"; printf 0; cat "$OEM/tpl_2.part"; printf 3; cat "$OEM/tpl_3.part"; } > "$WORK/unattend.xml"
 python3 -c 'import sys,xml.dom.minidom as m; m.parse(sys.argv[1])' "$WORK/unattend.xml"
 wimlib-imagex update "$STAGE/sources/boot.wim" 2 --rebuild >/dev/null <<EOF

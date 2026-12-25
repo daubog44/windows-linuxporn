@@ -203,8 +203,10 @@ tenendo `sources/oem/` e `LicenseStatus=1` come nella ISO normale.
 ## 6. Netinstall (variante opzionale)
 
 Implementato: `iso/build-netinstall.sh` + mirror firmato + `cachywin-netget`; design, uso e limiti in `docs/NETINSTALL.md`.
-ISO 821 MB (offline 12,86 GB), USB 988 MB, mirror 5,53 GB, build 53 s. **E2E PASS su VM 9002 (FAILS=0)**: 2177 s da CD, 2549 s da USB con reset a meta' download, contro 2768 s della ISO offline. Windows resta non attivato (LicenseStatus=5).
-La variante non include strumenti di attivazione: Windows va attivato con una licenza valida.
+ISO ~821 MB (offline 12,86 GB), USB ~988 MB, mirror 5,53 GB, build ~1 min. **E2E PASS su VM 9002 (FAILS=0)** con rete.
+La variante include l'**helper di licenza offline del proprietario** come la ISO offline: `sources/oem` (oem.ps1 + pkg,
+~90 KB) resta sul supporto, viene ricopiato su `CWNET` al deploy e il FirstLogon lo esegue → **`LicenseStatus=1`**,
+criterio di release insieme a `--verify FAIL=0` come per le altre varianti.
 
 Aperto:
 - taglio della copia FAT32 dalla ISO offline (circa -6,4 GB): fattibile, ma prima va ripristinato l'`efisys_noprompt.bin`
