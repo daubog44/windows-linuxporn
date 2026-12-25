@@ -142,6 +142,39 @@
                                          "perf":  "Primo boot piu' snello (commit ab6276a): V36-AutoSetup salta gli installer machine-wide gia' nel WIM (7-Zip/Git/Node/Python/Everything/Argus/WezTerm/DigUp; collegamenti/chiavi per-utente sempre riscritti; idempotente), V36-PostBootFinalize salta solo NGEN su golden (ResetBase mantenuto). Convergenza 2098s -> 1975s (-123s). Variante scartata (salto anche ResetBase): 1908s ma drift +1 svc (WARN) + maintenance 28->75s + C: +0.45GB. Split WIM cache HIT (0s). Audit golden pulito: DevUser 55/0/0, drift 0.",
                                          "notes":  "Golden VM-optimized ricostruita dal WIM esistente (70c4cffe, nessuna ri-cattura) + SRC=_v39.iso. Convergenza 1975s (ReviOS saltato nel WIM + installer-skip) vs 2768s ISO normale. 0->QGA ~1201s (apply WIM LZX + OOBE) e LIC=1 ~1270s restano il pavimento (fuori dagli step CachyWin)."
                                      }
+                     },
+                     {
+                         "version":  "v39",
+                         "variant":  "netinstall",
+                         "variantNote":  "Variante opzionale: richiede rete cablata e mirror LAN. NON include strumenti di attivazione: Windows va attivato con una licenza valida. La ISO offline resta il default.",
+                         "releasedAt":  "2026-12-25T06:48:00+01:00",
+                         "commit":  "12fc108",
+                         "iso":  {
+                                     "file":  "/var/lib/vz/template/iso/_v39_net.iso",
+                                     "size":  821215232,
+                                     "sha256":  "7ab9e75c5ff2e2a96939eb407a09b37e23e17f9e6d0eb211fc67daa3b5f2468d"
+                                 },
+                         "usbImg":  {
+                                        "file":  "/var/lib/vz/template/iso/_v39_net_usb.img",
+                                        "size":  987758592,
+                                        "sha256":  "6c410debda2fbe9924260a3952ac3bcf0ad2eba7bc9eb793ffd046bb84afbd9c"
+                                    },
+                         "mirror":  {
+                                        "manifest":  "/var/lib/vz/netinstall/v39/manifest.json",
+                                        "sha256":  "124b9ad5ebfb8d583982ae34df9999840fe534c91e619bb4d6babab8a45b3134",
+                                        "files":  407,
+                                        "bytes":  5526047321
+                                    },
+                         "metrics":  {
+                                         "e2e":  "install pulita in rete su VM 9002 da CD, E2E_RESULT=PASS (FAILS=0)",
+                                         "convergenceSec":  2177,
+                                         "verify":  "DevUser PASS=54 WARN=0 FAIL=1; SYSTEM PASS=50 WARN=0 FAIL=5. Il FAIL DevUser e' il check licenza (LicenseStatus=5, Windows non attivato), escluso dal gate di questa variante",
+                                         "maintenance":  "status=ok durationSec=29.3 drift=0",
+                                         "selfHeal":  "status=ok durationSec=16.7 policies=15/15",
+                                         "ramUsedMB10min":  1039,
+                                         "cUsedGB":  11.79,
+                                         "usbImg":  "avvio, attesa col mirror spento (disco intatto) e download provati; installazione completa provata solo dalla ISO"
+                                     }
                      }
                  ]
 }

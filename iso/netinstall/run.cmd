@@ -19,8 +19,9 @@ set NG=X:\sources\oem\cachywin-netget.exe
 set PUB=X:\sources\oem\netinstall.pub
 set NLOG=X:\Windows\Temp\netinstall.log
 set MEDIA=
+rem La CWNET di un tentativo interrotto contiene anche lei mirror.txt, forse troncato: non e' il supporto.
 for %%D in (C D E F G H I J K L M N O P Q R S T U V W Y Z) do (
-  if not defined MEDIA if exist "%%D:\sources\netinstall\mirror.txt" set MEDIA=%%D:
+  if not defined MEDIA if exist "%%D:\sources\netinstall\mirror.txt" if not exist "%%D:\CWNET.marker" set MEDIA=%%D:
 )
 if not defined MEDIA (
   set MSG=supporto netinstall non trovato
@@ -77,7 +78,8 @@ echo cachywin-netinstall> N:\CWNET.marker
 echo %DATE% %TIME% staging=%NET% >> %NLOG%
 rem /A-:R obbligatorio: da CD i file sono in sola lettura e l'unattend non potrebbe riscrivere
 rem FirstLogon.ps1 in Windows\Setup\Scripts [AutoSetup non partirebbe].
-robocopy %MEDIA%\sources %NET%\sources /E /XF boot.wim /A-:R /R:2 /W:2 /NFL /NDL /NJH /NP
+rem /IS /IT ricopia sempre tutto: dopo uno spegnimento brusco una copia precedente puo' essere corrotta.
+robocopy %MEDIA%\sources %NET%\sources /E /XF boot.wim /A-:R /IS /IT /R:2 /W:2 /NFL /NDL /NJH /NP
 if errorlevel 8 (
   set MSG=copia dei file di Setup fallita
   goto :FATAL

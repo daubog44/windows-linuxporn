@@ -203,7 +203,7 @@ tenendo `sources/oem/` e `LicenseStatus=1` come nella ISO normale.
 ## 6. Netinstall (variante opzionale)
 
 Implementato: `iso/build-netinstall.sh` + mirror firmato + `cachywin-netget`; design, uso e limiti in `docs/NETINSTALL.md`.
-ISO 821 MB (offline 12,86 GB), USB 988 MB, mirror 5,53 GB, build 40 s. **Esito E2E: vedi manifest (`variant: netinstall`).**
+ISO 821 MB (offline 12,86 GB), USB 988 MB, mirror 5,53 GB, build 49 s. **E2E PASS su VM 9002 (FAILS=0), convergenza 2177 s contro 2768 s**; Windows resta non attivato (LicenseStatus=5).
 La variante non include strumenti di attivazione: Windows va attivato con una licenza valida.
 
 Aperto:
