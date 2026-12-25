@@ -585,6 +585,24 @@ try {
   }
 } catch {}
 
+# Netinstall: rimuove la partizione temporanea CWNET (solo se sullo stesso disco di C:, subito dopo
+# C: e col marcatore del launcher WinPE) e restituisce lo spazio a C:. Nessun effetto sulle altre ISO.
+try {
+  $cw = Get-Volume -FileSystemLabel 'CWNET' -ErrorAction SilentlyContinue | Select-Object -First 1
+  if ($cw) {
+    $cwPart = $cw | Get-Partition -ErrorAction Stop
+    $cPart = Get-Partition -DriveLetter C -ErrorAction Stop
+    $marker = Test-Path -LiteralPath ($cw.Path + 'CWNET.marker')
+    if ($marker -and $cwPart.DiskNumber -eq $cPart.DiskNumber -and $cwPart.PartitionNumber -eq ($cPart.PartitionNumber + 1)) {
+      Copy-Item -LiteralPath ($cw.Path + 'netinstall.log') 'C:\ProgramData\CachyWin\netinstall.log' -Force -ErrorAction SilentlyContinue
+      $cwPart | Remove-Partition -Confirm:$false -ErrorAction Stop
+      $max = (Get-PartitionSupportedSize -DriveLetter C -ErrorAction Stop).SizeMax
+      Resize-Partition -DriveLetter C -Size $max -ErrorAction Stop
+      W "  Netinstall: CWNET rimossa, C: esteso a $([math]::Round($max/1GB,1)) GB"
+    } else { W '  Netinstall: volume CWNET non riconosciuto, lasciato intatto' }
+  }
+} catch { W "  Netinstall CWNET ERR: $($_.Exception.Message)" }
+
 foreach ($dir in @('C:\ReviOS','C:\Installers','C:\Drivers_Extra','C:\Licenses','C:\Dev','C:\wimwork','C:\build_gpui')) {
   if (Test-Path $dir) { Remove-Item $dir -Recurse -Force -EA 0 }
 }

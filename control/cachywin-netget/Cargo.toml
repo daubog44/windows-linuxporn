@@ -1,0 +1,19 @@
+[package]
+name = "cachywin-netget"
+version = "0.1.0"
+edition = "2021"
+description = "CachyWin netinstall downloader for WinPE: signed manifest (Ed25519) + SHA256, resume, mirror fallback"
+
+[dependencies]
+ed25519-dalek = { version = "2", default-features = false, features = ["std"] }
+sha2 = "0.10"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+ureq = { version = "2", default-features = false }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

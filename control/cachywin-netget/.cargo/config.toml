@@ -1,0 +1,3 @@
+# WinPE non ha il runtime VC++: CRT statico obbligatorio.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

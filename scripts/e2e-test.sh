@@ -11,6 +11,10 @@ ISO="${E2E_ISO:-/var/lib/vz/template/iso/_v36.iso}"
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 MANIFEST="$REPO/releases/manifest.json"
 test -f "$ISO" || { echo "NO ISO"; exit 1; }
+# E2E_VARIANT=netinstall: ISO montata come CD-ROM (o E2E_MEDIA=usb), rete attiva da subito, nessuno
+# strumento di attivazione: lo stato licenza e' solo riportato e non e' un criterio di esito.
+VARIANT="${E2E_VARIANT:-full}"
+MEDIA="${E2E_MEDIA:-cdrom}"
 LOG="${E2E_LOG:-/root/e2e_v36.log}"
 : > "$LOG"
 exec > >(tee -a "$LOG") 2>&1
@@ -99,18 +103,27 @@ echo "=== [$(date)] Recreate VM 9002 offline with _v36.iso ==="
 qm stop 9002 --skiplock 1 2>/dev/null || true
 sleep 2
 qm destroy 9002 --purge 1 2>/dev/null || true
+if [ "$VARIANT" = netinstall ]; then
+  NIC="virtio=BC:24:11:F3:17:A9,bridge=vmbr0"
+else NIC="virtio=BC:24:11:F3:17:A9,bridge=vmbr0,link_down=1"; fi
+if [ "$VARIANT" = netinstall ] && [ "$MEDIA" = cdrom ]; then
+  NETBOOT=(--net0 "$NIC" --ide2 "$ISO,media=cdrom" --boot "order=sata0;ide2")
+else
+  NETBOOT=(--net0 "$NIC" --boot order=sata0
+    --args "-drive file=$ISO,if=none,id=us,format=raw,readonly=on -device usb-storage,drive=us,bootindex=0")
+fi
 qm create 9002 --name v36-test --memory 4096 --cores 4 --ostype win11 --machine q35 --bios ovmf \
   --scsihw virtio-scsi-pci --agent enabled=1 --serial0 socket --vga std --cpu host \
   --efidisk0 local-zfs:1,efitype=4m,pre-enrolled-keys=1 \
   --tpmstate0 local-zfs:4,version=v2.0 \
   --sata0 local-zfs:40 --sata1 local-zfs:10 \
-  --net0 virtio=BC:24:11:F3:17:A9,bridge=vmbr0,link_down=1 \
-  --boot order=sata0 \
-  --args "-drive file=$ISO,if=none,id=us,format=raw,readonly=on -device usb-storage,drive=us,bootindex=0"
+  "${NETBOOT[@]}"
 qm start 9002
 
 STATUS_PS='$lic=(Get-CimInstance SoftwareLicensingProduct -Filter "PartialProductKey IS NOT NULL"|Select -First 1).LicenseStatus; $t1=[bool](Get-ScheduledTask -TaskName "*PostBootFinalize*" -EA 0); $t2=[bool](Get-ScheduledTask -TaskName "*Oem*" -EA 0); $pkg=(Test-Path "C:\Windows\Temp\pkg"); $m1=[bool](Get-ScheduledTask -TaskName "CachyWin-Maintenance" -EA 0); $m2=[bool](Get-ScheduledTask -TaskName "CachyWin-SelfHeal-WU" -EA 0); $gs=(Test-Path "C:\ProgramData\CachyWin\golden-state.json"); "LIC=$lic FIN=$t1 OEMT=$t2 PKG=$pkg MAINT=$m1 SELF=$m2 GS=$gs"'
 
+CONV_RE='LIC=1 FIN=False OEMT=False PKG=False MAINT=True SELF=True GS=True'
+[ "$VARIANT" = netinstall ] && CONV_RE='FIN=False OEMT=False PKG=False MAINT=True SELF=True GS=True'
 START_TS=$(date +%s); STREAK=0; OK=0; CONV_SEC=0
 # perf (roadmap 2 D): poll piu' fine (20s invece di 30s) per rilevare la convergenza appena i
 # marker compaiono, stesso tetto di attesa (210*20s ~= 140*30s). Il requisito 2-streak resta.
@@ -120,7 +133,7 @@ for i in $(seq 1 210); do
   if qm guest cmd 9002 ping >/dev/null 2>&1; then
     RES=$(qgaps "$STATUS_PS")
     echo "[$i | ${EL}s] QGA=yes | $RES"
-    if echo "$RES" | grep -q 'LIC=1 FIN=False OEMT=False PKG=False MAINT=True SELF=True GS=True'; then
+    if echo "$RES" | grep -qE "$CONV_RE"; then
       STREAK=$((STREAK + 1)); [ $STREAK -ge 2 ] && { OK=1; CONV_SEC=$EL; echo "=== CONVERGED at ${EL}s ==="; break; }
     else STREAK=0; fi
   else
@@ -128,8 +141,14 @@ for i in $(seq 1 210); do
   fi
 done
 if [ $OK -eq 1 ]; then
-  record "convergence" PASS "${CONV_SEC}s (LIC=1, finalizers cleared, tasks armed)"
-  record "license-status" PASS "LicenseStatus=1 (offline)"
+  record "convergence" PASS "${CONV_SEC}s (finalizers cleared, tasks armed)"
+  if [ "$VARIANT" = netinstall ]; then
+    record "license-status" INFO "$(echo "$RES" | grep -oE "LIC=[^ ]*") (attivazione con licenza valida a cura dell'utente)"
+    NP=$(qgaps '$c=Get-Partition -DriveLetter C; "CWNET=$([bool](Get-Volume -FileSystemLabel CWNET -EA 0)) LOG=$(Test-Path C:\ProgramData\CachyWin\netinstall.log) CGB=$([math]::Round($c.Size/1GB,1)) DISKGB=$([math]::Round((Get-Disk $c.DiskNumber).Size/1GB,1))"')
+    if echo "$NP" | grep -q "CWNET=False LOG=True"; then record "netinstall-cleanup" PASS "$NP"; else record "netinstall-cleanup" FAIL "$NP"; fi
+  else
+    record "license-status" PASS "LicenseStatus=1 (offline)"
+  fi
 else
   record "convergence" FAIL "NOT CONVERGED within timeout"
   finish
@@ -241,6 +260,12 @@ EOF
   echo "  DevUser: $(summary_of "$DEV_VERIFY")"
   DEV_SUM=$(summary_of "$DEV_VERIFY")
   DEV_FAIL=$(fail_of "$DEV_VERIFY")
+  # netinstall: il check licenza del verifier fallisce finche' Windows non e' attivato. Si scala solo
+  # quella riga; il sommario riportato resta quello reale.
+  if [ "$VARIANT" = netinstall ] && echo "$DEV_VERIFY" | grep "FAIL" | grep -q "Provisioning OEM Windows IoT LTSC"; then
+    DEV_FAIL=$((DEV_FAIL-1)); DEV_SUM="$DEV_SUM (1 FAIL = Windows non attivato, atteso)"
+  fi
+  echo "$DEV_VERIFY" | grep FAIL | head -10
   if [ -n "$DEV_SUM" ] && [ "${DEV_FAIL:-1}" = "0" ]; then
     record "verify-devuser" PASS "$DEV_SUM"
   elif [ -n "$DEV_SUM" ]; then
