@@ -75,7 +75,9 @@ echo cachywin-netinstall> N:\CWNET.marker
 
 :HAVE_NET
 echo %DATE% %TIME% staging=%NET% >> %NLOG%
-robocopy %MEDIA%\sources %NET%\sources /E /XF boot.wim /R:2 /W:2 /NFL /NDL /NJH /NP
+rem /A-:R obbligatorio: da CD i file sono in sola lettura e l'unattend non potrebbe riscrivere
+rem FirstLogon.ps1 in Windows\Setup\Scripts [AutoSetup non partirebbe].
+robocopy %MEDIA%\sources %NET%\sources /E /XF boot.wim /A-:R /R:2 /W:2 /NFL /NDL /NJH /NP
 if errorlevel 8 (
   set MSG=copia dei file di Setup fallita
   goto :FATAL

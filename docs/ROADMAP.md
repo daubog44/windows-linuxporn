@@ -200,17 +200,20 @@ La pipeline è in `golden/` (Audit Mode → convergenza → sysprep `/generalize
 La ISO golden include la cartella OEM come la ISO normale: **`scripts/release.sh --golden` esegue build, cattura ed E2E con lo stesso flusso**
 tenendo `sources/oem/` e `LicenseStatus=1` come nella ISO normale.
 
-## 6. Netinstall (proposta)
+## 6. Netinstall (variante opzionale)
 
-Una ISO piccola (WinPE ~500 MB) che scarica `install.wim` da un server della LAN (HTTP o SMB su Proxmox) e lo applica.
-Pro: ISO minuscola, aggiornare l'immagine non richiede di riscrivere la chiavetta. Contro: va contro il default
-"100% offline" e richiede LAN e driver di rete in WinPE. Proposta: **seconda ISO opzionale**, con la ISO offline che
-resta quella principale. Passi: WinPE da ADK, `startnet.cmd` → `wpeutil InitializeNetwork` → `net use` / `curl` → `dism /Apply-Image`
-→ stesso `autounattend` e stessi `$OEM$`.
+Implementato: `iso/build-netinstall.sh` + mirror firmato + `cachywin-netget`; design, uso e limiti in `docs/NETINSTALL.md`.
+ISO 821 MB (offline 12,86 GB), USB 988 MB, mirror 5,53 GB, build 40 s. **Esito E2E: vedi manifest (`variant: netinstall`).**
+La variante non include strumenti di attivazione: Windows va attivato con una licenza valida.
+
+Aperto:
+- taglio della copia FAT32 dalla ISO offline (circa -6,4 GB): fattibile, ma prima va ripristinato l'`efisys_noprompt.bin`
+  Microsoft per l'avvio da CD, e `_v39.iso` non sarebbe piu' scrivibile con `dd` su USB;
+- mirror persistente al riavvio dell'host, backup della chiave di firma, prova su PC fisico.
 
 ## 7. Backlog prioritizzato
 
 - **P0** Misura RAM con desktop + GlazeWM attivo · E2E clean install v39 · prova di GlazeWM in una sessione desktop.
 - **P1** Revisione dei 103 task rimanenti · WebView2 runtime aggiornato · tempo di boot · verifica che il CLR non si carichi più.
 - **P2** `wslsettings` · servizi rimanenti con test · AutoLogger/minifilter · rimozione Photo Viewer legacy.
-- **P3** SystemApps residue · WDAC audit · netinstall · Nushell opzionale.
+- **P3** SystemApps residue · WDAC audit · Nushell opzionale.
