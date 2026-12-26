@@ -63,6 +63,13 @@ di hardware importante: rifare la ISO di ripristino e riavviarci il PC. Un backu
 - Un disco sempre collegato non protegge da un ransomware: tenere una copia scollegata o su un NAS con snapshot.
 - Costo di Veeam: circa 730 MB su disco e 100 MB di RAM (servizio e icona). Kopia non resta in memoria.
 
+## Cosa e' stato provato
+
+Su VM 9002 (UEFI, Secure Boot): ciclo completo con Veeam, dall'immagine su un secondo disco interno al ripristino dalla ISO sullo stesso
+disco (4 min 37 s), e copia/ripristino con Kopia, anche di un file aperto. La Recovery ISO della VM **non aveva la rete** (driver VirtIO):
+su un PC controllarlo prima di affidarsi a un NAS. **Non provati**: NAS con credenziali, disco vuoto, hardware diverso, chiavetta USB,
+BitLocker, UrBackup e Hasleo.
+
 ## Perche' questi strumenti
 
 | Strumento | Esito |
