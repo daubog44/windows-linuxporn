@@ -191,6 +191,16 @@ try {
   W ("  C: used={0:N1}GB free={1:N1}GB (CompactOS disattivato: WIM conterra' file piani)" -f ($used/1GB),($free/1GB))
 } catch { W ("  ATTENZIONE: decompressione CompactOS fallita: " + $_.Exception.Message) }
 
+# --- [6.6] v40: file piani anche nelle cartelle app (LZX = WOF, stesso problema di CompactOS) e WinRust tolto:
+# i suoi task portano il SID dell'utente di deploy, che non esistera' piu'. V36-AutoSetup lo reinstalla dal payload.
+foreach ($step in @(@('CachyWin-WinRust.ps1', @{ Rollback = $true }), @('CachyWin-DiskCompact.ps1', @{ Undo = $true; MaxSeconds = 900 }))) {
+  $f = Join-Path 'C:\Program Files\CachyWin' $step[0]; $a = $step[1]
+  if (Test-Path $f) {
+    try { $r = & $f @a; W ("  [6.6] " + $step[0] + ' ' + ($r | ConvertTo-Json -Compress -Depth 3)) }
+    catch { W ("  [6.6] ATTENZIONE " + $step[0] + ': ' + $_.Exception.Message) }
+  }
+}
+
 # --- [7] Rimozione account di deploy + sysprep /generalize /oobe /shutdown ----
 # CRITICO per il DEPLOY golden: un'immagine generalizzata NON deve contenere gli account locali
 # che l'autounattend ricrea nel pass oobeSystem. Se DevUser (e il temporaneo defaultuser0) restano

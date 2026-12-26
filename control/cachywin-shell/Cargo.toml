@@ -1,6 +1,6 @@
 [package]
 name = "cachywin-shell"
-version = "0.1.2"
+version = "0.1.5"
 edition = "2021"
 description = "CachyWin session shell: starts and guards the WinRust bar in place of explorer.exe, gives the session back to Explorer if the bar fails"
 
@@ -10,7 +10,9 @@ features = [
   "Win32_Foundation",
   "Win32_Graphics_Gdi",
   "Win32_Security",
+  "Win32_System_Diagnostics_ToolHelp",
   "Win32_System_Environment",
+  "Win32_System_EventLog",
   "Win32_System_Registry",
   "Win32_System_RemoteDesktop",
   "Win32_System_Threading",

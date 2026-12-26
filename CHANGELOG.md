@@ -3,6 +3,21 @@
 Documentazione tecnica completa delle modifiche, degli script, delle chiavi di registro e dei benchmark verificati end-to-end in ambiente Proxmox/KVM (VM `9002`, installazione 100% offline con `link_down=1` e zero interazioni manuali).
 
 ---
+## v40 (in sviluppo, 2026-12-26, non rilasciata) - Shell WinRust al posto di Explorer, LZX sulle app
+
+Provata su VM 9002 sopra un'installazione v39 esistente. **Nessuna ISO costruita e nessuna E2E da installazione pulita.**
+
+- **WinRust 0.8.9 come shell di sessione** (`CachyWin-WinRust.ps1`, dettagli in `docs/WINRUST.md`): `topbar`, `rust-search`, `rtaskmgr-win32`, `rust-settings`. `WinRust.exe` ufficiale, SHA256 `483504e5...dc19` uguale al manifest della release e al digest GitHub, ricontrollato prima di ogni uso. Esclusi rust-explorer, wintools, photoview, wiztree, rust-shortcuts, debloat, purge.
+  - Il task `WinRust-update` (SYSTEM, ogni ora, da internet) viene disattivato: la versione resta quella provata.
+  - `taskmgr.exe` apre `rtaskmgr-win32`; Argus resta installato.
+- **`cachywin-shell.exe`** (Rust, nuovo): shell in `HKCU\...\Winlogon`, solo per l'utente. Avvia e sorveglia `topbar`; fa ciò che faceva Explorer: chiavi `Run`/`RunOnce` ed Esecuzione automatica (rispettando le voci disattivate), sfondo, Win+E su RustyFiles, e, solo quando serve, `ShellAppRuntime` per Impostazioni di Windows e app Store (prima apertura ~10 s, con un avviso di errore del programma che le chiama; sempre attivo costerebbe ~80 MB: 930 MB a 10 min). Se la barra non parte o continua a chiudersi rimette Explorer come shell con la sua taskbar (23 s con `topbar.exe` mancante).
+- **GlazeWM**: ignora i pannelli WinRust (Win+R perdeva il focus); Alt+Spazio passa alla ricerca, `wm-cycle-focus` va su Alt+X.
+- **`CachyWin-DiskCompact.ps1`** (nuovo): LZX sulle cartelle statiche delle app, nel finalizer (massimo 240 s, bassa priorità) e nella manutenzione settimanale. WinSxS, `Windows\` e ProgramData non vengono toccati. `C:\Windows\Installer` provato e scartato (rapporto 1,0).
+- **Golden**: prima della cattura `capture-golden.ps1` espande i file LZX e toglie WinRust. Non provato.
+- **CachyWin Control 0.40.0**: check componenti WinRust, shell di sessione, compressione LZX; Task Manager atteso = `rtaskmgr-win32`.
+- **Misure (VM 9002, 4 GB, desktop aperto, 10 min dal boot, processo di misura escluso)**: RAM **928 -> 851 MB**; C: **11,79 -> 10,34 GB**. `--verify` DevUser PASS=57 FAIL=1, poi PASS=56 WARN=1 FAIL=1: il FAIL è la lettera del lettore CD vuoto lasciato dal test (al primo giro anche `C:\Installers`), il WARN sono i 6 task WinRust assenti dal riferimento drift della v39; manutenzione ok in 36,9 s; Docker in WSL2 ok.
+- **Limiti noti**: nessuna icona sul desktop (le disegnava Explorer); dopo la prima apertura delle Impostazioni di Windows gli ~80 MB restano occupati fino alla disconnessione. Win+I apre rust-settings e non li consuma.
+
 ## v39 (in sviluppo, 2026-12-21) - App preconfigurate, GlazeWM, Lite XL, niente WMP/Notepad
 
 - **Netinstall (roadmap punto 3, variante opzionale; la ISO offline resta il default)**: `iso/build-netinstall.sh` ricava da `_v39.iso` una ISO da **821 MB** (contro 12,86 GB) e un'immagine USB da 988 MB. `install.swm`, Installers, ReviOS e driver extra (407 file, 5,53 GB) stanno su un mirror HTTP in LAN, con manifest firmato Ed25519 e SHA256 per file.

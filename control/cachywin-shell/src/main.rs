@@ -6,6 +6,7 @@
 //!
 //! State for the verifier: %LOCALAPPDATA%\CachyWin\shell-state.txt (`mode=winrust|explorer`, `reason=`, `at=`).
 #![windows_subsystem = "windows"]
+mod apps;
 mod autostart;
 mod desktop;
 mod hotkeys;
@@ -86,6 +87,10 @@ fn state(mode: &str, reason: &str) {
     }
 }
 
+fn end(exe: &str) {
+    let _ = Command::new(system32("taskkill.exe")).args(["/f", "/im", exe]).creation_flags(NO_WINDOW).status();
+}
+
 /// Explorer becomes the shell only when Winlogon\Shell names it: the value first, then the process.
 fn explorer(reason: &str) {
     let v = wide("explorer.exe");
@@ -101,6 +106,8 @@ fn explorer(reason: &str) {
     }
     state("explorer", reason);
     desktop::hide();
+    end("ShellAppRuntime.exe"); // it holds the shell window: gone before Explorer can be the shell again (see `apps`)
+    sleep(Duration::from_millis(500));
     let win = PathBuf::from(env::var_os("SystemRoot").unwrap_or_else(|| r"C:\Windows".into()));
     let _ = Command::new(win.join("explorer.exe")).spawn();
     show_taskbar();
@@ -150,11 +157,13 @@ fn main() {
     } else {
         desktop::show();
         hotkeys::listen();
+        apps::listen(system32("ShellAppRuntime.exe"));
         start("topbar", &bar);
         if keys.is_file() {
             start("reshell", &keys);
         }
         let mut restarts = 0;
+        let mut hosted = false;
         let mut up = wait_bar(START_WAIT);
         loop {
             if !up && !bar.is_file() {
@@ -166,6 +175,7 @@ fn main() {
                 autostart::all(); // after the bar: tray icons need it; a no-op when done already
                 let since = Instant::now();
                 while bar_up() {
+                    hosted = hosted || apps::poll();
                     sleep(CHECK);
                 }
                 if !retry(&mut restarts, since.elapsed()) {

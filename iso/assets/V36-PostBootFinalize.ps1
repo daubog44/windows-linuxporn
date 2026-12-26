@@ -572,6 +572,14 @@ if ($cmpState -notmatch 'in the Compact state') {
 }
 
 # ---------------------------------------------------------------------------
+# [8b] v40: LZX on static application folders (measured: -1.8 GB on C:), low priority, capped; maintenance does the rest
+# ---------------------------------------------------------------------------
+$dcScript = 'C:\Program Files\CachyWin\CachyWin-DiskCompact.ps1'
+if (Test-Path $dcScript) {
+  try { $dc = & $dcScript -MaxSeconds 240; W "[8b] DiskCompact: +$($dc.gainedMB) MB in $($dc.durationSec)s, folders $($dc.done)/$($dc.folders)" } catch { W "  DiskCompact ERR: $($_.Exception.Message)" }
+}
+
+# ---------------------------------------------------------------------------
 # [9/10] Ghost Drive Letter Cleanup + Remove All Leftovers & Duplicate Shortcuts
 # ---------------------------------------------------------------------------
 W "[9/10] Cleaning ghost drive letters (RAW/0B), duplicates, and leftovers..."

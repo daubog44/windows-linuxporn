@@ -339,6 +339,7 @@ $gwProc = ($procs | ? ProcessName -eq 'glazewm').Count
 $wrFiles = @('C:\Program Files\topbar\topbar.exe','C:\Program Files\rs-search\rs.exe','C:\Program Files\rtaskmgr\rtaskmgr-win32.exe','C:\Program Files\rust-settings\rust-settings.exe','C:\Program Files\CachyWin\cachywin-shell.exe')
 $wrMissing = @($wrFiles | ? { -not (Test-Path $_) } | % { Split-Path $_ -Leaf }) -join ','
 $wrTask = Get-ScheduledTask -TaskName 'WinRust-update' -EA SilentlyContinue
+$dcSt = Get-Content 'C:\ProgramData\CachyWin\diskcompact-last.json' -Raw -EA SilentlyContinue | ConvertFrom-Json
 $wrShell = "$((Get-ItemProperty 'HKCU:\Software\Microsoft\Windows NT\CurrentVersion\Winlogon' -Name Shell -EA SilentlyContinue).Shell)"
 $wf = FeatState 'WorkFolders-Client'
 $shui = try { if (Get-AppxProvisionedPackage -Online -EA Stop | ? DisplayName -eq 'Microsoft.SecHealthUI') { 'Provisioned' } else { 'Absent' } } catch { 'NoAdmin' }
@@ -389,6 +390,9 @@ foreach ($s in 'HvHost','vmms','vmcompute','HNS','WSLService','sshd','Everything
   glazeRunning = ($gwProc -gt 0)
   appCfgState = (Test-Path 'C:\ProgramData\CachyWin\appconfig-last.json')
   wrMissing = $wrMissing
+  lzxMode = "$($dcSt.mode)"
+  lzxDone = [int]$dcSt.done
+  lzxFolders = [int]$dcSt.folders
   wrUpdateOff = ((-not $wrTask) -or ("$($wrTask.State)" -eq 'Disabled'))
   wrShell = $wrShell
   wrBar = [bool]($procs | ? ProcessName -eq 'topbar')
@@ -599,6 +603,8 @@ foreach ($s in 'HvHost','vmms','vmcompute','HNS','WSLService','sshd','Everything
     let wr_missing = get_s("wrMissing");
     let wr_off = get_b("wrUpdateOff");
     add_check(&mut checks, "Suite Rust & Dev Pack", "WinRust (topbar/search/task manager)", "componenti presenti, auto-update off", format!("mancanti={} autoUpdateOff={}", if wr_missing.is_empty() { "nessuno" } else { &wr_missing }, wr_off), wr_missing.is_empty() && wr_off, false);
+    let (lzx_done, lzx_all) = (val.get("lzxDone").and_then(|v| v.as_i64()).unwrap_or(0), val.get("lzxFolders").and_then(|v| v.as_i64()).unwrap_or(0));
+    add_check(&mut checks, "Storage & Rete", "Compressione LZX cartelle app", "tutte le cartelle", format!("{} {}/{}", get_s("lzxMode"), lzx_done, lzx_all), get_s("lzxMode") == "compress" && lzx_all > 0 && lzx_done >= lzx_all, true);
     let wr_shell = get_s("wrShell");
     add_check(&mut checks, "Suite Rust & Dev Pack", "Shell di sessione WinRust", "HKCU Shell=cachywin-shell.exe", format!("Shell={} topbar attiva={}", if wr_shell.is_empty() { "explorer.exe (HKLM)" } else { &wr_shell }, get_b("wrBar")), wr_shell.to_ascii_lowercase().contains("cachywin-shell.exe"), true);
 

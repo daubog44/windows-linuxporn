@@ -21,7 +21,7 @@ $res = [ordered]@{
   status = 'running'; durationSec = 0
   freeBeforeMB = 0; freeAfterMB = 0; reclaimedMB = 0
   dismCleanup = 'skipped'; cleanupDownload = 'skipped'; cleanupTemp = 'skipped'; cleanupCbsLogs = 'skipped'
-  trim = 'skipped'; logCaps = 'skipped'; lgpoReapply = 'skipped'; memoryProfile = 'skipped'; fileAssoc = 'skipped'; appConfig = 'skipped'; winRust = 'skipped'
+  trim = 'skipped'; logCaps = 'skipped'; lgpoReapply = 'skipped'; memoryProfile = 'skipped'; fileAssoc = 'skipped'; appConfig = 'skipped'; winRust = 'skipped'; diskCompact = 'skipped'
   driftAuditOk = $false; driftNewServices = @(); driftNewTasks = @(); driftNewDrivers = @(); driftNewFilters = @()
   notes = @()
 }
@@ -125,6 +125,16 @@ try {
     W "WinRust check: $($res.winRust)"
   } else { $res.winRust = 'missing' }
 } catch { $res.winRust = 'error'; W "WinRust ERR: $($_.Exception.Message)" }
+
+# 7f) v40: compress what application updates rewrote since last week (already compressed files are skipped)
+try {
+  $dcScript = 'C:\Program Files\CachyWin\CachyWin-DiskCompact.ps1'
+  if (Test-Path $dcScript) {
+    $dc = & $dcScript -MaxSeconds 600
+    $res.diskCompact = "gained=$($dc.gainedMB)MB folders=$($dc.done)/$($dc.folders) sec=$($dc.durationSec)"
+    W "DiskCompact: $($res.diskCompact)"
+  } else { $res.diskCompact = 'missing' }
+} catch { $res.diskCompact = 'error'; W "DiskCompact ERR: $($_.Exception.Message)" }
 
 # 8) Drift audit vs golden snapshot captured by V36-PostBootFinalize
 try {

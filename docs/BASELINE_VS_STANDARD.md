@@ -44,6 +44,8 @@ tracciato nelle versioni v12 → v36.
   già importato (`Sense.Client` è un pacchetto CBS permanente: non rimovibile, `0x800f0825`).
 - v38 task pianificati: 45 task di funzioni rimosse/inutilizzate disattivati (non cancellati) da `CachyWin-MemoryProfile.ps1` (attivi 141 -> 103 su VM 9002); WU/USO, ora, licenze, TPM, certificati, TRIM, WinRE e WWAN/Wi-Fi restano attivi.
 - v38 associazioni file: `CachyWin-FileAssoc.ps1` registra in HKLM testo/codice/immagini/media e unisce le voci di Helium in `C:\ProgramData\CachyWin\DefaultAssoc.xml` (policy `DefaultAssociationsConfiguration`); ripara `txtfile` e i verbi Edit di .bat/.cmd/.reg/.inf rimasti puntati a notepad.exe assente.
+- v40 (in sviluppo) shell: **WinRust topbar** al posto di Explorer per l'utente di setup, tramite `cachywin-shell.exe` in `HKCU\...\Winlogon\Shell` (Explorer resta di riserva); `taskmgr.exe` -> `rtaskmgr-win32`. Dettagli in `docs/WINRUST.md`.
+- v40 (in sviluppo) disco: LZX sulle cartelle statiche delle app (`CachyWin-DiskCompact.ps1`); WinSxS e `Windows\` esclusi.
 - v39 app preconfigurate: `CachyWin-AppConfig.ps1` (policy Helium Memory Saver massimo + zen/tab verticali, Zed, WezTerm, Lite XL, GlazeWM) per l'utente di setup e `C:\Users\Default`; **GlazeWM** (tiling WM Rust) avviato a ogni logon; **Lite XL** editor di testo per tutti i giorni.
 - `CachyWin-Optimizer.exe` (v38: **Rust**, exe 0,2 MB, ~1 MB privati invece dei ~15 MB della build .NET; sorgente `control/cachywin-optimizer`, il `.cs` resta come ripiego): AC=Ultimate Performance + timer 0.5 ms + SmartTrim
   (EmptyWorkingSet app in background) + EcoQoS; DC=Bilanciato e timer rilasciato.

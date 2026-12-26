@@ -47,6 +47,9 @@ check() {
   for f in glazewm-config.yaml zed-settings.json wezterm.lua litexl-init.lua helium-initial_preferences.json everything.ini powershell-profile.ps1; do test -s "$C/appconfig/$f"; done
   ls "$R/sources/\$OEM\$/\$1/Installers/Apps/"standalone-glazewm-*-x64.msi >/dev/null
   ls "$R/sources/\$OEM\$/\$1/Installers/Apps/"lite-xl-*-windows-x86_64.zip >/dev/null
+  # v40: LZX on static app folders
+  cmp "$A/windows/CachyWin-DiskCompact.ps1" "$C/CachyWin-DiskCompact.ps1"
+  grep -q 'CachyWin-DiskCompact.ps1' "$S/V36-PostBootFinalize.ps1"
   # v40: WinRust shell (pinned installer, guarded shell exe, no rust-explorer/wintools in the plugin list)
   cmp "$A/tools/cachywin-shell.exe" "$C/cachywin-shell.exe"
   cmp "$A/windows/CachyWin-WinRust.ps1" "$C/CachyWin-WinRust.ps1"

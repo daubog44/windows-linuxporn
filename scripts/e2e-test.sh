@@ -287,6 +287,8 @@ echo "=== v39 app configs + GlazeWM + Lite XL + WMP legacy removed ==="
 qgaps '$j=Get-Content C:\ProgramData\CachyWin\appconfig-last.json -Raw | ConvertFrom-Json; "appconfig heliumPolicy=$($j.heliumPolicy) heliumPrefs=$($j.heliumPrefs) glazewm=$($j.glazewm) autostart=$($j.glazewmAutostart) written=$($j.filesWritten)"; "MediaPlayback=" + (Get-WindowsOptionalFeature -Online -FeatureName MediaPlayback).State; "notepad=" + (Test-Path C:\Windows\System32\notepad.exe) + "/" + (Test-Path C:\Windows\notepad.exe); "litexl=" + (Test-Path "C:\Program Files\LiteXL\lite-xl.exe")'
 # v37: the WSL cold-start check (WSLService Manual -> `wsl -d CachyWin-Ubuntu -e docker run --rm hello-world`)
 # must run as DevUser over SSH: WSL distros are per-user, so QGA (SYSTEM) cannot see CachyWin-Ubuntu.
+echo "=== v40 WinRust shell + LZX ==="
+qgaps '$j=Get-Content C:\ProgramData\CachyWin\winrust-last.json -Raw | ConvertFrom-Json; "winrust rc=$($j.rc) installer=$($j.installer) components=$(@($j.components).Count)/5 shell=$($j.shell) autoUpdateOff=$($j.autoUpdateOff) notes=$($j.notes -join ";")"; "bar=$(@(Get-Process topbar -EA 0).Count) guard=$(@(Get-Process cachywin-shell -EA 0).Count) explorer=$(@(Get-Process explorer -EA 0).Count)"; $d=Get-Content C:\ProgramData\CachyWin\diskcompact-last.json -Raw | ConvertFrom-Json; "lzx $($d.mode) $($d.done)/$($d.folders) gainedMB=$($d.gainedMB) sec=$($d.durationSec)"'
 
 echo "=== Screendump ==="
 qm sendkey 9002 shift >/dev/null 2>&1 || true

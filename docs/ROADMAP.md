@@ -32,8 +32,8 @@ stessa distanza dal boot (10 e 60 min, KPI uptime del verifier), escludendo il p
 - La feature PowerShell 2.0 è già disabilitata (v37).
 
 ### Shell e compositor
-`explorer.exe` e `dwm.exe` restano (vedi CHANGELOG v37): DWM non è rimovibile, ed explorer usa meno memoria privata
-delle shell alternative misurate.
+`dwm.exe` resta: non è rimovibile. **Dalla v40 (decisione del proprietario) la shell è WinRust topbar**, con Explorer di riserva:
+vedi `docs/WINRUST.md`. Supera la scelta della v37 di tenere Explorer.
 
 ## 3. App native → alternative
 
@@ -44,8 +44,8 @@ delle shell alternative misurate.
 | Audio/video | **MPC-HC** 2.8.7 (v38) | — | incluso, 8,7 MB privati in riproduzione |
 | Immagini | Oculante (Rust) + Photo Viewer legacy | — | resta; Photo Viewer legacy da rimuovere (P2) |
 | Terminale | WezTerm (Rust) | — | resta |
-| Task manager | Argus (Rust/GPUI) | — | resta |
-| File manager | RustyFiles (Rust) | — | resta, explorer come shell |
+| Task manager | rtaskmgr-win32 (WinRust, v40) | Argus | Argus resta installato |
+| File manager | RustyFiles (Rust) | — | resta; la shell è WinRust topbar (v40) |
 | Ricerca | Everything (+ DigUp) | — | resta |
 | Browser/PDF | Helium | — | resta |
 | Paint / Snipping Tool | capability Microsoft | nessuna alternativa nativa più leggera e matura | restano |
@@ -65,7 +65,7 @@ installa GlazeWM e distribuisce le configurazioni delle app (`iso/assets/windows
 | Task pianificati | 141 → 103 (v38) | rivedere i restanti 103 uno a uno (NGEN .NET, Data Integrity Scan ReFS, Storage Tiers) | P1 |
 | ETW AutoLogger | ≤ 8 attivi (v36) | campionare quali scrivono ancora su disco (`logman query -ets`) | P2 |
 | Driver/minifilter | CldFlt/storqosflt/Ndu off | elenco `fltmc` e driver caricati, con confronto VM vs PC reale | P2 |
-| Shell | explorer + taskbar alleggerita | — | — |
+| Shell | WinRust topbar + `cachywin-shell` (v40), Explorer di riserva | E2E da installazione pulita, PC reale, multi-monitor | P0 |
 | Input (ctfmon, TextInputHost) | resta | necessari per IME, tastiera touch ed emoji | — |
 | Font | 121 MB, hardlink WinSxS | nessuna azione (cancellare non libera nulla) | — |
 | Runtime app (WebView2 122, VCLibs, WindowsAppRuntime) | WebView2 serve a DigUp | aggiornare WebView2 runtime offline (122 è vecchio) oppure DigUp opzionale | P1 |
@@ -77,6 +77,7 @@ installa GlazeWM e distribuisce le configurazioni delle app (`iso/assets/windows
 | Boot | — | misurare il tempo di boot (`Get-WinEvent Diagnostics-Performance` id 100) e ritardare gli avvii non critici | P1 |
 
 ### Soffitto RAM (aggiornato)
+- **v40, misurato con desktop a 10 min (VM 4 GB): 928 -> 851 MB** con la shell WinRust; C: 11,79 -> 10,34 GB con LZX. Sostituisce la stima di ~0,95 GB qui sotto.
 - VM 4 GB, senza desktop: ~880 MB misurati (v37), più ~14 MB recuperati dall'Optimizer Rust in v38.
 - Con desktop: stima ~0,95 GB, da misurare (serve un login dalla console).
 - Sotto ~0,85 GB solo spegnendo l'hypervisor o la shell: esclusi, perché rompono WSL2/Docker e la regola 3.
