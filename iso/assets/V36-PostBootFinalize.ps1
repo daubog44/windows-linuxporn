@@ -574,7 +574,7 @@ if (Test-Path $dcScript) {
 # ---------------------------------------------------------------------------
 W "[9/10] Cleaning ghost drive letters (RAW/0B), duplicates, and leftovers..."
 try {
-  Get-Volume -ErrorAction SilentlyContinue | Where-Object { $_.DriveLetter -and $_.DriveLetter -ne 'C' } | ForEach-Object {
+  Get-Volume -ErrorAction SilentlyContinue | Where-Object { $_.DriveLetter -and $_.DriveLetter -ne 'C' -and $_.DriveType -notin 'CD-ROM', 'Removable' } | ForEach-Object {
     $dl = $_.DriveLetter
     if ([string]::IsNullOrWhiteSpace($_.FileSystem) -or [int64]$_.Size -le 0 -or $_.DriveType -eq 'Unknown') {
       & mountvol.exe "${dl}:" /d 2>&1 | Out-Null

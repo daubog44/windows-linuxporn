@@ -1,12 +1,22 @@
 {
  "components": [
   {
+   "id": "orbit",
+   "version": "0.43.0",
+   "files": [
+    {
+     "path": "orbit.exe",
+     "sha256": "5eae83dce277a04ecc71b67f530d0f857e491fda8f2471cf1afc194dcf36cef8"
+    }
+   ]
+  },
+  {
    "id": "cachywin-control",
-   "version": "0.42.0",
+   "version": "0.43.0",
    "files": [
     {
      "path": "cachywin-control.exe",
-     "sha256": "14d239e85b94030b5658b199a596800ca5281e573d8c9370c73e3827f33ad230"
+     "sha256": "5eae83dce277a04ecc71b67f530d0f857e491fda8f2471cf1afc194dcf36cef8"
     }
    ]
   },
@@ -32,11 +42,11 @@
   },
   {
    "id": "scripts",
-   "version": "0.42.0",
+   "version": "0.43.0",
    "files": [
     {
      "path": "CachyWin-AppConfig.ps1",
-     "sha256": "ab61d28df0aa0603dd5ba05061226e7a222ce593a7636d09acf58187b0f3c09a"
+     "sha256": "6fe9a3f6d02750c78624fd2d7b9ad8832b8ce7276544b39a035dc435845a160d"
     },
     {
      "path": "CachyWin-AppStore.ps1",
@@ -122,7 +132,7 @@
   },
   {
    "id": "appconfig",
-   "version": "0.42.0",
+   "version": "0.43.0",
    "files": [
     {
      "path": "appconfig\\filee-settings.json",
@@ -168,7 +178,7 @@
   },
   {
    "id": "themes",
-   "version": "0.42.0",
+   "version": "0.43.0",
    "files": [
     {
      "path": "themes\\chiaro.json",
@@ -214,7 +224,7 @@
   },
   {
    "id": "policy",
-   "version": "0.42.0",
+   "version": "0.43.0",
    "files": [
     {
      "path": "cachywin_lgpo.txt",
@@ -224,7 +234,7 @@
   },
   {
    "id": "appstore-catalog",
-   "version": "0.42.0",
+   "version": "0.43.0",
    "files": [
     {
      "path": "appstore-catalog.json",

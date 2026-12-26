@@ -339,7 +339,7 @@ pub fn open(args: &[String]) -> i32 {
     let quiet = args.iter().any(|a| a == "--no-browser");
     let idle = Duration::from_secs(60 * val("--idle-minutes").and_then(|v| v.parse().ok()).unwrap_or(IDLE_MINUTES).clamp(1, 600));
     if !installed() {
-        message("Backrest non e' installato.\n\nApri CachyWin Control, pagina \"Backup & App Store\", e premi Installa.", true);
+        message("Backrest non e' installato.\n\nApri Orbit, pagina \"Backup\", e premi Installa.", true);
         return 1;
     }
     if !args.iter().any(|a| a == "--limited") && relaunch_limited() {

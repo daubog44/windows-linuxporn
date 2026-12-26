@@ -54,7 +54,7 @@ pub struct Component {
     pub size: u64,
     /// `{CachyWin}` o `{CachyWin}\nome.exe`
     pub target: String,
-    /// Versione minima di CachyWin Control che sa applicarlo.
+    /// Versione minima di Orbit che sa applicarlo.
     #[serde(default)]
     pub min_version: String,
     /// "", "restart-optimizer", "reapply-policy"
@@ -329,7 +329,7 @@ pub fn parse_manifest(body: &[u8], sig_hex: &str, key_hex: &str) -> Result<Manif
     key.verify_strict(body, &Signature::from_bytes(&sig)).map_err(|_| "firma del manifest NON valida")?;
     let m: Manifest = serde_json::from_slice(body).map_err(|e| format!("manifest: {e}"))?;
     if m.schema_version != SCHEMA {
-        return Err(format!("schema {} non supportato: aggiornare CachyWin Control", m.schema_version));
+        return Err(format!("schema {} non supportato: aggiornare Orbit", m.schema_version));
     }
     let mut ids = std::collections::HashSet::new();
     for c in &m.components {
@@ -860,7 +860,7 @@ impl Lock {
 pub fn install_task() -> Result<String, String> {
     let ps = format!(
         r#"$ErrorActionPreference='Stop'
-$a = New-ScheduledTaskAction -Execute 'C:\Program Files\CachyWin\cachywin-control.exe' -Argument '--check-updates --scheduled'
+$a = New-ScheduledTaskAction -Execute 'C:\Program Files\CachyWin\orbit.exe' -Argument '--check-updates --scheduled'
 $t = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Wednesday -At 12:30pm -RandomDelay (New-TimeSpan -Hours 2)
 $s = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -RunOnlyIfNetworkAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 30)
 $p = New-ScheduledTaskPrincipal -UserId 'NT AUTHORITY\SYSTEM' -LogonType ServiceAccount -RunLevel Highest
@@ -889,7 +889,7 @@ pub fn summary(env: &Env) -> Summary {
     Summary {
         indexed: inst.len(),
         altered,
-        control_version: inst.get("cachywin-control").map(|c| c.version.clone()).unwrap_or_default(),
+        control_version: inst.get("orbit").map(|c| c.version.clone()).unwrap_or_default(),
         last_check: match &st.last_check {
             None => "mai".into(),
             Some(c) if c.ok => format!("{} ok ({} {})", short(&c.at), c.channel, c.version),

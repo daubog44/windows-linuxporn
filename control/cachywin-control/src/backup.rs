@@ -7,6 +7,7 @@ use std::process::Command;
 
 const STATE: &str = r"C:\ProgramData\CachyWin\backup-last.json";
 const CATALOG: &str = r"C:\Program Files\CachyWin\appstore-catalog.json";
+const APPS: &str = r"C:\ProgramData\CachyWin\apps";
 const SCRIPT: &str = r"C:\Program Files\CachyWin\CachyWin-Backup.ps1";
 const WEBLINK: &str = r"C:\Program Files\CachyWin\CachyWin-WebLink.ps1";
 const STORE: &str = r"C:\Program Files\CachyWin\CachyWin-AppStore.ps1";
@@ -45,9 +46,12 @@ pub struct CatalogItem {
     pub license: String,
     pub description: String,
     pub primary: bool,
+    pub homepage: String,
     pub doc_only: bool,
+    pub builtin: bool,
+    pub category: String,
     detect: Vec<String>,
-    /// exe | msi | zip; per gli zip `target`\`id`.version dice quale versione e' installata
+    /// exe | msi | msix | zip | file | archive; vedi CachyWin-AppStore.ps1
     install: String,
     target: String,
     #[serde(skip)]
@@ -65,7 +69,7 @@ struct Catalog {
 impl CatalogItem {
     /// Le app copiate da uno zip non compaiono in Impostazioni, App: si tolgono da qui.
     pub fn removable(&self) -> bool {
-        self.install == "zip"
+        matches!(self.install.as_str(), "zip" | "file" | "archive")
     }
 }
 
@@ -145,7 +149,7 @@ fn age_days(iso: &str) -> Option<f64> {
 
 fn expand(p: &str) -> String {
     let mut s = p.to_string();
-    for v in ["LOCALAPPDATA", "APPDATA", "ProgramFiles"] {
+    for v in ["LOCALAPPDATA", "APPDATA", "ProgramFiles", "ProgramFiles(x86)"] {
         if let Ok(x) = std::env::var(v) {
             s = s.replace(&format!("%{v}%"), &x);
         }
@@ -157,13 +161,15 @@ pub fn catalog() -> Vec<CatalogItem> {
     let mut v = read::<Catalog>(CATALOG).unwrap_or_default().apps;
     for c in &mut v {
         c.installed = c.detect.iter().any(|p| Path::new(&expand(p)).exists());
-        let v = std::fs::read_to_string(Path::new(&expand(&c.target)).join(format!("{}.version", c.id))).unwrap_or_default();
-        c.outdated = c.installed && c.removable() && v.trim() != c.version;
+        // come Test-Current nello script: senza nota, un'app con un suo installer si considera a posto
+        let note = if c.removable() { Path::new(&expand(&c.target)).join(format!("{}.version", c.id)) } else { Path::new(APPS).join(format!("{}.version", c.id)) };
+        let v = std::fs::read_to_string(note).unwrap_or_default();
+        c.outdated = c.installed && v.trim() != c.version && (c.removable() || !v.trim().is_empty());
     }
     v
 }
 
-fn script(file: &str, args: &[&str]) -> Result<String, String> {
+pub fn script(file: &str, args: &[&str]) -> Result<String, String> {
     if !Path::new(file).is_file() {
         return Err(format!("{file} non trovato"));
     }
@@ -179,7 +185,7 @@ pub fn run(action: &str) -> Result<String, String> {
 }
 
 pub fn store(action: &str, id: &str) -> Result<String, String> {
-    script(STORE, &[action, id])
+    script(STORE, &[action, id][..if id.is_empty() { 1 } else { 2 }])
 }
 
 /// Backrest vive in un processo a parte, cosi' resta acceso anche chiudendo questa finestra.

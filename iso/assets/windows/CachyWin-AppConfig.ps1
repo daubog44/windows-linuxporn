@@ -73,6 +73,13 @@ foreach ($tp in $targets) {
   }
 }
 
+# UniGetUI e Filee si rimettono in avvio automatico a ogni apertura: spenti come farebbe Impostazioni, App, Avvio (Orbit li riaccende)
+if ($Install) {
+  $sa = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run'
+  if (-not (Test-Path $sa)) { New-Item $sa -Force | Out-Null }
+  foreach ($n in 'WingetUI', 'Filee') { Set-ItemProperty $sa -Name $n -Value ([byte[]](3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)) -Type Binary }
+}
+
 # 3) GlazeWM (Rust tiling WM): install from the offline MSI, start at every logon (machine Run key)
 $gwExe = 'C:\Program Files\glzr.io\GlazeWM\glazewm.exe'
 if ($Install -and -not (Test-Path $gwExe)) {

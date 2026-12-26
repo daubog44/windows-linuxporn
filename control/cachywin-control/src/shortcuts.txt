@@ -1,0 +1,56 @@
+# Scorciatoie mostrate da Orbit e in docs/SHORTCUTS.md (un test controlla che la guida le contenga tutte).
+# "== Gruppo", poi "tasti | azione"
+== Barra e sistema (Smooth)
+Win | Menu Start: scrivi subito per cercare app, file recenti e impostazioni
+Win+1 ... Win+9 | Apre o porta avanti l'app in quella posizione della barra
+Win+A | Impostazioni rapide: volume, luminosità, Wi-Fi, Bluetooth, audio
+Win+B | Icone dei programmi in background
+Win+S | Ricerca
+Win+V | Cronologia degli appunti
+Win+Q | Dettagli di memoria e processore
+Alt+Tab | Passa da una finestra all'altra
+Stamp, Win+Maiusc+S | Cattura dello schermo: area, finestra o tutto
+== Scrivania (cachywin-shell)
+Win+E | Apre RustyFiles
+Win+D | Mostra il desktop; di nuovo, riporta le finestre
+Win+I | Impostazioni di Windows
+Win+P | Schermo esterno: duplica, estendi, solo uno
+Win+R, Alt+Spazio | Ricerca veloce di file e comandi in tutto il disco (rust-search)
+Win+Ctrl+T | Tiene la finestra sempre in primo piano
+Win+Maiusc+T | Copia il testo da qualsiasi punto dello schermo (Text Grab)
+Ctrl+Maiusc+Esc | Argus, il gestore delle attività
+== Finestre affiancate (GlazeWM)
+Alt+H J K L | Sposta il fuoco a sinistra, giù, su, destra
+Alt+Maiusc+H J K L (o frecce) | Sposta la finestra
+Alt+U P, Alt+O I | Restringe o allarga, alza o abbassa
+Alt+R | Modalità ridimensiona: frecce, poi Esc
+Alt+V | Cambia la direzione dell'affiancamento
+Alt+T | Affianca o libera la finestra
+Alt+Maiusc+Spazio | Finestra libera, al centro
+Alt+F | Schermo intero
+Alt+M | Riduce a icona
+Alt+X | Passa il fuoco fra affiancate e libere
+Alt+Maiusc+Q | Chiude la finestra
+Alt+1 ... Alt+9 | Va all'area di lavoro
+Alt+Maiusc+1 ... 9 | Porta la finestra nell'area di lavoro
+Alt+A, Alt+S | Area di lavoro precedente, successiva
+Alt+Maiusc+A S D F | Sposta l'area di lavoro su un altro schermo
+Alt+Maiusc+P | Sospende le scorciatoie di GlazeWM (di nuovo, le riattiva)
+Alt+Maiusc+R | Rilegge la configurazione
+Alt+Maiusc+E | Chiude GlazeWM fino al prossimo accesso
+== App veloci (GlazeWM)
+Alt+Invio | Terminale WezTerm
+Alt+E | RustyFiles
+Alt+B | Browser Helium
+Alt+N | Blocco note
+Alt+C | Orbit
+== Terminale (WezTerm)
+Ctrl+C | Copia se c'è una selezione, altrimenti interrompe
+Ctrl+V | Incolla
+Ctrl+Maiusc+D | Divide a destra
+Ctrl+Maiusc+E | Divide in basso
+Ctrl+Maiusc+frecce | Passa da un riquadro all'altro
+Ctrl+Maiusc+Z | Ingrandisce il riquadro
+Ctrl+Maiusc+W | Chiude il riquadro
+Ctrl+Maiusc+T | Nuova scheda
+Ctrl+Maiusc+L | Menu delle shell

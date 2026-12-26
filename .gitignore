@@ -13,6 +13,7 @@ control/cachywin-optimizer/target/
 !iso/assets/oem/pkg/*.exe
 !archive/**/*.exe
 !control/**/cachywin-control.exe
+!control/**/orbit.exe
 !iso/assets/Installers/Apps/*.exe
 .DS_Store
 Thumbs.db

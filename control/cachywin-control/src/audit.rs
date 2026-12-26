@@ -204,12 +204,16 @@ fn add_check(
 /// Nomi dei check che leggono HKCU / il profilo dell'utente corrente: il loro esito dipende da
 /// CHI esegue il verifier (DevUser vs SYSTEM vs Administrator in Audit Mode). Marcati user_scoped
 /// cosi' il gate golden (--ignore-user) non blocca su di essi.
-pub const USER_SCOPED_CHECKS: [&str; 5] = [
-    "TDR=10s & DWM Trasparenze Off",       // HKCU Themes\Personalize EnableTransparency
-    "Mouse 1:1 & Task Manager WinRust",     // HKCU Control Panel\Mouse MouseSpeed
-    "Screenshot unico (Snipping Tool)",    // HKCU Keyboard PrintScreenKeyForSnippingEnabled
-    "Cargo config con sccache",            // %USERPROFILE%\.cargo\config.toml
-    "Shell di sessione WinRust",           // HKCU Winlogon Shell
+pub const USER_SCOPED_CHECKS: [&str; 9] = [
+    "TDR=10s & trasparenza del tema",
+    "Mouse 1:1 & gestore attivita' Argus",
+    "Stamp libero per la cattura di Smooth",
+    "Cargo config con sccache",
+    "Shell di sessione",
+    "Tema di Orbit applicato",
+    "App predefinite dell'utente",
+    "Avvii automatici indesiderati spenti",
+    "Cartella Dev sul desktop",
 ];
 
 fn task_query(name: &str) -> (bool, String) {
@@ -347,7 +351,11 @@ $tasksOn = @(Get-ScheduledTask | ? State -ne 'Disabled').Count
 $assocPol = "$((Get-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\System' -Name DefaultAssociationsConfiguration -EA SilentlyContinue).DefaultAssociationsConfiguration)"
 function ProgCmd($id) { "$((Get-ItemProperty "Registry::HKEY_LOCAL_MACHINE\SOFTWARE\Classes\$id\shell\open\command" -EA SilentlyContinue).'(default)')" }
 function CmdOk($c) { if (-not $c) { return $false }; $exe = if ($c -match '^"([^"]+)"') { $Matches[1] } else { ($c -split ' ')[0] }; Test-Path ([Environment]::ExpandEnvironmentVariables($exe)) }
-$txtCmd = ProgCmd 'CachyWin.Text'; $imgCmd = ProgCmd 'CachyWin.Image'; $medCmd = ProgCmd 'CachyWin.Media'
+$txtCmd = ProgCmd 'CachyWin.Text'; $imgCmd = ProgCmd 'CachyWin.Image'
+$fa = Get-Content 'C:\ProgramData\CachyWin\fileassoc-last.json' -Raw -EA SilentlyContinue | ConvertFrom-Json
+function UserApp($e) { "$((Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\$e\UserChoice" -EA SilentlyContinue).ProgId)" }
+$exts = [ordered]@{ '.txt' = 'CachyWin.Text'; '.jpg' = 'CachyWin.Image'; '.mp4' = 'AppX71y36gaa5n2r7mepf9vcke8wexgppp8s'; '.pdf' = 'PdfGear.App.1'; '.zip' = 'AppX6a16cakne8sw1am354gskv4cqb6cygff' }
+$extBad = @($exts.Keys | ? { (UserApp $_) -ne $exts[$_] }) -join ' '
 $mm = Get-MMAgent
 $sysB = [int64](Get-ChildItem C:\ -Force -File | ? { $_.Name -in 'pagefile.sys','swapfile.sys','hiberfil.sys' } | Measure-Object Length -Sum).Sum
 $os = Get-CimInstance Win32_OperatingSystem
@@ -355,8 +363,9 @@ $wifi = @(Get-NetAdapter -Physical | ? { $_.NdisPhysicalMedium -eq 9 -or $_.Phys
 function FeatState($n) { try { $f = Get-WindowsOptionalFeature -Online -FeatureName $n -EA Stop; if ($f) { "$($f.State)" } else { 'Absent' } } catch { 'NoAdmin' } }
 $psv2 = FeatState 'MicrosoftWindowsPowerShellV2Root'
 $wmp = FeatState 'MediaPlayback'
-$npList = @('C:\Windows\notepad.exe','C:\Windows\System32\notepad.exe','C:\Program Files\Notepad++\notepad++.exe','C:\Program Files\Notepad4\Notepad4.exe') | ? { Test-Path $_ }
-$npAppx = @(Get-AppxPackage -AllUsers -Name 'Microsoft.WindowsNotepad' -EA SilentlyContinue).Count
+$gone = @('C:\Program Files\Lite XL','C:\Program Files\LiteXL','C:\Program Files\Everything','C:\Program Files\7-Zip','C:\Program Files\MPC-HC','C:\Program Files\MPC-HC64','C:\Program Files\Kopia','C:\Program Files\EarTrumpet','C:\Program Files\EcoPaste','C:\Program Files\Notepad++','C:\Windows\System32\SnippingTool.exe','C:\Program Files\rtaskmgr\rtaskmgr-win32.exe') | ? { Test-Path $_ }
+if (Get-Service Everything -EA SilentlyContinue) { $gone += 'servizio Everything' }
+$gone += @(Get-ChildItem "$env:USERPROFILE\Desktop", 'C:\Users\Public\Desktop' -Filter *.lnk -EA SilentlyContinue | ? { $_.BaseName -in 'Lite XL', 'Everything', 'CachyWin Control' } | % Name)
 $helKey = 'HKLM:\SOFTWARE\Policies\Helium'
 $helSav = [int](Get-ItemProperty $helKey -Name MemorySaverModeSavings -EA SilentlyContinue).MemorySaverModeSavings
 $helHe = [int](Get-ItemProperty $helKey -Name HighEfficiencyModeEnabled -EA SilentlyContinue).HighEfficiencyModeEnabled
@@ -364,14 +373,28 @@ $helBg = (Get-ItemProperty $helKey -Name BackgroundModeEnabled -EA SilentlyConti
 $gwExe = Test-Path 'C:\Program Files\glzr.io\GlazeWM\glazewm.exe'
 $gwRun = "$((Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run' -Name GlazeWM -EA SilentlyContinue).GlazeWM)"
 $gwProc = ($procs | ? ProcessName -eq 'glazewm').Count
-$wrFiles = @('C:\Program Files\topbar\topbar.exe','C:\Program Files\rs-search\rs.exe','C:\Program Files\rtaskmgr\rtaskmgr-win32.exe','C:\Program Files\rust-settings\rust-settings.exe','C:\Program Files\CachyWin\cachywin-shell.exe')
+$wrFiles = 'topbar\topbar.exe','rs-search\rs.exe','rust-settings\rust-settings.exe','winrust-disk\wiztree.exe','photoview\photoview.exe','wintools\wintools.exe','debloat\debloat.exe','purge\purge.exe','CachyWin\cachywin-shell.exe' | % { "C:\Program Files\$_" }
 $wrMissing = @($wrFiles | ? { -not (Test-Path $_) } | % { Split-Path $_ -Leaf }) -join ','
 $wrTask = Get-ScheduledTask -TaskName 'WinRust-update' -EA SilentlyContinue
 $dcSt = Get-Content 'C:\ProgramData\CachyWin\diskcompact-last.json' -Raw -EA SilentlyContinue | ConvertFrom-Json
+$barTasks = @(Get-ScheduledTask -TaskName 'topbar','reshell' -EA SilentlyContinue | ? State -ne 'Disabled').Count
+$smCfg = "$(Get-Content "$env:LOCALAPPDATA\Smooth\config.toml" -Raw -EA SilentlyContinue)"
+$smUpd = $smCfg -match '(?m)^(check_)?updates?(_check)?\s*=\s*(false|"off")'
+$smRun = "$((Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name Smooth -EA SilentlyContinue).Smooth)"
+$sa = Get-Item 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run' -EA SilentlyContinue
+$autoBad = foreach ($k in 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run','HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run') { foreach ($n in (Get-Item $k -EA SilentlyContinue).Property) { if ($n -match 'WingetUI|UniGetUI|Filee|RustDesk|Obsidian|LocalSend|Text-?Grab|PDFgear|Upscayl') { $b = if ($sa) { $sa.GetValue($n) }; if (-not ($b -and ($b[0] -band 1))) { $n } } } }
+if ((Get-Service RustDesk -EA SilentlyContinue).StartType -eq 'Automatic') { $autoBad = @($autoBad) + 'servizio RustDesk' }
+$thm = Get-Content "$env:LOCALAPPDATA\CachyWin\theme.json" -Raw -EA SilentlyContinue | ConvertFrom-Json
+$thmBar = $smCfg -match '(?m)^accent\s*=\s*"([^"]+)"' -and $thm -and $Matches[1] -eq $thm.accent
+$gwCfg = "$(Get-Content "$env:USERPROFILE\.glzr\glazewm\config.yaml" -Raw -EA SilentlyContinue)"
+$thmGw = $thm -and $gwCfg -match [regex]::Escape($thm.accent)
+$devL = "$env:USERPROFILE\Desktop\Dev.lnk"; $devT = if (Test-Path $devL) { (New-Object -ComObject WScript.Shell).CreateShortcut($devL).TargetPath }
+$lsFw = @(Get-NetFirewallRule -DisplayName 'LocalSend TCP','LocalSend UDP','Syncthing TCP','Syncthing UDP' -EA SilentlyContinue | ? Enabled -eq 'True').Count
+$sameExe = try { (Get-FileHash 'C:\Program Files\CachyWin\orbit.exe' -EA Stop).Hash -eq (Get-FileHash 'C:\Program Files\CachyWin\cachywin-control.exe' -EA Stop).Hash } catch { $false }
 $wrShell = "$((Get-ItemProperty 'HKCU:\Software\Microsoft\Windows NT\CurrentVersion\Winlogon' -Name Shell -EA SilentlyContinue).Shell)"
 $wf = FeatState 'WorkFolders-Client'
 $shui = try { if (Get-AppxProvisionedPackage -Online -EA Stop | ? DisplayName -eq 'Microsoft.SecHealthUI') { 'Provisioned' } else { 'Absent' } } catch { 'NoAdmin' }
-$vols = (Get-Volume | ? { $_.FileSystem -eq '' -and $_.Size -eq 0 -and $_.DriveLetter } | % { $_.DriveLetter }) -join ','
+$vols = (Get-Volume | ? { $_.DriveType -eq 'Fixed' -and $_.FileSystem -eq '' -and $_.Size -eq 0 -and $_.DriveLetter } | % { $_.DriveLetter }) -join ','
 $dism = (Invoke-Expression 'compact /compactos:query') -join ' '
 $tcp = (Invoke-Expression 'netsh int tcp show supplemental') -join ' '
 $glog = (Invoke-Expression 'netsh int tcp show global') -join ' '
@@ -390,7 +413,7 @@ $edgeInst = [int](Get-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\EdgeUpdate' -
 $edgeUpd = [int](Get-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\EdgeUpdate' -Name UpdateDefault -EA SilentlyContinue).UpdateDefault
 $disSR = [int](Get-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore' -Name DisableSR -EA SilentlyContinue).DisableSR
 $svcs = @{}
-foreach ($s in 'HvHost','vmms','vmcompute','HNS','WSLService','sshd','Everything','Spooler','bthserv','LanmanServer','SysMain','WSearch','BITS','wuauserv','UsoSvc','ssh-agent','ShellHWDetection','WlanSvc') {
+foreach ($s in 'HvHost','vmms','vmcompute','HNS','WSLService','sshd','Spooler','bthserv','LanmanServer','SysMain','WSearch','BITS','wuauserv','UsoSvc','ssh-agent','ShellHWDetection','WlanSvc') {
   $o = Get-Service $s
   $svcs[$s] = if ($o) { "$($o.Status)/$($o.StartType)" } else { 'MISSING' }
 }
@@ -408,8 +431,24 @@ foreach ($s in 'HvHost','vmms','vmcompute','HNS','WSLService','sshd','Everything
   wifi = $wifi
   psv2 = $psv2
   wmp = $wmp
-  notepads = ($npList -join ',')
-  notepadAppx = $npAppx
+  gone = ($gone -join ', ')
+  extBad = $extBad
+  assocNotes = (@($fa.notes) -join '; ')
+  barTasks = $barTasks
+  smInstalled = (Test-Path 'C:\Program Files\Smooth\smooth.exe')
+  smRunning = [bool]($procs | ? ProcessName -eq 'smooth')
+  smCfg = [bool]$smCfg
+  smUpd = [bool]$smUpd
+  smRun = $smRun
+  explorer = [bool]($procs | ? ProcessName -eq 'explorer')
+  autoBad = (@($autoBad) -join ', ')
+  theme = "$($thm.id)"
+  themeOk = [bool]($thmBar -and $thmGw)
+  themeTransparent = [bool]$thm.transparency
+  devTarget = "$devT"
+  fwRules = $lsFw
+  orbitAlias = [bool]$sameExe
+  starship = [bool]((Test-Path 'C:\Program Files\Starship\starship.exe') -and (Test-Path 'C:\Users\Default\.config\starship.toml'))
   heliumSavings = $helSav
   heliumHighEff = $helHe
   heliumBgOff = ($helBg -eq 0)
@@ -439,9 +478,7 @@ foreach ($s in 'HvHost','vmms','vmcompute','HNS','WSLService','sshd','Everything
   assocPolicy = $assocPol
   txtOk = (CmdOk $txtCmd)
   imgOk = (CmdOk $imgCmd)
-  mediaOk = (CmdOk $medCmd)
-  txtApp = $(if ($txtCmd -match 'lite-xl') { 'Lite XL' } elseif ($txtCmd -match 'Zed') { 'Zed' } else { 'none' })
-  mediaApp = $(if ($medCmd -match 'mpc-hc') { 'MPC-HC' } else { 'none' })
+  txtApp = $(if ($txtCmd -match 'wintools') { 'Blocco note WinRust' } elseif ($txtCmd -match 'Zed') { 'Zed' } else { 'none' })
   memComp = [bool]$mm.MemoryCompression
   pageComb = [bool]$mm.PageCombining
   ghostVols = $vols
@@ -494,7 +531,7 @@ foreach ($s in 'HvHost','vmms','vmcompute','HNS','WSLService','sshd','Everything
     add_check(&mut checks, "Sistema & Provisioning", "Edge Browser & Defender Rimossi", "msedge.exe=False, MpCmdRun=False", format!("EdgeAssente={}, SearchHost={}", edge_abs, get_i("searchHost")), edge_abs && get_i("searchHost") == 0, false);
 
     // Virtualization & Core Dev
-    for svc in ["HvHost", "sshd", "Everything"] {
+    for svc in ["HvHost", "sshd"] {
         let st = get_svc(svc);
         let ok = st.starts_with("Running");
         add_check(&mut checks, "Hyper-V / WSL2 / Core", &format!("Servizio {}", svc), "Running", st, ok, false);
@@ -610,15 +647,23 @@ foreach ($s in 'HvHost','vmms','vmcompute','HNS','WSLService','sshd','Everything
     let txt_ok = get_b("txtOk");
     let img_ok = get_b("imgOk");
     add_check(&mut checks, "Storage & Rete", "Associazioni file (testo/immagini)", "policy CachyWin + handler esistenti", format!("testo={}({}) immagini={} policy={}", get_s("txtApp"), txt_ok, img_ok, if pol.is_empty() { "n/d".to_string() } else { pol.clone() }), txt_ok && img_ok && pol.to_ascii_lowercase().ends_with(r"cachywin\defaultassoc.xml"), false);
-    let media_ok = get_b("mediaOk");
-    add_check(&mut checks, "Storage & Rete", "Lettore multimediale predefinito", "MPC-HC (audio/video)", format!("{} ({})", get_s("mediaApp"), media_ok), media_ok, true);
+    let ext_bad = get_s("extBad");
+    add_check(&mut checks, "App", "App predefinite dell'utente", "testo WinRust, immagini Oculante, video Screenbox, pdf PDFgear, archivi NanaZip", if ext_bad.is_empty() { "tutte".into() } else { format!("diverse per: {ext_bad}") }, ext_bad.is_empty(), true);
+    // v42: le app del catalogo spedite con la ISO
+    let cat = crate::backup::catalog();
+    let builtin: Vec<_> = cat.iter().filter(|c| c.builtin).collect();
+    let list = |f: &dyn Fn(&crate::backup::CatalogItem) -> bool| builtin.iter().filter(|c| f(c)).map(|c| c.name.as_str()).collect::<Vec<_>>().join(", ");
+    let (absent, old) = (list(&|c| !c.installed), list(&|c| c.outdated));
+    add_check(&mut checks, "App", "App incluse nella ISO", "tutte installate", format!("{} su {}{}{}", builtin.iter().filter(|c| c.installed).count(), builtin.len(), if absent.is_empty() { String::new() } else { format!(", mancano: {absent}") }, if old.is_empty() { String::new() } else { format!(", da aggiornare: {old}") }), !builtin.is_empty() && absent.is_empty(), false);
+    let auto_bad = get_s("autoBad");
+    add_check(&mut checks, "App", "Avvii automatici indesiderati spenti", "nessuna app residente non richiesta", if auto_bad.is_empty() { "nessuno".into() } else { auto_bad.clone() }, auto_bad.is_empty(), true);
+    add_check(&mut checks, "App", "Firewall per LocalSend e Syncthing", "4 regole, reti private e di dominio", format!("{} regole", get_i("fwRules")), get_i("fwRules") >= 4, true);
 
     // v39: legacy WMP removed, no Notepad of any kind, Helium memory saver at max, GlazeWM tiling by default
     let wmp = get_s("wmp");
     add_check(&mut checks, "Pulizia Residui", "Windows Media Player legacy rimosso", "MediaPlayback Disabled", wmp.clone(), wmp.starts_with("Disabled"), true);
-    let nps = get_s("notepads");
-    let np_appx = val.get("notepadAppx").and_then(|v| v.as_i64()).unwrap_or(0);
-    add_check(&mut checks, "Pulizia Residui", "Nessun Notepad/Notepad++ (testo = Lite XL)", "assenti", if nps.is_empty() && np_appx == 0 { "nessuno".to_string() } else { format!("{} appx={}", nps, np_appx) }, nps.is_empty() && np_appx == 0, true);
+    let gone = get_s("gone");
+    add_check(&mut checks, "Pulizia Residui", "App sostituite assenti", "niente Lite XL, Everything, 7-Zip, MPC-HC, Kopia, Strumento di cattura", if gone.is_empty() { "nessuna".into() } else { gone.clone() }, gone.is_empty(), false);
     let hel_sav = val.get("heliumSavings").and_then(|v| v.as_i64()).unwrap_or(0);
     let hel_he = val.get("heliumHighEff").and_then(|v| v.as_i64()).unwrap_or(0);
     let hel_bg = get_b("heliumBgOff");
@@ -627,14 +672,32 @@ foreach ($s in 'HvHost','vmms','vmcompute','HNS','WSLService','sshd','Everything
     let gw_auto = get_b("glazeAutostart");
     add_check(&mut checks, "Suite Rust & Dev Pack", "GlazeWM tiling WM (autostart)", "installato + Run HKLM", format!("installato={} autostart={} attivo={} appconfig={}", gw_inst, gw_auto, get_b("glazeRunning"), get_b("appCfgState")), gw_inst && gw_auto, true);
 
-    // v40: WinRust topbar is the session shell (Explorer = fallback), pinned version without its network updater
+    // v42: Smooth e' la barra, cachywin-shell la scrivania; Explorer e la barra WinRust restano come ripiego
     let wr_missing = get_s("wrMissing");
     let wr_off = get_b("wrUpdateOff");
-    add_check(&mut checks, "Suite Rust & Dev Pack", "WinRust (topbar/search/task manager)", "componenti presenti, auto-update off", format!("mancanti={} autoUpdateOff={}", if wr_missing.is_empty() { "nessuno" } else { &wr_missing }, wr_off), wr_missing.is_empty() && wr_off, false);
+    add_check(&mut checks, "Barra e scrivania", "Strumenti WinRust", "componenti presenti, auto-update off", format!("mancanti={} autoUpdateOff={}", if wr_missing.is_empty() { "nessuno" } else { &wr_missing }, wr_off), wr_missing.is_empty() && wr_off, false);
+    let sm_ok = get_b("smInstalled") && get_b("smCfg");
+    add_check(&mut checks, "Barra e scrivania", "Smooth installato e configurato", "smooth.exe, config.toml, controllo aggiornamenti interno spento", format!("installato={} config={} controlloSpento={}", get_b("smInstalled"), get_b("smCfg"), get_b("smUpd")), sm_ok && get_b("smUpd"), !get_b("smInstalled") || sm_ok);
     let (lzx_done, lzx_all) = (val.get("lzxDone").and_then(|v| v.as_i64()).unwrap_or(0), val.get("lzxFolders").and_then(|v| v.as_i64()).unwrap_or(0));
     add_check(&mut checks, "Storage & Rete", "Compressione LZX cartelle app", "tutte le cartelle", format!("{} {}/{}", get_s("lzxMode"), lzx_done, lzx_all), get_s("lzxMode") == "compress" && lzx_all > 0 && lzx_done >= lzx_all, true);
-    let wr_shell = get_s("wrShell");
-    add_check(&mut checks, "Suite Rust & Dev Pack", "Shell di sessione WinRust", "HKCU Shell=cachywin-shell.exe", format!("Shell={} topbar attiva={}", if wr_shell.is_empty() { "explorer.exe (HKLM)" } else { &wr_shell }, get_b("wrBar")), wr_shell.to_ascii_lowercase().contains("cachywin-shell.exe"), true);
+    let wr_shell = get_s("wrShell").to_ascii_lowercase();
+    let mode = if wr_shell.contains("cachywin-shell.exe") { "hybrid" } else if !get_s("smRun").is_empty() { "explore" } else { "explorer" };
+    let (sm, bar, exp) = (get_b("smRunning"), get_b("wrBar") || get_i("barTasks") > 0, get_b("explorer"));
+    // ogni modo ha una barra sola; Explorer puo' comparire un attimo nel modo hybrid se un programma lo chiama
+    let mode_ok = match mode {
+        "hybrid" => sm && !bar,
+        "explore" => sm && exp && !bar,
+        _ => exp,
+    };
+    add_check(&mut checks, "Barra e scrivania", "Shell di sessione", "hybrid: Smooth attivo, nessuna barra WinRust, Explorer non residente", format!("modo={mode} smooth={sm} barraWinRust={bar} explorer={exp}"), mode_ok && !(mode == "hybrid" && exp), true);
+    let fallback = Path::new(r"C:\Windows\explorer.exe").exists() && Path::new(r"C:\Program Files\CachyWin\CachyWin-Smooth.ps1").exists() && Path::new(r"C:\Program Files\topbar\topbar.exe").exists();
+    add_check(&mut checks, "Barra e scrivania", "Ritorno a Explorer pronto", "explorer.exe, CachyWin-Smooth.ps1, barra WinRust", format!("{fallback}"), fallback, false);
+    let theme = get_s("theme");
+    add_check(&mut checks, "Barra e scrivania", "Tema di Orbit applicato", "stesso accento in Smooth e GlazeWM", format!("tema={} coerente={}", if theme.is_empty() { "nessuno" } else { &theme }, get_b("themeOk")), !theme.is_empty() && get_b("themeOk"), true);
+    add_check(&mut checks, "Barra e scrivania", "Prompt Starship", "starship.exe e configurazione nel profilo Default", format!("{}", get_b("starship")), get_b("starship"), false);
+    add_check(&mut checks, "Barra e scrivania", "Orbit e nome precedente identici", "orbit.exe = cachywin-control.exe", format!("{}", get_b("orbitAlias")), get_b("orbitAlias"), false);
+    let dev = get_s("devTarget");
+    add_check(&mut checks, "Barra e scrivania", "Cartella Dev sul desktop", "collegamento presente", if dev.is_empty() { "assente".into() } else { dev.clone() }, !dev.is_empty(), true);
 
     // v37: OS residues removed by the finalizer (SecHealthUI provisioned, PowerShell 2.0, Work Folders)
     let psv2 = get_s("psv2");
@@ -662,14 +725,16 @@ foreach ($s in 'HvHost','vmms','vmcompute','HNS','WSLService','sshd','Everything
 
     let tdr = reg_dword(HKEY_LOCAL_MACHINE, r"SYSTEM\CurrentControlSet\Control\GraphicsDrivers", "TdrDelay").unwrap_or(0);
     let trans = reg_dword(HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "EnableTransparency").unwrap_or(1);
-    add_check(&mut checks, "GPU & Input", "TDR=10s & DWM Trasparenze Off", "Tdr=10, Transparency=0", format!("Tdr={} Trans={}", tdr, trans), tdr == 10 && trans == 0, false);
+    // la trasparenza e' una scelta del tema (o dell'utente, da Orbit)
+    let want = get_b("themeTransparent") as u32;
+    add_check(&mut checks, "GPU & Input", "TDR=10s & trasparenza del tema", &format!("Tdr=10, trasparenza={want}"), format!("Tdr={} trasparenza={}", tdr, trans), tdr == 10 && trans == want, tdr == 10);
 
     let m_spd = reg_str(HKEY_CURRENT_USER, r"Control Panel\Mouse", "MouseSpeed").unwrap_or_default();
     let taskmgr_dbg = reg_str(HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\taskmgr.exe", "Debugger").unwrap_or_default();
-    add_check(&mut checks, "GPU & Input", "Mouse 1:1 & Task Manager WinRust", "MouseSpeed=0, Debugger=rtaskmgr-win32.exe", format!("Mouse={} Tmgr={}", m_spd, taskmgr_dbg), m_spd == "0" && taskmgr_dbg.to_ascii_lowercase().contains("rtaskmgr"), true);
+    add_check(&mut checks, "GPU & Input", "Mouse 1:1 & gestore attivita' Argus", "MouseSpeed=0, Debugger=argus.exe", format!("Mouse={} Tmgr={}", m_spd, taskmgr_dbg), m_spd == "0" && taskmgr_dbg.to_ascii_lowercase().contains("argus.exe"), true);
 
     let print_screen = get_i("printScreen");
-    add_check(&mut checks, "GPU & Input", "Screenshot unico (Snipping Tool)", "PrintScreenKeyForSnippingEnabled=1", format!("PrintScreenKeyForSnippingEnabled={}", print_screen), print_screen == 1, false);
+    add_check(&mut checks, "GPU & Input", "Stamp libero per la cattura di Smooth", "PrintScreenKeyForSnippingEnabled=0", format!("PrintScreenKeyForSnippingEnabled={}", print_screen), print_screen == 0, false);
 
     // Rust Suite & Dev Pack
     let local_app = std::env::var("LOCALAPPDATA").unwrap_or_else(|_| r"C:\Users\DevUser\AppData\Local".into());
@@ -720,7 +785,6 @@ foreach ($s in 'HvHost','vmms','vmcompute','HNS','WSLService','sshd','Everything
         r"C:\Windows\Temp\pkg",
         r"C:\Program Files\ImDisk",
         r"C:\Program Files\CachyWin\VramRamDisk-Manager.ps1",
-        r"C:\Users\Public\Desktop\Everything.lnk",
         r"C:\Users\Public\Desktop\Argus.lnk",
         r"C:\ProgramData\CachyWin\WSL\rootfs.tar.gz",
         dup_digup.as_str(),

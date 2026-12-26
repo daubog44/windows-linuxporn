@@ -113,13 +113,13 @@ case "$CMD" in
     # i componenti prima, manifest e firma per ultimi: chi controlla nel frattempo non vede file mancanti
     mapfile -t FILES < <(find "$OUT" -maxdepth 1 -type f ! -name 'update-manifest.*' | sort)
     if command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
-      gh release view "$TAG" -R "$SLUG" >/dev/null 2>&1 || gh release create "$TAG" -R "$SLUG" --title "CachyWin aggiornamenti ($CHANNEL)" --notes "Usato da CachyWin Control. Vedi docs/UPDATES.md."
+      gh release view "$TAG" -R "$SLUG" >/dev/null 2>&1 || gh release create "$TAG" -R "$SLUG" --title "CachyWin aggiornamenti ($CHANNEL)" --notes "Usato da Orbit. Vedi docs/UPDATES.md."
       gh release upload "$TAG" "${FILES[@]}" -R "$SLUG" --clobber
       gh release upload "$TAG" "$OUT/update-manifest.json" "$OUT/update-manifest.sig" -R "$SLUG" --clobber
       echo "PUBLISH_DONE https://github.com/$SLUG/releases/tag/$TAG"
     else
       echo; echo "Nessuna credenziale GitHub: niente e' stato caricato. File pronti in $OUT. Dopo 'gh auth login':"
-      echo "  gh release create $TAG -R $SLUG --title 'CachyWin aggiornamenti ($CHANNEL)' --notes 'Usato da CachyWin Control.'   # solo la prima volta"
+      echo "  gh release create $TAG -R $SLUG --title 'CachyWin aggiornamenti ($CHANNEL)' --notes 'Usato da Orbit.'   # solo la prima volta"
       printf '  gh release upload %s -R %s --clobber' "$TAG" "$SLUG"; printf ' %q' "${FILES[@]}"; echo
       echo "  gh release upload $TAG -R $SLUG --clobber $OUT/update-manifest.json $OUT/update-manifest.sig"
       echo "PLAN_READY"
