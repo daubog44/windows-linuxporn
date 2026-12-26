@@ -21,7 +21,7 @@ $res = [ordered]@{
   status = 'running'; durationSec = 0
   freeBeforeMB = 0; freeAfterMB = 0; reclaimedMB = 0
   dismCleanup = 'skipped'; cleanupDownload = 'skipped'; cleanupTemp = 'skipped'; cleanupCbsLogs = 'skipped'
-  trim = 'skipped'; logCaps = 'skipped'; lgpoReapply = 'skipped'; memoryProfile = 'skipped'; fileAssoc = 'skipped'; appConfig = 'skipped'; winRust = 'skipped'; diskCompact = 'skipped'
+  trim = 'skipped'; logCaps = 'skipped'; lgpoReapply = 'skipped'; memoryProfile = 'skipped'; fileAssoc = 'skipped'; appConfig = 'skipped'; winRust = 'skipped'; diskCompact = 'skipped'; backupStatus = 'skipped'
   driftAuditOk = $false; driftNewServices = @(); driftNewTasks = @(); driftNewDrivers = @(); driftNewFilters = @()
   notes = @()
 }
@@ -135,6 +135,16 @@ try {
     W "DiskCompact: $($res.diskCompact)"
   } else { $res.diskCompact = 'missing' }
 } catch { $res.diskCompact = 'error'; W "DiskCompact ERR: $($_.Exception.Message)" }
+
+# 7g) v41: refresh backup status (free space at the destination, last image/file backup) for the Dashboard
+try {
+  $bkScript = 'C:\Program Files\CachyWin\CachyWin-Backup.ps1'
+  if (Test-Path $bkScript) {
+    $bk = (& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $bkScript -Status | Out-String) | ConvertFrom-Json
+    $res.backupStatus = "image=$($bk.image.configured)/$($bk.image.lastStatus) files=$($bk.files.configured)/$($bk.files.lastStatus)"
+    W "Backup: $($res.backupStatus)"
+  } else { $res.backupStatus = 'missing' }
+} catch { $res.backupStatus = 'error'; W "Backup status ERR: $($_.Exception.Message)" }
 
 # 8) Drift audit vs golden snapshot captured by V36-PostBootFinalize
 try {
