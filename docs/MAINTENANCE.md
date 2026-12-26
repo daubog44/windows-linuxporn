@@ -15,7 +15,8 @@
   `StartWhenAvailable`, `MultipleInstances IgnoreNew`, time limit 2 h.
 - `CachyWin-SelfHeal-WU` — evento WU 19/43, SYSTEM highest.
 - `CachyWin-UpdateCheck` (v41) — mercoledì 12:30 + max 2 h casuali, SYSTEM: controlla gli aggiornamenti CachyWin (`docs/UPDATES.md`).
-- `CachyWin-BackupFiles` (v41, solo se configurato) — ogni giorno 12:30, utente: copia dei file con Kopia (`docs/BACKUP.md`).
+- `CachyWin-BackupFiles` (v41, solo se configurato) — ogni giorno 12:30, utente: copia dei file con restic (`docs/BACKUP.md`).
+- `CachyWin-Backrest` (v41, solo con Backrest installato) — senza pianificazione: apre Backrest a richiesta senza privilegi elevati.
 
 Dalla v41 il self-heal ricrea `CachyWin-UpdateCheck` se manca e riporta TCP da BBR2 a CUBIC; la manutenzione registra lo stato dei backup.
 

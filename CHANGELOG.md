@@ -3,9 +3,9 @@
 Documentazione tecnica completa delle modifiche, degli script, delle chiavi di registro e dei benchmark verificati end-to-end in ambiente Proxmox/KVM (VM `9002`, installazione 100% offline con `link_down=1` e zero interazioni manuali).
 
 ---
-## v41 (in sviluppo, 2026-12-26) - Updater firmato, backup a due livelli, audit delle app
+## v41 (in sviluppo, 2026-12-26) - Updater firmato, backup a due livelli, icone sul desktop, audit delle app
 
-**Nessuna ISO costruita ne' rilasciata in questo giro**: build, installazione pulita ed E2E completa restano da fare. CachyWin Control **0.41.0**.
+**Nessuna ISO costruita ne' rilasciata in questo giro**: build, installazione pulita ed E2E completa restano da fare. CachyWin Control **0.42.0**, cachywin-shell **0.2.0**.
 
 - **Correzione importante: TCP CUBIC al posto di BBR2** (`Tune-NetworkHardware.ps1`). Su 24H2 BBR2 con il loopback a MTU grande
   blocca gli scambi su `127.0.0.1`: messaggi da 200 KB fermi dopo 0,4 MB, contro 100 MB in 0,35 s con CUBIC (predefinito di Windows).
@@ -17,22 +17,34 @@ Documentazione tecnica completa delle modifiche, degli script, delle chiavi di r
   Task `CachyWin-UpdateCheck` settimanale, solo controllo. Mai la parte licenza/OEM. Pubblicazione: `scripts/update-publish.sh`
   (indice `scripts/update-components.json`, `components.json` generato e controllato dalla build).
 - **Backup** (`docs/BACKUP.md`): `CachyWin-Backup.ps1` e `CachyWin-AppStore.ps1` con `appstore-catalog.json`. Veeam Agent Free per
-  l'immagine, Kopia per i file; UrBackup e Hasleo come alternative, restic + Backrest solo documentati. Niente di tutto questo e' nella ISO.
+  l'immagine; per i file restic 0.20.0 con Backrest 1.15.1 (al posto di Kopia, usato nella prima stesura); UrBackup e Hasleo come
+  alternative; Veeam B&R Community Edition come scheda per chi gestisce piu' PC. Niente di tutto questo e' nella ISO.
+  - **Backrest acceso solo a richiesta** (`src/backrest.rs`, `--backrest`, `--backrest-stop`): collegamenti "Backrest Backup" e "Backrest
+    Stop", spegnimento dopo 15 minuti senza uso, mai durante backup, ripristino, prune o check. I backup giornalieri li fa `restic.exe` dal
+    task `CachyWin-BackupFiles` con la configurazione di Backrest. Nuovo controllo in `--verify`: Backrest non deve restare acceso.
+  - App Store: installazione da zip con versione, aggiornamento e rimozione.
+- **Icone sul desktop con la shell WinRust** (`cachywin-shell` 0.2.0, `docs/WINRUST.md`): disegnate sullo sfondo, senza Explorer; menu col tasto
+  destro. Il setup rimette i collegamenti che il primo accesso cancellava; nuove icone Lite XL e Backup (`--page backup`).
+- **CachyWin Control si apre subito**: l'audit (~21 s sulla VM) gira in background. Prima la finestra restava vuota, e "non risponde", a ogni
+  avvio e dopo ogni pulsante.
+- **Collegamenti Web**: `CachyWin-WebLink.ps1` crea sul desktop un'icona per Proxmox, NAS, router o qualsiasi pagina.
 - **App** (`docs/APP_CONFIG_AUDIT.md`): PowerShell si apre in ~490 ms invece di 1480-1970; WezTerm si apre anche senza GPU; i nuovi
   utenti ricevono la configurazione WezTerm completa; il finalizer non riscrive piu' `cachywin_lgpo.txt`.
 - `--verify`: il controllo "Admin" legge i privilegi del processo; "TCP BBR2" diventa "TCP CUBIC".
 - `iso/build-v36.sh`, `iso/verify-v36.sh`, `scripts/e2e-test.sh` aggiornati (`bash -n` ok; **non eseguiti** su una ISO v41).
 
-**Provato su VM 9002** (v40 golden, 4 GB, file v41 copiati a mano): test Rust 13/13; `--verify` da DevUser **PASS=62 WARN=0 FAIL=0**;
+**Provato su VM 9002** (v40 golden, 4 GB, file v41 copiati a mano): test Rust 16/16 e 8/8; `--verify` da DevUser **PASS=63 WARN=0 FAIL=0**;
 updater da cartella e HTTP: controllo, prova a vuoto, applicazione 2,2 s, rollback 0,3 s con hash originali, manifest e archivio
-manomessi rifiutati, 404 gestito, task ricreato dal self-heal; Kopia: copia, file aperto, ripristino di due versioni;
+manomessi rifiutati, 404 gestito, task ricreato dal self-heal;
+restic e Backrest su secondo disco e su NAS SMB con password (ripristini identici), arresto rimandato durante backup e ripristino, 0 processi
+a riposo; Veeam su NAS SMB 9,1 GB in 5 min 20 s; icone, menu, collegamenti Web, Start e Win+E con la shell WinRust;
 `--repair`, e registrazione del task durante l'aggiornamento su un sistema che non l'ha.
 **Ripristino bare-metal completo con Veeam**: immagine 9,1 GB in 6 min 9 s, Recovery ISO da 742 MB in 5 min 28 s, avvio dalla ISO con
 Secure Boot, ripristino di EFI e C: in 4 min 37 s sullo stesso disco; Windows riparte, `LicenseStatus=1`, file del backup presenti e
 file successivi assenti.
 
 **Non provato**: ISO v41 e installazione pulita, pubblicazione su GitHub (mancano le credenziali: per ora il controllo risponde 404),
-applicazione automatica, rollback delle policy con un file davvero diverso, backup su NAS con credenziali, ripristino su disco vuoto o
+applicazione automatica, rollback delle policy con un file davvero diverso, ripristino Veeam dalla rete, su disco vuoto o
 hardware diverso, supporto su chiavetta, installazione di UrBackup e Hasleo, PC reale con GPU.
 
 ---

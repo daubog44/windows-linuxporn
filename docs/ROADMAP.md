@@ -222,7 +222,10 @@ Aperto, in ordine:
 1. **ISO v41**: build, `verify-v36.sh`, E2E da installazione pulita (normale, golden, netinstall) con `LicenseStatus=1` e `--verify` FAIL=0.
 2. **Prima pubblicazione** su GitHub Releases: servono credenziali `gh` sull'host, poi `scripts/update-publish.sh publish`.
 3. Copia offline della chiave di firma `update_ed25519.pem`.
-4. Prove su PC reale: Recovery Media su chiavetta, NAS SMB con credenziali, WezTerm con GPU, velocita' di rete con CUBIC.
+4. Prove su PC reale: Recovery Media su chiavetta e **ripristino Veeam dal NAS** (il backup su SMB con password e' provato sulla VM),
+   WezTerm con GPU, velocita' di rete con CUBIC, icone del desktop con piu' monitor e scala oltre il 100%.
+5. restic non legge dallo snapshot VSS i file bloccati in esclusiva (li salta e li segnala): ricontrollare con le prossime versioni.
+6. Facoltativo: Veeam Backup & Replication Community Edition su una VM dedicata, se i PC da proteggere aumentano (`docs/BACKUP.md`).
 
 ## 8. Backlog prioritizzato
 

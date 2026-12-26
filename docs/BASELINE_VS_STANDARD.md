@@ -76,7 +76,8 @@ tracciato nelle versioni v12 → v36.
   golden snapshot, drift audit, re-apply LGPO/policy, cleanup DISM/temp/CBS, TRIM, log cap 8 MB.
 - Dashboard GPUI: esito ultimo task settimanale + drift + prossima esecuzione + self-heal.
 - v41: updater firmato dei componenti CachyWin (`docs/UPDATES.md`), task settimanale `CachyWin-UpdateCheck`; backup a richiesta con
-  Veeam Agent Free e Kopia (`docs/BACKUP.md`), non inclusi nella ISO.
+  Veeam Agent Free e restic/Backrest (`docs/BACKUP.md`), non inclusi nella ISO; icone del desktop disegnate da `cachywin-shell` e
+  collegamenti Web (`docs/WINRUST.md`).
 
 ## F. Metriche verificate (VM 9002, 4 GB RAM, 40 GB disco)
 
