@@ -164,7 +164,7 @@
     },
     {
      "path": "appconfig\\text-grab-user.config",
-     "sha256": "9dd407b7e85a70d62d0bb1f17341891b73ffb12460a541c3939e8d3d2c697659"
+     "sha256": "625ea91cabf5ed9f777be9bdd58e2e956697c900df2f8dfa810a363ce2cb4fef"
     },
     {
      "path": "appconfig\\wezterm.lua",
