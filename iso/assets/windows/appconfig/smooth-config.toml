@@ -1,0 +1,31 @@
+# CachyWin: Smooth, preset "Fluent Dark + vetro" (docs/SHELL.md). Smooth riscrive questo file quando si cambia qualcosa
+# nelle sue impostazioni. Gli aggiornamenti li fa Orbit con pacchetti verificati: qui il controllo interno e' spento.
+[general]
+welcomed = true
+updates = false
+replace_taskbar = true
+win_key = true
+alt_tab = true
+clips_key = true
+clock = "h24"
+
+[look]
+theme = "dark"
+glass = "live"
+tint = 0.62
+accent = "windows"
+
+[bar]
+edge = "bottom"
+order = ["status", "memory", "cpu", "pill", "apps", "tray"]
+floating_panels = true
+reserve_space = true
+magnify = false
+
+[search]
+engine = "duck-duck-go"
+files = false
+
+[ai]
+t3 = false
+codex = false

@@ -12,11 +12,11 @@
   },
   {
    "id": "cachywin-shell",
-   "version": "0.2.0",
+   "version": "0.3.0",
    "files": [
     {
      "path": "cachywin-shell.exe",
-     "sha256": "d971a51b35b03b8bd2a078e4cea70d5341f0d234e34ce74d115afb06ea33e221"
+     "sha256": "f3ff0fd2a7e238e20066a13f9352e1916b951531bacc0364d650afe8bcf850d6"
     }
    ]
   },
@@ -122,7 +122,7 @@
     },
     {
      "path": "appconfig\\glazewm-config.yaml",
-     "sha256": "5239395a01b699791b4257cfea6175c8f17e24636ed462dd8c1615e0fcfa015d"
+     "sha256": "e79ea88435189032e69bfe94002933efad988f0b7ad491311d32e220b8991532"
     },
     {
      "path": "appconfig\\helium-initial_preferences.json",
@@ -135,6 +135,10 @@
     {
      "path": "appconfig\\powershell-profile.ps1",
      "sha256": "4ee9e484049820c48c7aa196a7c388ee802a4447e9e4176923bc181e6c77df71"
+    },
+    {
+     "path": "appconfig\\smooth-config.toml",
+     "sha256": "81acf570d6be17f26b14cdf843f64dcf710f6d0afca9438a416787cb9fb2df03"
     },
     {
      "path": "appconfig\\wezterm.lua",

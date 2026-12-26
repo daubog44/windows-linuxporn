@@ -1,14 +1,15 @@
-# CachyWin v39 - GlazeWM (tiling window manager, Rust) default configuration
+# CachyWin v42 - GlazeWM (tiling window manager, Rust) default configuration
 # Based on the upstream sample config (glazewm v3.10.1). Changes vs upstream:
-#  - no Zebar (WebView2 bar, tens of MB): the WinRust bar reserves its own space, so no 60px top gap
+#  - no Zebar: Smooth is the bar, and cachywin-shell keeps its strip out of the work area, so no 60px gap
 #  - tighter gaps, single focused-window border (cheap DWM attribute), no border on other windows
-#  - Alt+Enter opens WezTerm; Alt+E RustyFiles; Alt+B Helium; Alt+N Lite XL (App Paths names: CachyWin-AppConfig + Helium's own chrome.exe)
-#  - Alt+G Everything (find any file), Alt+C CachyWin Control
-#  - CachyWin Control, Argus, Everything, dialogs, installers and pickers float instead of tiling
+#  - maximised windows stay maximised above the bar (state_defaults.fullscreen.maximized)
+#  - Alt+Enter WezTerm; Alt+E RustyFiles; Alt+B Helium; Alt+N WinRust Notepad; Alt+C Orbit (App Paths: CachyWin-AppConfig)
+#  - Orbit, Argus, small tools, dialogs, installers and pickers float instead of tiling
 #  - UX: no Alt+Arrow (browser back/forward) and no Alt+D (address bar) bindings; focus = Alt+H/J/K/L.
 #    No Ctrl+Alt bindings at all: that is AltGr on Italian/European layouts (@ # [ ]).
-# Alt+Space is the WinRust search box, so cycle-focus (tiling/floating/fullscreen) is Alt+X.
-# Alt+Shift+P pauses tiling, Alt+Shift+E exits GlazeWM. Config: %USERPROFILE%\.glzr\glazewm\config.yaml
+#  - never taken here: Alt+Tab and everything with Win (Smooth, cachywin-shell), Alt+Space (rust-search)
+# Alt+X cycles focus (tiling/floating/fullscreen), Alt+Shift+P pauses tiling, Alt+Shift+E exits GlazeWM.
+# Config: %USERPROFILE%\.glzr\glazewm\config.yaml. All shortcuts: Orbit > Scorciatoie, docs/SHORTCUTS.md.
 general:
   startup_commands: []
   shutdown_commands: []
@@ -63,7 +64,7 @@ window_behavior:
       centered: true
       shown_on_top: false
     fullscreen:
-      maximized: false
+      maximized: true
       shown_on_top: false
 
 workspaces:
@@ -88,17 +89,14 @@ window_rules:
       - window_process: { equals: 'StartMenuExperienceHost' }
       - window_process: { equals: 'SearchHost' }
       - window_process: { equals: 'LockApp' }
-      # WinRust bar, its panels and the Alt+Space / Win+R box: tiling them steals their focus
-      - window_process: { equals: 'topbar' }
+      # Smooth (bar, panels), the desktop and the screenshot overlay of cachywin-shell, the Alt+Space / Win+R box
+      - window_process: { equals: 'smooth' }
+      - window_process: { equals: 'cachywin-shell' }
       - window_process: { equals: 'rs-launcher' }
-      - window_process: { equals: 'reshell' }
   - commands: ['set-floating --centered']
     match:
-      # Small utility windows: control center, task manager, search, pickers, setup wizards
-      - window_process: { equals: 'cachywin-control' }
-      - window_process: { equals: 'argus' }
-      - window_process: { equals: 'rtaskmgr-win32' }
-      - window_process: { equals: 'Everything' }
+      # Small utility windows: control center, task manager, tools, setup wizards
+      - window_process: { regex: '(?i)^(orbit|cachywin-control|argus|rust-settings|wintools|text-grab|localsend_app|fluentinfo|fluentcleaner)$' }
       - window_process: { equals: 'msiexec' }
       - window_process: { regex: '(?i)setup|install' }
       - window_class: { equals: '#32770' }
@@ -174,11 +172,9 @@ keybindings:
     bindings: ['alt+e']
   - commands: ['shell-exec chrome']
     bindings: ['alt+b']
-  - commands: ['shell-exec lite-xl']
+  - commands: ['shell-exec notepad']
     bindings: ['alt+n']
-  - commands: ['shell-exec everything']
-    bindings: ['alt+g']
-  - commands: ['shell-exec cachywin-control']
+  - commands: ['shell-exec orbit']
     bindings: ['alt+c']
   - commands: ['focus --next-active-workspace']
     bindings: ['alt+s']

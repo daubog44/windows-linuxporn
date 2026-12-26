@@ -1,14 +1,14 @@
 //! The wallpaper. Without Explorer nobody owns a desktop window and the screen behind the programs stays black, so this
-//! one sits below everything and paints %LOCALAPPDATA%\CachyWin\wallpaper.bmp (made by CachyWin-WinRust.ps1), filling each
+//! one sits below everything and paints %LOCALAPPDATA%\CachyWin\wallpaper.bmp (kept up to date by `wallpaper`), filling each
 //! monitor and cropping what does not fit. The picture is read only while painting; without it the background is black.
 //! The icons on top of it are in `icons`.
-use crate::icons;
+use crate::{icons, wallpaper};
 use std::{env, path::PathBuf, ptr::{null, null_mut}, sync::atomic::{AtomicIsize, Ordering::Relaxed}};
 use windows_sys::Win32::{
     Foundation::{HWND, LPARAM, LRESULT, RECT, WPARAM},
     Graphics::Gdi::*,
-    System::Com::{CoInitializeEx, COINIT_APARTMENTTHREADED},
-    UI::{HiDpi::{SetThreadDpiAwarenessContext, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2}, WindowsAndMessaging::*},
+    System::{Com::{CoInitializeEx, COINIT_APARTMENTTHREADED}, LibraryLoader::{GetProcAddress, LoadLibraryExW, LOAD_LIBRARY_SEARCH_SYSTEM32}},
+    UI::{Controls::WM_MOUSELEAVE, HiDpi::{SetThreadDpiAwarenessContext, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2}, WindowsAndMessaging::*},
 };
 
 static WINDOW: AtomicIsize = AtomicIsize::new(0);
@@ -93,12 +93,18 @@ unsafe extern "system" fn wndproc(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRES
             WM_ERASEBKGND => return 1,
             WM_MOUSEACTIVATE => return MA_NOACTIVATE as LRESULT,
             WM_DISPLAYCHANGE | WM_DPICHANGED => place(h),
+            WM_SETTINGCHANGE if w as u32 == SPI_SETDESKWALLPAPER => wallpaper::sync(h),
+            wallpaper::READY => {
+                InvalidateRect(h, null(), 0);
+            }
             WM_SETTINGCHANGE if w as u32 == SPI_SETWORKAREA => place(h), // the bar took or gave back its space
             icons::REFRESH => icons::refresh(h),
-            WM_LBUTTONDOWN | WM_RBUTTONDOWN | WM_RBUTTONUP | WM_LBUTTONDBLCLK => icons::mouse(h, m, ((l & 0xffff) as i16 as i32, (l >> 16 & 0xffff) as i16 as i32)),
+            WM_LBUTTONDOWN | WM_LBUTTONUP | WM_MOUSEMOVE | WM_RBUTTONDOWN | WM_RBUTTONUP | WM_LBUTTONDBLCLK => icons::mouse(h, m, ((l & 0xffff) as i16 as i32, (l >> 16 & 0xffff) as i16 as i32)),
+            WM_MOUSELEAVE => icons::leave(h),
             // never above another window, whoever asks
             WM_WINDOWPOSCHANGING => (*(l as *mut WINDOWPOS)).hwndInsertAfter = HWND_BOTTOM,
             WM_CLOSE => {
+                taskman(null_mut());
                 DestroyWindow(h);
             }
             WM_DESTROY => PostQuitMessage(0),
@@ -118,11 +124,33 @@ unsafe fn place(h: HWND) {
     }
 }
 
+/// Menus follow the dark or light mode of Windows, as in Explorer (uxtheme ordinal 135, SetPreferredAppMode: 1 = allow).
+unsafe fn dark_menus() {
+    unsafe {
+        let lib = LoadLibraryExW(wide("uxtheme.dll").as_ptr(), null_mut(), LOAD_LIBRARY_SEARCH_SYSTEM32);
+        if let Some(f) = GetProcAddress(lib, 135 as *const u8) {
+            std::mem::transmute::<unsafe extern "system" fn() -> isize, unsafe extern "system" fn(i32) -> i32>(f)(1);
+        }
+    }
+}
+
+/// Not in the headers, but what every shell calls: with a task manager window registered Windows really hides what is
+/// minimised (ARW_HIDE), instead of leaving a small title bar on the desktop.
+unsafe fn taskman(h: HWND) {
+    unsafe {
+        let lib = LoadLibraryExW(wide("user32.dll").as_ptr(), null_mut(), LOAD_LIBRARY_SEARCH_SYSTEM32);
+        if let Some(f) = GetProcAddress(lib, c"SetTaskmanWindow".as_ptr().cast()) {
+            std::mem::transmute::<unsafe extern "system" fn() -> isize, unsafe extern "system" fn(HWND) -> i32>(f)(h);
+        }
+    }
+}
+
 pub fn show() {
     std::thread::spawn(|| unsafe {
         // real pixels: otherwise Windows would stretch picture and text on scaled screens
         SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
         CoInitializeEx(null(), COINIT_APARTMENTTHREADED as u32); // icons come from shell extensions
+        dark_menus();
         let class = wide("CachyWinDesktop");
         let mut wc: WNDCLASSW = std::mem::zeroed();
         wc.style = CS_DBLCLKS;
@@ -135,9 +163,11 @@ pub fn show() {
             return;
         }
         WINDOW.store(h as isize, Relaxed);
+        taskman(h);
         place(h);
         icons::refresh(h);
         icons::watch(h);
+        wallpaper::sync(h);
         let mut m: MSG = std::mem::zeroed();
         while GetMessageW(&mut m, null_mut(), 0, 0) > 0 {
             DispatchMessageW(&m);

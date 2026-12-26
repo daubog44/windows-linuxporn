@@ -60,8 +60,12 @@ pub fn is_off(data: &[u8]) -> bool {
 }
 
 pub fn default_value(path: &str) -> Option<String> {
+    user_value(path, "")
+}
+
+pub fn user_value(path: &str, name: &str) -> Option<String> {
     let k = Key::open(HKEY_CURRENT_USER, path, KEY_READ)?;
-    k.values().into_iter().find(|(n, _, _)| n.is_empty()).and_then(|(_, t, d)| text(t, &d))
+    k.values().into_iter().find(|(n, _, _)| n.eq_ignore_ascii_case(name)).and_then(|(_, t, d)| text(t, &d))
 }
 
 fn off_names(root: HKEY, sub: &str) -> Vec<String> {
@@ -70,7 +74,7 @@ fn off_names(root: HKEY, sub: &str) -> Vec<String> {
         .unwrap_or_default()
 }
 
-fn expand(s: &str) -> String {
+pub fn expand(s: &str) -> String {
     let (src, mut buf) = (wide(s), vec![0u16; 32768]);
     let n = unsafe { ExpandEnvironmentStringsW(src.as_ptr(), buf.as_mut_ptr(), buf.len() as u32) } as usize;
     if n == 0 || n > buf.len() { s.to_string() } else { String::from_utf16_lossy(&buf[..n - 1]) }
@@ -122,7 +126,8 @@ pub fn all() {
         if let Some(k) = Key::open(root, &format!(r"{CV}\Run"), KEY_READ | view) {
             for (name, kind, data) in k.values() {
                 if !off.contains(&name.to_lowercase()) {
-                    if let Some(c) = text(kind, &data) {
+                    // Smooth runs already ("start with Windows" in its settings): a second copy would only open its settings
+                    if let Some(c) = text(kind, &data).filter(|c| !c.to_lowercase().contains("smooth.exe")) {
                         run(&c);
                     }
                 }

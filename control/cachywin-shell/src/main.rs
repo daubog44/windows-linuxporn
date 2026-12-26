@@ -1,16 +1,20 @@
-//! CachyWin session shell (HKCU Winlogon\Shell), used instead of explorer.exe when the WinRust bar is installed.
+//! CachyWin session shell (HKCU Winlogon\Shell), used instead of explorer.exe when Smooth is installed ("hybrid" mode).
 //!
-//! It draws the wallpaper and the desktop icons; it starts `topbar` (WinRust) and `reshell`, then watches the bar. If the bar is missing or keeps
-//! dying, the user gets the Windows desktop back: HKCU Shell is set to explorer.exe and Explorer is started, so a broken
-//! bar can never leave a session without a shell. Other users are not touched (their shell stays the HKLM one).
+//! It draws the wallpaper and the desktop icons, answers the Windows-key combinations that belonged to Explorer, starts
+//! Smooth (taskbar, Start, Alt+Tab, quick settings, clipboard) and watches it. If Smooth is missing or keeps dying, the
+//! user gets the Windows desktop back: HKCU Shell is set to explorer.exe and Explorer is started, so a broken bar can
+//! never leave a session without a shell. Other users are not touched (their shell stays the HKLM one).
 //!
-//! State for the verifier: %LOCALAPPDATA%\CachyWin\shell-state.txt (`mode=winrust|explorer`, `reason=`, `at=`).
+//! State for the verifier: %LOCALAPPDATA%\CachyWin\shell-state.txt (`mode=smooth|explorer`, `reason=`, `at=`).
 #![windows_subsystem = "windows"]
 mod apps;
 mod autostart;
 mod desktop;
 mod hotkeys;
 mod icons;
+mod shot;
+mod space;
+mod wallpaper;
 use std::{
     env, fs,
     os::windows::process::CommandExt,
@@ -34,8 +38,9 @@ use windows_sys::Win32::{
 const NO_WINDOW: u32 = 0x0800_0000;
 const START_WAIT: Duration = Duration::from_secs(40); // first bar after sign-in, slow disks included
 const RESTART_WAIT: Duration = Duration::from_secs(20);
-const CHECK: Duration = Duration::from_secs(3);
+const CHECK: Duration = Duration::from_millis(1500);
 const MAX_RESTARTS: u32 = 3;
+const SETTLE: Duration = Duration::from_secs(5); // Smooth's own guard restarts it after a crash: a second copy would open its settings
 const STABLE: Duration = Duration::from_secs(120); // a bar this old was fine: its next crash starts a new count
 
 fn wide(s: &str) -> Vec<u16> {
@@ -43,7 +48,7 @@ fn wide(s: &str) -> Vec<u16> {
 }
 
 fn bar_up() -> bool {
-    unsafe { !FindWindowW(wide("topbar").as_ptr(), std::ptr::null()).is_null() }
+    unsafe { !FindWindowW(wide("SmoothShellHost").as_ptr(), std::ptr::null()).is_null() }
 }
 
 fn wait_bar(max: Duration) -> bool {
@@ -61,16 +66,9 @@ fn system32(exe: &str) -> PathBuf {
     PathBuf::from(env::var_os("SystemRoot").unwrap_or_else(|| r"C:\Windows".into())).join("System32").join(exe)
 }
 
-/// The installer's logon task starts the bar elevated without a UAC prompt; without the task, the exe with normal rights.
-fn start(task: &str, exe: &Path) {
-    let ok = Command::new(system32("schtasks.exe"))
-        .args(["/run", "/tn", task])
-        .creation_flags(NO_WINDOW)
-        .status()
-        .is_ok_and(|s| s.success());
-    if !ok {
-        let _ = Command::new(exe).spawn();
-    }
+/// With the rights of the user, not elevated: programs opened from the bar inherit them.
+fn start(exe: &Path) {
+    let _ = Command::new(exe).spawn();
 }
 
 fn now() -> String {
@@ -151,43 +149,54 @@ fn main() {
             return;
         }
     }
-    let dir = PathBuf::from(env::var_os("ProgramFiles").unwrap_or_else(|| r"C:\Program Files".into())).join("topbar");
-    let (bar, keys) = (dir.join("topbar.exe"), dir.join("reshell.exe"));
+    let bar = PathBuf::from(env::var_os("ProgramFiles").unwrap_or_else(|| r"C:\Program Files".into())).join(r"Smooth\smooth.exe");
     if !bar.is_file() {
-        explorer("topbar.exe missing");
+        explorer("smooth.exe missing");
     } else {
+        space::hide_minimized();
         desktop::show();
         hotkeys::listen();
         apps::listen(system32("ShellAppRuntime.exe"));
-        start("topbar", &bar);
-        if keys.is_file() {
-            start("reshell", &keys);
-        }
+        start(&bar);
         let mut restarts = 0;
         let mut hosted = false;
         let mut up = wait_bar(START_WAIT);
         loop {
             if !up && !bar.is_file() {
-                explorer("topbar.exe missing");
+                explorer("smooth.exe missing");
                 break;
             }
             if up {
-                state("winrust", "ok");
+                state("smooth", "ok");
+                space::keep(); // before the programs of the autostart open
                 autostart::all(); // after the bar: tray icons need it; a no-op when done already
                 let since = Instant::now();
+                let mut n = 0u32;
                 while bar_up() {
+                    if n % 2 == 0 {
+                        space::keep();
+                    }
+                    n += 1;
                     hosted = hosted || apps::poll();
                     sleep(CHECK);
                 }
                 if !retry(&mut restarts, since.elapsed()) {
-                    explorer("topbar kept closing");
+                    explorer("smooth kept closing");
                     break;
                 }
+                if wait_bar(SETTLE) {
+                    up = true; // its guard was faster
+                    continue;
+                }
+                if !bar.is_file() {
+                    up = false;
+                    continue;
+                }
             } else if !retry(&mut restarts, Duration::ZERO) {
-                explorer("topbar did not start");
+                explorer("smooth did not start");
                 break;
             }
-            start("topbar", &bar);
+            start(&bar);
             up = wait_bar(RESTART_WAIT);
         }
     }
