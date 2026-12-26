@@ -3,9 +3,32 @@
 Documentazione tecnica completa delle modifiche, degli script, delle chiavi di registro e dei benchmark verificati end-to-end in ambiente Proxmox/KVM (VM `9002`, installazione 100% offline con `link_down=1` e zero interazioni manuali).
 
 ---
-## v41 (in sviluppo, 2026-12-26) - Updater firmato, backup a due livelli, icone sul desktop, audit delle app
+## v41 (2026-12-26) - Updater firmato, backup a due livelli, icone sul desktop, audit delle app
 
-**Nessuna ISO costruita ne' rilasciata in questo giro**: build, installazione pulita ed E2E completa restano da fare. CachyWin Control **0.42.0**, cachywin-shell **0.2.0**.
+Rilasciata: ISO normale universale, golden VM-optimized e netinstall, con l'helper di licenza offline del proprietario
+in tutte (`LicenseStatus=1`), ricostruite dal payload a questo commit ed **E2E complete su VM 9002 (FAILS=0,
+`--verify` DevUser FAIL=0)**. CachyWin Control **0.42.0**, cachywin-shell **0.2.0** (verifier a **63 check** DevUser: +5
+vs v40 per updater/Backrest/icone). Esiti reali (VM 9002, 4 GB, install 100% offline/`link_down` tranne netinstall):
+
+- **ISO normale (`_v41.iso`)**: `E2E_RESULT=PASS` (FAILS=0). Convergenza **3058 s** (−501 s vs v40). `LicenseStatus=1`.
+  `--verify` DevUser **PASS=63 WARN=0 FAIL=0** / SYSTEM 58/1/4 (HKCU by design). Manutenzione ok 88,9 s drift 0,
+  self-heal ok 19,7 s 15/15. RAM 991 MB a 10 min, 67 processi, 64 servizi. WinRust 5/5 (shell `cachywin-shell.exe`,
+  no Explorer), LZX 15/15 (+196 MB in 50 s). Updater: task settimanale presente, `--check-updates` RC=0, indice 7
+  componenti, stato scritto (404 atteso: nessuna release GitHub pubblicata). Icone desktop complete, Backrest spento.
+  `_v41.iso` `afc4aa07…` (13.204.074.496 B), `_v41_usb8g.img` `45b3625a…` (6.748.635.136 B).
+- **Golden (`_v41_golden.iso`, VM-optimized, regola 9)**: ricostruita dal WIM esistente (`70c4cffe`, cache SWM HIT,
+  nessuna ri-cattura) + payload v41 da `_v41.iso` (updater/backup/icone reinstallati al primo boot). `E2E_RESULT=PASS`
+  (FAILS=0). Convergenza **2270 s** (ReviOS gia' nel WIM). `LicenseStatus=1`, `golden-state.json` scritto (GS=True),
+  finalizer auto-rimosso. `--verify` DevUser 63/0/0. Manutenzione ok 77,8 s drift 0, self-heal 19,4 s 15/15. RAM 893 MB,
+  50 processi. `_v41_golden.iso` `b9d95960…` (17.308.289.024 B), `_v41_golden_usb8g.img` `42298737…` (9.222.225.920 B).
+- **Netinstall (`_v41_net.iso`, da CD con rete + mirror LAN v41)**: `E2E_RESULT=PASS` (FAILS=0). `mirror.txt` punta a
+  `/v41`; WinPE/netget scarica e verifica il mirror firmato (408 file, 5,56 GB), poi installa. Convergenza **2663 s**.
+  `LicenseStatus=1` (helper ricopiato su CWNET), pulizia CWNET=False. `--verify` DevUser 63/0/0. Manutenzione ok 41,1 s
+  drift 0, self-heal 19,6 s 15/15. RAM 950 MB, 62 processi. `_v41_net.iso` `a946eb60…` (822.263.808 B),
+  `_v41_net_usb.img` `bd9e76e3…` (988.807.168 B), manifest mirror `92c934c5…` (`/var/lib/vz/netinstall/v41`).
+
+**Spazio su disco**: per far stare le tre varianti v41 sul pool sono stati rimossi i FILE ISO/USB di v39 golden e v39
+netinstall (2 release indietro); le entry v39 restano nel manifest come record storico (ricostruibili all'occorrenza).
 
 - **Correzione importante: TCP CUBIC al posto di BBR2** (`Tune-NetworkHardware.ps1`). Su 24H2 BBR2 con il loopback a MTU grande
   blocca gli scambi su `127.0.0.1`: messaggi da 200 KB fermi dopo 0,4 MB, contro 100 MB in 0,35 s con CUBIC (predefinito di Windows).
@@ -43,9 +66,14 @@ a riposo; Veeam su NAS SMB 9,1 GB in 5 min 20 s; icone, menu, collegamenti Web, 
 Secure Boot, ripristino di EFI e C: in 4 min 37 s sullo stesso disco; Windows riparte, `LicenseStatus=1`, file del backup presenti e
 file successivi assenti.
 
-**Non provato**: ISO v41 e installazione pulita, pubblicazione su GitHub (mancano le credenziali: per ora il controllo risponde 404),
-applicazione automatica, rollback delle policy con un file davvero diverso, ripristino Veeam dalla rete, su disco vuoto o
-hardware diverso, supporto su chiavetta, installazione di UrBackup e Hasleo, PC reale con GPU.
+**Provato in questo giro (release v41)**: build delle tre ISO + E2E complete su VM 9002 (normale, golden, netinstall),
+tutte `E2E_RESULT=PASS` (FAILS=0), `LicenseStatus=1`, `--verify` DevUser 63/0/0, maintenance/self-heal con JSON scritto,
+updater (task + check offline), icone desktop, Backrest spento a riposo. Hash in `releases/manifest.json`.
+
+**Non provato**: pubblicazione su GitHub Releases (mancano le credenziali `gh`/token sull'host: gli script netinstall e
+updater sono pronti in modalita' PIANO, il controllo updates risponde 404 finche' non si pubblica), applicazione
+automatica dell'update in produzione, rollback delle policy con un file davvero diverso, ripristino Veeam dalla rete, su
+disco vuoto o hardware diverso, supporto su chiavetta, installazione di UrBackup e Hasleo, PC reale con GPU.
 
 ---
 

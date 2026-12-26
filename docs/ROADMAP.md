@@ -214,18 +214,26 @@ Aperto:
   Microsoft per l'avvio da CD, e `_v39.iso` non sarebbe piu' scrivibile con `dd` su USB;
 - mirror persistente al riavvio dell'host, backup della chiave di firma, prova su PC fisico.
 
-## 7. Updater, backup e audit app (v41)
+## 7. Updater, backup e audit app (v41 — RILASCIATA)
 
-Sviluppati e provati su VM 9002; dettagli in `docs/UPDATES.md`, `docs/BACKUP.md`, `docs/APP_CONFIG_AUDIT.md`.
+Dettagli in `docs/UPDATES.md`, `docs/BACKUP.md`, `docs/APP_CONFIG_AUDIT.md`.
+
+**✅ ISO v41 rilasciata (2026-12-26)**: tre varianti (normale universale, golden VM-optimized dal WIM esistente,
+netinstall con mirror LAN v41 firmato), costruite e con **E2E complete su VM 9002, tutte `E2E_RESULT=PASS` (FAILS=0),
+`LicenseStatus=1`, `--verify` DevUser 63/0/0**. Convergenze: normale 3058 s, golden 2270 s, netinstall 2663 s. CachyWin
+Control 0.42.0 / cachywin-shell 0.2.0. Hash in `releases/manifest.json`; changelog e tag `v41`. Il bump `mirror.txt`→`/v41`
+e' parte di questa release. Per spazio sul pool sono stati rimossi i file ISO/USB di v39 golden/netinstall (entry manifest
+mantenute).
 
 Aperto, in ordine:
-1. **ISO v41**: build, `verify-v36.sh`, E2E da installazione pulita (normale, golden, netinstall) con `LicenseStatus=1` e `--verify` FAIL=0.
-2. **Prima pubblicazione** su GitHub Releases: servono credenziali `gh` sull'host, poi `scripts/update-publish.sh publish`.
-3. Copia offline della chiave di firma `update_ed25519.pem`.
-4. Prove su PC reale: Recovery Media su chiavetta e **ripristino Veeam dal NAS** (il backup su SMB con password e' provato sulla VM),
+1. **Prima pubblicazione** su GitHub Releases: servono credenziali `gh`/token sull'host (assenti). Script pronti in
+   modalita' PIANO: `scripts/netinstall-publish-gh.sh v41` (mirror globale) e `scripts/update-publish.sh publish`
+   (update-manifest firmato). Finche' non si pubblica, `--check-updates` risponde 404 (gestito).
+2. Copia offline della chiave di firma `update_ed25519.pem`.
+3. Prove su PC reale: Recovery Media su chiavetta e **ripristino Veeam dal NAS** (il backup su SMB con password e' provato sulla VM),
    WezTerm con GPU, velocita' di rete con CUBIC, icone del desktop con piu' monitor e scala oltre il 100%.
-5. restic non legge dallo snapshot VSS i file bloccati in esclusiva (li salta e li segnala): ricontrollare con le prossime versioni.
-6. Facoltativo: Veeam Backup & Replication Community Edition su una VM dedicata, se i PC da proteggere aumentano (`docs/BACKUP.md`).
+4. restic non legge dallo snapshot VSS i file bloccati in esclusiva (li salta e li segnala): ricontrollare con le prossime versioni.
+5. Facoltativo: Veeam Backup & Replication Community Edition su una VM dedicata, se i PC da proteggere aumentano (`docs/BACKUP.md`).
 
 ## 8. Backlog prioritizzato
 

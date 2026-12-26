@@ -1,7 +1,8 @@
 {
   "project": "CachyWin",
   "baseline": "en-us_windows_11_iot_enterprise_ltsc_2024_x64_dvd_f6b14814.iso (26100.1742) + MicroWin/ReviOS 26.10",
-  "latest": "v40",
+  "latest": "v41",
+  "diskRetentionNote": "Per far stare le tre varianti v41 sul pool rpool (spazio limitato) sono stati rimossi dal disco i FILE ISO/USB di v39 golden e v39 netinstall (2 release indietro, superate da v40/v41). Le relative entry v39 restano nel manifest come record storico (hash/dimensioni invariati); i file sono ricostruibili con scripts/release.sh --golden-only v39 e VER=v39 iso/build-netinstall.sh. v35/v36/v39(normale)/v40 (tutte le varianti) restano su disco.",
   "releases": [
     {
       "version": "v35",
@@ -279,6 +280,115 @@
         "selfHeal": "status=ok durationSec=18.9 policies=15/15",
         "netinstallCleanup": "CWNET=False LOG=True C=39.9/40GB",
         "ramUsedMB10min": 952
+      }
+    },
+    {
+      "version": "v41",
+      "releasedAt": "2026-12-26T11:45:00+01:00",
+      "commit": "9930e68",
+      "iso": {
+        "sha256": "afc4aa07034e540f1f118a685aff10800db6737f68ff43075257bd72ad9f4935",
+        "file": "/var/lib/vz/template/iso/_v41.iso",
+        "size": 13204074496
+      },
+      "usbImg": {
+        "sha256": "45b3625a00b0eaf2adf9941872bfbd683c18481c9cc7deebd80eb89ec0c57d9e",
+        "file": "/var/lib/vz/template/iso/_v41_usb8g.img",
+        "size": 6748635136
+      },
+      "control": {
+        "sha256": "14d239e85b94030b5658b199a596800ca5281e573d8c9370c73e3827f33ad230",
+        "file": "iso/assets/tools/cachywin-control.exe",
+        "size": 4233728,
+        "version": "0.42.0",
+        "note": "verificato dai sorgenti di questo commit (cmp repo<->ISO identici, versione=Cargo.toml, nessun sorgente piu' recente del binario); +5 check (updater x3, Backrest a riposo, icone desktop) -> 63 check DevUser. cachywin-shell 0.2.0 (sha256 d971a51b)."
+      },
+      "metrics": {
+        "verify": "PASS=63 WARN=0 FAIL=0 as DevUser (SSH); PASS=58 WARN=1 FAIL=4 as SYSTEM (QGA, 4 HKCU + 1 WARN by design)",
+        "ramUsedMB10min": 991,
+        "processes": 67,
+        "services": 64,
+        "convergenceSec": 3058,
+        "provisioning": "LicenseStatus=1 (offline)",
+        "maintenance": "status=ok durationSec=88.9 reclaimedMB=182.6 drift=0",
+        "selfHeal": "status=ok durationSec=19.7 policies=15/15",
+        "winRust": "componenti 5/5, shell=cachywin-shell.exe, autoUpdateOff=True, explorer=0",
+        "lzx": "compress 15/15 cartelle, gained 196 MB in 50 s",
+        "updater": "task CachyWin-UpdateCheck presente, --check-updates RC=0, indice 7 componenti, stato scritto; 404 atteso (nessuna release GitHub updates-stable pubblicata: credenziali assenti)",
+        "desktopIcons": "MISSING=[] BACKREST=0 (Backrest spento a riposo)",
+        "e2e": "clean offline install VM 9002 su _v41.iso, E2E_RESULT=PASS (FAILS=0), rete CUBIC, updater/backup/icone desktop, commit 9930e68"
+      }
+    },
+    {
+      "version": "v41",
+      "variant": "golden",
+      "variantNote": "VM-optimized (sysprep /generalize /oobe /mode:vm): supportata solo su VM con lo stesso profilo HW virtuale (Proxmox q35/OVMF, --cpu host); NON universale/real-PC. La ISO normale resta il default universale.",
+      "releasedAt": "2026-12-26T11:45:00+01:00",
+      "commit": "9930e68",
+      "sysprepMode": "/generalize /oobe /mode:vm /shutdown /quiet",
+      "iso": {
+        "file": "/var/lib/vz/template/iso/_v41_golden.iso",
+        "size": 17308289024,
+        "sha256": "b9d95960f319f86a37ae19bde8b793862510f2b3f4145e30d63d883af8ba34a7"
+      },
+      "usbImg": {
+        "file": "/var/lib/vz/template/iso/_v41_golden_usb8g.img",
+        "size": 9222225920,
+        "sha256": "4229873772052b571c1210167964fc1679e64c17dbcc1246d917c92a87ff48cd"
+      },
+      "wim": {
+        "file": "/root/golden/install.wim",
+        "size": 5639021459,
+        "sha256": "70c4cffe1d6a2e7ca280ad6779ad67561941330348bf7a011a2e3ee380e6f57d",
+        "note": "WIM v39 riusato (cache SWM HIT, nessuna ri-cattura): il payload v41 (updater/backup/icone) e' nei first-boot script ereditati da SRC=_v41.iso e installato al primo boot."
+      },
+      "metrics": {
+        "verify": "DevUser PASS=63 WARN=0 FAIL=0; SYSTEM PASS=58 WARN=1 FAIL=4 (HKCU + 1 WARN by design)",
+        "goldenE2eConvergenceSec": 2270,
+        "provisioning": "LicenseStatus=1 (offline); golden-state.json scritto (GS=True); finalizer auto-rimosso (FIN=False)",
+        "maintenance": "status=ok durationSec=77.8 reclaimedMB=237.2 drift=0",
+        "selfHeal": "status=ok durationSec=19.4 policies=15/15",
+        "ramUsedMB10min": 893,
+        "processes": 50,
+        "services": 56,
+        "lzx": "compress 15/15 cartelle, gained 246 MB in 43 s",
+        "e2e": "clean offline install VM 9002 su _v41_golden.iso, E2E_RESULT=PASS (FAILS=0), regola 9 soddisfatta; convergenza 2270s vs 3058s ISO normale (ReviOS gia nel WIM); WinRust/updater/backup reinstallati al primo boot; cache SWM HIT (split saltato)"
+      }
+    },
+    {
+      "version": "v41",
+      "variant": "netinstall",
+      "variantNote": "Variante opzionale: richiede rete cablata e mirror LAN (o mirror globale GitHub via scripts/netinstall-pull-gh.sh). Include l'helper di licenza offline del proprietario come la ISO offline: esito atteso LicenseStatus=1. La ISO offline resta il default.",
+      "releasedAt": "2026-12-26T11:45:00+01:00",
+      "commit": "9930e68",
+      "iso": {
+        "file": "/var/lib/vz/template/iso/_v41_net.iso",
+        "size": 822263808,
+        "sha256": "a946eb6060399cddd54bfaf280f21f7c06d06805ae4d5e63c1094945d4c7d3b2"
+      },
+      "usbImg": {
+        "file": "/var/lib/vz/template/iso/_v41_net_usb.img",
+        "size": 988807168,
+        "sha256": "bd9e76e35a97283567a143b42c9a3a75fa27621f825d00e5f6221a1f4efcdb09"
+      },
+      "mirror": {
+        "manifest": "/var/lib/vz/netinstall/v41/manifest.json",
+        "sha256": "92c934c507781ffffdf5065e950b12cd757890d371e2725c260945ea91a7ff5f",
+        "files": 408,
+        "bytes": 5564679769,
+        "global": "scripts/netinstall-publish-gh.sh v41 pubblica su GitHub Releases (blob > 2 GiB divisi in parti, gh-manifest Ed25519); scripts/netinstall-pull-gh.sh ricostruisce il mirror LAN. Credenziali GitHub assenti: pronto in modalita' PIANO. mirror.txt della ISO punta a /v41."
+      },
+      "metrics": {
+        "e2e": "clean install VM 9002 in rete da _v41_net.iso (CD) + mirror LAN v41 + helper di licenza offline: E2E_RESULT=PASS (FAILS=0), LicenseStatus=1, commit 9930e68",
+        "convergenceSec": 2663,
+        "provisioning": "LicenseStatus=1 (offline; oem.ps1 esegue l'helper ricopiato su CWNET)",
+        "verify": "DevUser PASS=63 WARN=0 FAIL=0; SYSTEM PASS=58 WARN=1 FAIL=4 (HKCU + 1 WARN by design)",
+        "maintenance": "status=ok durationSec=41.1 reclaimedMB=-36.2 drift=0",
+        "selfHeal": "status=ok durationSec=19.6 policies=15/15",
+        "netinstallCleanup": "CWNET=False LOG=True C=39.9/40GB",
+        "ramUsedMB10min": 950,
+        "processes": 62,
+        "services": 61
       }
     }
   ]
