@@ -1,6 +1,6 @@
 //! CachyWin session shell (HKCU Winlogon\Shell), used instead of explorer.exe when the WinRust bar is installed.
 //!
-//! It draws only the wallpaper; it starts `topbar` (WinRust) and `reshell`, then watches the bar. If the bar is missing or keeps
+//! It draws the wallpaper and the desktop icons; it starts `topbar` (WinRust) and `reshell`, then watches the bar. If the bar is missing or keeps
 //! dying, the user gets the Windows desktop back: HKCU Shell is set to explorer.exe and Explorer is started, so a broken
 //! bar can never leave a session without a shell. Other users are not touched (their shell stays the HKLM one).
 //!
@@ -10,6 +10,7 @@ mod apps;
 mod autostart;
 mod desktop;
 mod hotkeys;
+mod icons;
 use std::{
     env, fs,
     os::windows::process::CommandExt,

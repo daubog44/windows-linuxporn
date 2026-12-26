@@ -1,11 +1,14 @@
 //! The wallpaper. Without Explorer nobody owns a desktop window and the screen behind the programs stays black, so this
 //! one sits below everything and paints %LOCALAPPDATA%\CachyWin\wallpaper.bmp (made by CachyWin-WinRust.ps1), filling each
-//! monitor and cropping what does not fit. The picture is read only while painting. No file: no window.
+//! monitor and cropping what does not fit. The picture is read only while painting; without it the background is black.
+//! The icons on top of it are in `icons`.
+use crate::icons;
 use std::{env, path::PathBuf, ptr::{null, null_mut}, sync::atomic::{AtomicIsize, Ordering::Relaxed}};
 use windows_sys::Win32::{
     Foundation::{HWND, LPARAM, LRESULT, RECT, WPARAM},
     Graphics::Gdi::*,
-    UI::WindowsAndMessaging::*,
+    System::Com::{CoInitializeEx, COINIT_APARTMENTTHREADED},
+    UI::{HiDpi::{SetThreadDpiAwarenessContext, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2}, WindowsAndMessaging::*},
 };
 
 static WINDOW: AtomicIsize = AtomicIsize::new(0);
@@ -48,7 +51,15 @@ unsafe extern "system" fn monitor(_: HMONITOR, _: HDC, r: *mut RECT, p: LPARAM) 
 unsafe fn paint(hwnd: HWND) {
     unsafe {
         let mut ps: PAINTSTRUCT = std::mem::zeroed();
-        let dc = BeginPaint(hwnd, &mut ps);
+        let screen = BeginPaint(hwnd, &mut ps);
+        // picture and icons are composed aside and copied once: no flicker on selection
+        let r = ps.rcPaint;
+        let (w, h) = (r.right - r.left, r.bottom - r.top);
+        let dc = CreateCompatibleDC(screen);
+        let page = CreateCompatibleBitmap(screen, w.max(1), h.max(1));
+        let first = SelectObject(dc, page);
+        SetViewportOrgEx(dc, -r.left, -r.top, null_mut());
+        FillRect(dc, &r, GetStockObject(BLACK_BRUSH));
         if let Some(p) = file() {
             let bmp = LoadImageW(null_mut(), wide(&p.to_string_lossy()).as_ptr(), IMAGE_BITMAP, 0, 0, LR_LOADFROMFILE | LR_CREATEDIBSECTION);
             if !bmp.is_null() {
@@ -66,6 +77,11 @@ unsafe fn paint(hwnd: HWND) {
                 DeleteObject(bmp);
             }
         }
+        icons::paint(dc, &r);
+        BitBlt(screen, r.left, r.top, w, h, dc, r.left, r.top, SRCCOPY);
+        SelectObject(dc, first);
+        DeleteObject(page);
+        DeleteDC(dc);
         EndPaint(hwnd, &ps);
     }
 }
@@ -76,7 +92,10 @@ unsafe extern "system" fn wndproc(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRES
             WM_PAINT => paint(h),
             WM_ERASEBKGND => return 1,
             WM_MOUSEACTIVATE => return MA_NOACTIVATE as LRESULT,
-            WM_DISPLAYCHANGE => place(h),
+            WM_DISPLAYCHANGE | WM_DPICHANGED => place(h),
+            WM_SETTINGCHANGE if w as u32 == SPI_SETWORKAREA => place(h), // the bar took or gave back its space
+            icons::REFRESH => icons::refresh(h),
+            WM_LBUTTONDOWN | WM_RBUTTONDOWN | WM_RBUTTONUP | WM_LBUTTONDBLCLK => icons::mouse(h, m, ((l & 0xffff) as i16 as i32, (l >> 16 & 0xffff) as i16 as i32)),
             // never above another window, whoever asks
             WM_WINDOWPOSCHANGING => (*(l as *mut WINDOWPOS)).hwndInsertAfter = HWND_BOTTOM,
             WM_CLOSE => {
@@ -93,18 +112,20 @@ unsafe fn place(h: HWND) {
     unsafe {
         let (x, y) = (GetSystemMetrics(SM_XVIRTUALSCREEN), GetSystemMetrics(SM_YVIRTUALSCREEN));
         let (w, t) = (GetSystemMetrics(SM_CXVIRTUALSCREEN), GetSystemMetrics(SM_CYVIRTUALSCREEN));
+        icons::layout((x, y));
         SetWindowPos(h, HWND_BOTTOM, x, y, w, t, SWP_NOACTIVATE | SWP_SHOWWINDOW);
         InvalidateRect(h, null(), 0);
     }
 }
 
 pub fn show() {
-    if file().is_none() {
-        return;
-    }
     std::thread::spawn(|| unsafe {
+        // real pixels: otherwise Windows would stretch picture and text on scaled screens
+        SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+        CoInitializeEx(null(), COINIT_APARTMENTTHREADED as u32); // icons come from shell extensions
         let class = wide("CachyWinDesktop");
         let mut wc: WNDCLASSW = std::mem::zeroed();
+        wc.style = CS_DBLCLKS;
         wc.lpfnWndProc = Some(wndproc);
         wc.lpszClassName = class.as_ptr();
         wc.hCursor = LoadCursorW(null_mut(), IDC_ARROW);
@@ -115,6 +136,8 @@ pub fn show() {
         }
         WINDOW.store(h as isize, Relaxed);
         place(h);
+        icons::refresh(h);
+        icons::watch(h);
         let mut m: MSG = std::mem::zeroed();
         while GetMessageW(&mut m, null_mut(), 0, 0) > 0 {
             DispatchMessageW(&m);

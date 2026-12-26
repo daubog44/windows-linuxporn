@@ -4,19 +4,20 @@ $Log = 'C:\Windows\Logs\V36-AutoSetup.log'
 Start-Transcript -Path $Log -Append -ErrorAction SilentlyContinue
 function W($m) { Write-Host "[$(Get-Date -Format 'HH:mm:ss')] $m" }
 
-function New-AppShortcut($name, $target, $argsStr = '', $onDesktop = $true, $runAsAdmin = $false) {
+$DeskLinks = [Collections.Generic.List[string]]::new()
+function New-AppShortcut($name, $target, $argsStr = '', $onDesktop = $true, $runAsAdmin = $false, $icon = "$target,0") {
   if (-not (Test-Path $target)) { return }
   $wsh = New-Object -ComObject WScript.Shell
   $startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
   $dirs = @($startMenu)
-  if ($onDesktop) { $dirs += [Environment]::GetFolderPath('Desktop') }
+  if ($onDesktop) { $DeskLinks.Add($name); $dirs += [Environment]::GetFolderPath('Desktop') }
   foreach ($dir in $dirs) {
     New-Item -ItemType Directory -Force -Path $dir | Out-Null
     $lnkPath = Join-Path $dir "$name.lnk"
     $lnk = $wsh.CreateShortcut($lnkPath)
     $lnk.TargetPath = $target
     if ($argsStr) { $lnk.Arguments = $argsStr }
-    $lnk.IconLocation = "$target,0"
+    $lnk.IconLocation = $icon
     $lnk.Save()
     if ($runAsAdmin -and (Test-Path $lnkPath)) {
       $bytes = [System.IO.File]::ReadAllBytes($lnkPath)
@@ -295,7 +296,7 @@ if (Test-Path $faScript) {
     $fa = & $faScript -Install
     W "  FileAssoc: text=$($fa.text) code=$($fa.code) image=$($fa.image) media=$($fa.media) assoc=$($fa.associations)"
     foreach ($n in @($fa.notes)) { W "    $n" }
-    if ($fa.text -eq 'Lite XL') { New-AppShortcut 'Lite XL' 'C:\Program Files\LiteXL\lite-xl.exe' '' $false }
+    if ($fa.text -eq 'Lite XL') { New-AppShortcut 'Lite XL' 'C:\Program Files\LiteXL\lite-xl.exe' '' $true }
     if ($fa.media -eq 'MPC-HC') { New-AppShortcut 'MPC-HC' 'C:\Program Files\MPC-HC\mpc-hc64.exe' '' $false }
   } catch { W "  FileAssoc ERR: $($_.Exception.Message)" }
 }
@@ -334,7 +335,14 @@ if (Test-Path $wrScript) {
 $ctrlExe = 'C:\Program Files\CachyWin\cachywin-control.exe'
 if (Test-Path $ctrlExe) {
   New-AppShortcut 'CachyWin Control' $ctrlExe '' $true $true
+  New-AppShortcut 'Backup' $ctrlExe '--page backup' $true $true 'C:\Windows\System32\sdcpl.dll,0'
   W "  CachyWin Control shortcut created (Admin=True)"
+}
+
+# Collegamenti a pagine web sul desktop (docs/WINRUST.md)
+$webLink = 'C:\Program Files\CachyWin\CachyWin-WebLink.ps1'
+if (Test-Path $webLink) {
+  New-AppShortcut 'Crea collegamento Web' 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe' "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$webLink`"" $false $false 'C:\Windows\System32\shell32.dll,14'
 }
 
 # Remove duplicate desktop shortcuts immediately
@@ -770,6 +778,10 @@ Remove-Item 'C:\Users\Public\Desktop\Everything.lnk' -Force -ErrorAction Silentl
 Remove-Item 'C:\Users\Public\Desktop\Argus.lnk' -Force -ErrorAction SilentlyContinue
 Remove-Item (Join-Path $deskPath 'Microsoft Edge.lnk') -Force -ErrorAction SilentlyContinue
 Remove-Item (Join-Path $deskPath 'DigUp.lnk') -Force -ErrorAction SilentlyContinue
+# Al primo accesso Windows svuota il desktop dai collegamenti mentre questo script lavora: si rimettono quelli spariti
+$missing = @($DeskLinks | Where-Object { -not (Test-Path (Join-Path $deskPath "$_.lnk")) })
+foreach ($n in $missing) { Copy-Item (Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\$n.lnk") $deskPath -Force -ErrorAction SilentlyContinue }
+W "  Desktop: $($DeskLinks.Count) collegamenti, $($missing.Count) rimessi"
 Remove-Item (Join-Path ([Environment]::GetFolderPath('Startup')) 'ReviOS-PopUp.lnk') -Force -ErrorAction SilentlyContinue
 cmd /c 'reg delete "HKCU\Software\Microsoft\Windows\CurrentVersion\RunOnce" /v "ReviOSPostSetup" /f >nul 2>&1'
 
