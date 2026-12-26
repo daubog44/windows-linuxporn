@@ -14,6 +14,10 @@
 - `CachyWin-Maintenance` — Weekly Sunday 03:30, SYSTEM highest, `RunOnlyIfIdle` (10 min idle, wait 2 h),
   `StartWhenAvailable`, `MultipleInstances IgnoreNew`, time limit 2 h.
 - `CachyWin-SelfHeal-WU` — evento WU 19/43, SYSTEM highest.
+- `CachyWin-UpdateCheck` (v41) — mercoledì 12:30 + max 2 h casuali, SYSTEM: controlla gli aggiornamenti CachyWin (`docs/UPDATES.md`).
+- `CachyWin-BackupFiles` (v41, solo se configurato) — ogni giorno 12:30, utente: copia dei file con Kopia (`docs/BACKUP.md`).
+
+Dalla v41 il self-heal ricrea `CachyWin-UpdateCheck` se manca e riporta TCP da BBR2 a CUBIC; la manutenzione registra lo stato dei backup.
 
 Esecuzione manuale (Admin):
 ```

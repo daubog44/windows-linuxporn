@@ -214,7 +214,17 @@ Aperto:
   Microsoft per l'avvio da CD, e `_v39.iso` non sarebbe piu' scrivibile con `dd` su USB;
 - mirror persistente al riavvio dell'host, backup della chiave di firma, prova su PC fisico.
 
-## 7. Backlog prioritizzato
+## 7. Updater, backup e audit app (v41)
+
+Sviluppati e provati su VM 9002; dettagli in `docs/UPDATES.md`, `docs/BACKUP.md`, `docs/APP_CONFIG_AUDIT.md`.
+
+Aperto, in ordine:
+1. **ISO v41**: build, `verify-v36.sh`, E2E da installazione pulita (normale, golden, netinstall) con `LicenseStatus=1` e `--verify` FAIL=0.
+2. **Prima pubblicazione** su GitHub Releases: servono credenziali `gh` sull'host, poi `scripts/update-publish.sh publish`.
+3. Copia offline della chiave di firma `update_ed25519.pem`.
+4. Prove su PC reale: Recovery Media su chiavetta, NAS SMB con credenziali, WezTerm con GPU, velocita' di rete con CUBIC.
+
+## 8. Backlog prioritizzato
 
 - **P0** Misura RAM con desktop + GlazeWM attivo · E2E clean install v39 · prova di GlazeWM in una sessione desktop.
 - **P1** Revisione dei 103 task rimanenti · WebView2 runtime aggiornato · tempo di boot · verifica che il CLR non si carichi più.

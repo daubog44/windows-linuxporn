@@ -62,6 +62,7 @@ PY
   for f in CachyWin-AppStore.ps1 CachyWin-Backup.ps1 appstore-catalog.json components.json; do cmp "$A/windows/$f" "$C/$f"; done
   grep -q -- '--install-update-task' "$S/V36-PostBootFinalize.ps1"
   grep -q -- '--install-update-task' "$C/CachyWin-SelfHeal.ps1"
+  grep -q "congestionprovider=cubic" "$C/Tune-NetworkHardware.ps1"   # BBR2 stalls localhost on 24H2
   grep -q 'CachyWin-Backup.ps1' "$C/CachyWin-Maintenance.ps1"
   # v40: LZX on static app folders
   cmp "$A/windows/CachyWin-DiskCompact.ps1" "$C/CachyWin-DiskCompact.ps1"

@@ -75,6 +75,8 @@ tracciato nelle versioni v12 → v36.
 - Task settimanale `CachyWin-Maintenance` + task event-driven `CachyWin-SelfHeal-WU` (Event 19/43),
   golden snapshot, drift audit, re-apply LGPO/policy, cleanup DISM/temp/CBS, TRIM, log cap 8 MB.
 - Dashboard GPUI: esito ultimo task settimanale + drift + prossima esecuzione + self-heal.
+- v41: updater firmato dei componenti CachyWin (`docs/UPDATES.md`), task settimanale `CachyWin-UpdateCheck`; backup a richiesta con
+  Veeam Agent Free e Kopia (`docs/BACKUP.md`), non inclusi nella ISO.
 
 ## F. Metriche verificate (VM 9002, 4 GB RAM, 40 GB disco)
 

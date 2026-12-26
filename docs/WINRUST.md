@@ -28,7 +28,7 @@ errore avvia `ShellAppRuntime.exe` (componente di Windows) e riapre l'app. La pr
 
 ## Non provato
 Installazione pulita da ISO, golden e netinstall, PC reale, più monitor, UAC su desktop sicuro, anti-cheat.
-WezTerm non apre finestre sulla VM: la scheda video virtuale non ha un OpenGL abbastanza recente.
+Dalla v41 WezTerm si apre anche sulla VM (disegno software quando manca una GPU: `docs/APP_CONFIG_AUDIT.md`).
 
 ## Aggiornare WinRust
 Scaricare `WinRust.exe`, confrontare l'hash con `manifest.txt` della release, metterlo in `iso/assets/Installers/Apps/WinRust-<versione>.exe`
