@@ -91,19 +91,39 @@ apply_payload() {  # $1 = root that contains sources/
 }
 apply_payload "$STAGE"
 
-echo "=== [3/5] Patch _v36_usb8g.img part1 + extract part2 ==="
-cp -f "$SRC_USB" "$OUT_USB"
-PART_START=$(sgdisk -p "$OUT_USB" | awk '$1=="1"{print $2}')
-PART_END=$(sgdisk -p "$OUT_USB" | awk '$1=="1"{print $3}')
-PART_SECTORS=$((PART_END - PART_START + 1))
-LOOP=$(losetup -f --show -o $((PART_START * 512)) --sizelimit $((PART_SECTORS * 512)) "$OUT_USB")
-mount "$LOOP" "$USBMNT"
-apply_payload "$USBMNT"
+echo "=== [3/5] Rebuild _v36_usb8g.img FAT32 (dimensionata su contenuto+payload) + part2 ==="
+# Il payload v40 (WinRust-0.8.9.exe 38 MB + cachywin-shell ecc. ~528 MiB) non entra piu' nella FAT32 fissa da
+# 6 GiB ereditata da _v35_usb8g.img (493 MiB liberi). Quella FAT32 e' anche la sorgente della partizione FAT32
+# appesa alla ISO (part2), quindi l'overflow romperebbe ENTRAMBI i layer. Ricostruiamo la FAT32 dimensionata sul
+# contenuto reale + headroom (stesso approccio di golden/build-golden-iso.sh), con lo STESSO layout di boot di
+# _v35 (GPT puro, part1 start 2048, tipo 0700 Microsoft basic data) -> avvio UEFI invariato su PC reali e VM.
+# Resta sotto una chiavetta da 8 GB.
+SRC_P1S=$(sgdisk -p "$SRC_USB" | awk '$1=="1"{print $2}')
+SRC_P1E=$(sgdisk -p "$SRC_USB" | awk '$1=="1"{print $3}')
+SRC_P1N=$((SRC_P1E - SRC_P1S + 1))
+SL=$(losetup -f --show -r -o $((SRC_P1S*512)) --sizelimit $((SRC_P1N*512)) "$SRC_USB")
+mount -o ro "$SL" "$P2MNT"
+SRC_USED=$(du -sb "$P2MNT" | awk '{print $1}')
+FATSZ=$(( SRC_USED + 768*1048576 ))                     # headroom payload v40 + overhead FAT + slack
+FATSZ=$(( (FATSZ/1048576 + 32) * 1048576 ))             # arrotonda a MiB
+echo "FAT32 USB: contenuto base=${SRC_USED}B -> FAT=${FATSZ}B ($(numfmt --to=iec "$FATSZ" 2>/dev/null))"
+truncate -s "$FATSZ" "$WORK/_v36_part2.img"
+mkfs.vfat -F32 -n WIN11U "$WORK/_v36_part2.img" >/dev/null
+LOOP=$(losetup -f --show "$WORK/_v36_part2.img"); mount "$LOOP" "$USBMNT"
+(cd "$P2MNT" && tar -cf - .) | (cd "$USBMNT" && tar -xf -)   # file di boot + install.swm da _v35
+umount "$P2MNT"; losetup -d "$SL"
+apply_payload "$USBMNT"                                       # sovrascrive/aggiunge il payload v40
 ls "$USBMNT/sources/\$OEM\$/\$1/Windows/Setup/Scripts/" "$USBMNT/sources/\$OEM\$/\$1/Program Files/CachyWin/" | head -50
+df -h "$USBMNT" | tail -1
 sync; umount "$USBMNT"; losetup -d "$LOOP"; LOOP=""
-dd if="$OUT_USB" of="$WORK/_v36_part2.img" bs=1M iflag=skip_bytes,count_bytes \
-   skip=$((PART_START * 512)) count=$((PART_SECTORS * 512)) status=none
 file "$WORK/_v36_part2.img"
+
+# USB img standalone: GPT puro con la FAT32 ricostruita come partizione 1 (stesso layout di _v35/golden)
+USBSZ=$(( FATSZ + 3*1048576 ))
+rm -f "$OUT_USB"; truncate -s "$USBSZ" "$OUT_USB"
+sgdisk -Z "$OUT_USB" >/dev/null 2>&1 || true
+sgdisk -a 2048 -n 1:2048:0 -t 1:0700 -c 1:WIN11U "$OUT_USB" >/dev/null
+dd if="$WORK/_v36_part2.img" of="$OUT_USB" bs=1M seek=1 conv=notrunc status=none
 
 echo "=== [4/5] Build _v36.iso ==="
 xorriso -as mkisofs -iso-level 3 -full-iso9660-filenames -J -joliet-long -r -V WIN11U \

@@ -3,9 +3,11 @@
 Documentazione tecnica completa delle modifiche, degli script, delle chiavi di registro e dei benchmark verificati end-to-end in ambiente Proxmox/KVM (VM `9002`, installazione 100% offline con `link_down=1` e zero interazioni manuali).
 
 ---
-## v40 (in sviluppo, 2026-12-26, non rilasciata) - Shell WinRust al posto di Explorer, LZX sulle app
+## v40 (2026-12-26) - Shell WinRust al posto di Explorer, LZX sulle app, mirror netinstall globale
 
-Provata su VM 9002 sopra un'installazione v39 esistente. **Nessuna ISO costruita e nessuna E2E da installazione pulita.**
+Rilasciata: ISO normale universale, golden VM-optimized e netinstall, con l'helper di licenza offline del proprietario
+in tutte (`LicenseStatus=1`), ricostruite dal payload a questo commit ed **E2E complete su VM 9002 (FAILS=0,
+`--verify` FAIL=0)**. Verifier CachyWin Control **0.40.0**.
 
 - **WinRust 0.8.9 come shell di sessione** (`CachyWin-WinRust.ps1`, dettagli in `docs/WINRUST.md`): `topbar`, `rust-search`, `rtaskmgr-win32`, `rust-settings`. `WinRust.exe` ufficiale, SHA256 `483504e5...dc19` uguale al manifest della release e al digest GitHub, ricontrollato prima di ogni uso. Esclusi rust-explorer, wintools, photoview, wiztree, rust-shortcuts, debloat, purge.
   - Il task `WinRust-update` (SYSTEM, ogni ora, da internet) viene disattivato: la versione resta quella provata.
@@ -13,10 +15,54 @@ Provata su VM 9002 sopra un'installazione v39 esistente. **Nessuna ISO costruita
 - **`cachywin-shell.exe`** (Rust, nuovo): shell in `HKCU\...\Winlogon`, solo per l'utente. Avvia e sorveglia `topbar`; fa ciò che faceva Explorer: chiavi `Run`/`RunOnce` ed Esecuzione automatica (rispettando le voci disattivate), sfondo, Win+E su RustyFiles, e, solo quando serve, `ShellAppRuntime` per Impostazioni di Windows e app Store (prima apertura ~10 s, con un avviso di errore del programma che le chiama; sempre attivo costerebbe ~80 MB: 930 MB a 10 min). Se la barra non parte o continua a chiudersi rimette Explorer come shell con la sua taskbar (23 s con `topbar.exe` mancante).
 - **GlazeWM**: ignora i pannelli WinRust (Win+R perdeva il focus); Alt+Spazio passa alla ricerca, `wm-cycle-focus` va su Alt+X.
 - **`CachyWin-DiskCompact.ps1`** (nuovo): LZX sulle cartelle statiche delle app, nel finalizer (massimo 240 s, bassa priorità) e nella manutenzione settimanale. WinSxS, `Windows\` e ProgramData non vengono toccati. `C:\Windows\Installer` provato e scartato (rapporto 1,0).
-- **Golden**: prima della cattura `capture-golden.ps1` espande i file LZX e toglie WinRust. Non provato.
-- **CachyWin Control 0.40.0**: check componenti WinRust, shell di sessione, compressione LZX; Task Manager atteso = `rtaskmgr-win32`.
-- **Misure (VM 9002, 4 GB, desktop aperto, 10 min dal boot, processo di misura escluso)**: RAM **928 -> 851 MB**; C: **11,79 -> 10,34 GB**. `--verify` DevUser PASS=57 FAIL=1, poi PASS=56 WARN=1 FAIL=1: il FAIL è la lettera del lettore CD vuoto lasciato dal test (al primo giro anche `C:\Installers`), il WARN sono i 6 task WinRust assenti dal riferimento drift della v39; manutenzione ok in 36,9 s; Docker in WSL2 ok.
-- **Limiti noti**: nessuna icona sul desktop (le disegnava Explorer); dopo la prima apertura delle Impostazioni di Windows gli ~80 MB restano occupati fino alla disconnessione. Win+I apre rust-settings e non li consuma.
+- **Golden**: prima della cattura `capture-golden.ps1` espande i file LZX e toglie WinRust (i suoi task porterebbero il
+  SID dell'utente di deploy); su golden il payload v40 viene reinstallato al primo boot da `V36-AutoSetup`. La golden
+  v40 e' ricostruita dal WIM esistente (il fix vive nei first-boot script dell'ISO), E2E golden come da regola 9.
+- **Build (regola: ISO universale)**: il nuovo `WinRust-0.8.9.exe` (38 MB) faceva traboccare la FAT32 fissa da 6 GiB
+  dell'immagine USB (`_v35_usb8g.img`, 493 MiB liberi vs 528 MiB di payload), che e' anche la sorgente della
+  partizione FAT32 appesa alla ISO → overflow su **entrambi** i layer. `iso/build-v36.sh` ora **ricostruisce la FAT32
+  dimensionata sul contenuto + headroom** (come `golden/build-golden-iso.sh`), tenendo lo stesso layout di boot di
+  `_v35` (GPT puro, part1 start 2048, tipo 0700 Microsoft basic data) → **avvio UEFI invariato su PC reali e VM**.
+  `_v40.iso` cresce a ~13,2 GB, `_v40_usb8g.img` a ~6,3 GB.
+- **Mirror netinstall globale (roadmap punto 3, GitHub)**: `scripts/netinstall-publish-gh.sh` pubblica il payload su
+  GitHub Releases (`daubog44/CachyWin`), dividendo i blob > 2 GiB (`install.swm` ~3,7 GB → 2 parti < 1900 MiB) con
+  **SHA256 per parte** in un `gh-manifest.json` **firmato Ed25519** (campi `globalBaseUrl`/`lanFallback` configurabili);
+  carica anche il `manifest.json` schema-1 **identico al mirror LAN**. `scripts/netinstall-pull-gh.sh` ricostruisce
+  ovunque un **mirror LAN identico e verificato** (parti + hash pieno contro la firma) che il **netget WinPE invariato**
+  serve in `http://`: cosi' la disponibilita' e' globale senza cambiare il percorso di download gia' validato in E2E.
+  Nessuna credenziale GitHub trovata nell'ambiente → lo script e' pronto e in **modalita' PIANO** stampa i comandi
+  `gh` esatti; **self-test locale OK** (408 file, solo `install.swm` diviso in 2 parti < 2 GiB, firme valide,
+  reassembly corretto). Il percorso HTTPS diretto da WinPE resta documentato come lavoro futuro (`netget` e' senza
+  TLS e il leg GitHub non e' E2E-validabile finche' non esiste una Release). Dettagli in `docs/NETINSTALL.md`.
+- **E2E completa su installazione pulita (VM 9002, 4 GB, 100% offline — commit di release):**
+  - **ISO normale (`_v40.iso`)**: `E2E_RESULT=PASS` (FAILS=0). Convergenza **3559 s** (+791 s vs v39 per la
+    compressione LZX nel finalizer), **`LicenseStatus=1`**, `--verify` **DevUser PASS=58 WARN=0 FAIL=0** /
+    SYSTEM 53/1/4 (HKCU by design). Manutenzione ok 96 s, **drift=0** (il riferimento drift e' ricatturato al primo
+    boot → i task WinRust **non** risultano come drift: il WARN visto sopra un'install v39 non si ripresenta),
+    reclaimed 191,8 MB; self-heal ok 17,5 s 15/15. **RAM 964 MB a 10 min** (Explorer non in esecuzione), C: **10,01 GB
+    (netti 8,76 GB)**. WinRust: componenti **5/5**, shell=`cachywin-shell.exe`, `topbar` attiva (bar=1, guard=1,
+    **explorer=0**), auto-update off. **LZX 15/15 cartelle, +205 MB** liberati. Il "FAIL lettore CD" visto da 5.6 era
+    un artefatto del test manuale: su install pulita **FAIL=0**.
+  - **Golden (`_v40_golden.iso`, VM-optimized, regola 9)**: ricostruita dal WIM esistente (`70c4cffe`, cache SWM HIT,
+    nessuna ri-cattura) + payload v40 da `_v40.iso` (WinRust ecc. reinstallati al primo boot). `E2E_RESULT=PASS`
+    (FAILS=0): convergenza **2274 s** (+299 s vs v39 golden per WinRust+LZX, ma < 3559 s del normale perche' ReviOS e'
+    gia' nel WIM), **`LicenseStatus=1`** (GS=True, finalizer auto-rimosso), `--verify` **DevUser PASS=58 WARN=0 FAIL=0**
+    / SYSTEM 53/1/4, manutenzione ok 88 s reclaimed 321,9 MB **drift=0**, self-heal ok 18 s 15/15. Hash:
+    `_v40_golden.iso` `5d95314f…` (17.307.805.696 B), `_v40_golden_usb8g.img` `e67a3ad3…` (9.222.225.920 B).
+  - **Netinstall (`_v40_net.iso`, da CD con rete + mirror LAN v40)**: `E2E_RESULT=PASS` (FAILS=0). WinPE/netget
+    scarica i 408 blob dal mirror (`install.swm` + Installers con `WinRust-0.8.9.exe` + ReviOS + driver, 5,56 GB),
+    installa da `CWNET`, converge a **2719 s**, **`LicenseStatus=1`** (helper offline del proprietario ricopiato su
+    `CWNET`), `CWNET` rimossa (C: 39,9/40 GB), `--verify` **DevUser PASS=58 WARN=0 FAIL=0** / SYSTEM 53/1/4,
+    manutenzione ok 40,4 s **drift=0**, self-heal ok 18,9 s 15/15, RAM 952 MB a 10 min, WinRust shell attiva. Hash:
+    `_v40_net.iso` `7d9d2019…` (821.780.480 B), `_v40_net_usb.img` `f30868ac…` (987.758.592 B), manifest mirror
+    `f35d6cc5…` (408 file, 5.564.679.769 B).
+- **Misura di 5.6 (riferimento, VM 9002 sopra un'install v39, desktop aperto, 10 min)**: RAM **928 → 851 MB**, C:
+  **11,79 → 10,34 GB** — coerente con i numeri da install pulita qui sopra.
+- **CachyWin Control 0.40.0**: ricompilato dai sorgenti di questo commit (verificato: compila pulito, stringhe v40,
+  `--verify` funzionante; binario committato coerente coi sorgenti), 3 check nuovi (componenti WinRust, shell di
+  sessione, compressione LZX) → **58 check** totali come DevUser.
+- **Limiti noti**: nessuna icona sul desktop (le disegnava Explorer); dopo la prima apertura delle Impostazioni di
+  Windows gli ~80 MB restano occupati fino alla disconnessione. Win+I apre rust-settings e non li consuma.
 
 ## v39 (in sviluppo, 2026-12-21) - App preconfigurate, GlazeWM, Lite XL, niente WMP/Notepad
 
