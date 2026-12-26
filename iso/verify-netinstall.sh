@@ -20,7 +20,7 @@ check() {
   cmp "$O/Windows/Setup/Scripts/oem.ps1" "$A/oem/oem.ps1" || die "$L: oem.ps1 (Scripts) diverso dal repo"
   cmp "$O/Windows/Setup/Scripts/V30-AutoSetup.ps1" <(sed 's/\r$//' "$A/V36-AutoSetup.ps1")
   cmp "$O/Windows/Setup/Scripts/V36-PostBootFinalize.ps1" <(sed 's/\r$//' "$A/V36-PostBootFinalize.ps1")
-  cmp "$O/Program Files/CachyWin/cachywin-control.exe" "$A/tools/cachywin-control.exe"
+  for f in orbit cachywin-control; do cmp "$O/Program Files/CachyWin/$f.exe" "$A/tools/$f.exe"; done
   cmp "$R/sources/netinstall/mirror.txt" "$N/mirror.txt"
   for f in bootmgr.efi efi/boot/bootx64.efi sources/setup.exe; do test -s "$R/$f" || die "$L: manca $f"; done
   rm -rf "$W/oem"

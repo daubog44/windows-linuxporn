@@ -1,5 +1,5 @@
 #!/bin/bash
-# CachyWin v36 = _v35.iso (identico install.swm) + maintenance/self-heal/hardening + CachyWin Control v36 (GPUI)
+# CachyWin v36 = _v35.iso (identico install.swm) + maintenance/self-heal/hardening + Orbit (GPUI) + app del catalogo offline (v42)
 set -euo pipefail
 
 ISO_DIR="/var/lib/vz/template/iso"
@@ -11,6 +11,8 @@ SRC_ISO="$ISO_DIR/_v35.iso"
 SRC_USB="$ISO_DIR/_v35_usb8g.img"
 OUT_ISO="$ISO_DIR/_v36.iso"
 OUT_USB="$ISO_DIR/_v36_usb8g.img"
+APPS_CACHE="${APPS_CACHE:-/root/cachywin-apps}"; export APPS_CACHE   # v42: riempita da scripts/fetch-apps.sh
+REL_APPS='sources/$OEM$/$1/Installers/Apps'
 SRCMNT=/mnt/v36_src; USBMNT=/mnt/v36_usb; P2MNT=/mnt/v36_p2
 
 cleanup() {
@@ -24,14 +26,22 @@ trap cleanup EXIT
 echo "=== [0/5] Payload & syntax sanity ==="
 for f in "$A/V36-AutoSetup.ps1" "$A/V36-PostBootFinalize.ps1" "$A/windows/CachyWin-Maintenance.ps1" "$A/windows/CachyWin-SelfHeal.ps1" \
          "$A/windows/CachyWin-MemoryProfile.ps1" "$A/windows/Tune-NetworkHardware.ps1" "$A/windows/Lock-AutoLogger.ps1" "$A/README-CachyWin-v36.txt" \
-         "$A/CHANGELOG.md" "$A/tools/cachywin-control.exe" "$A/tools/CachyWin-Optimizer.exe" "$A/windows/CachyWin-FileAssoc.ps1" "$A/windows/CachyWin-AppConfig.ps1" \
+         "$A/CHANGELOG.md" "$A/tools/orbit.exe" "$A/tools/cachywin-control.exe" "$A/tools/CachyWin-Optimizer.exe" "$A/windows/CachyWin-FileAssoc.ps1" "$A/windows/CachyWin-AppConfig.ps1" \
          "$A/windows/CachyWin-WinRust.ps1" "$A/windows/CachyWin-DiskCompact.ps1" "$A/windows/CachyWin-AppStore.ps1" "$A/windows/CachyWin-Backup.ps1" "$A/windows/CachyWin-WebLink.ps1" "$A/windows/appstore-catalog.json" "$A/windows/components.json" "$A/tools/cachywin-shell.exe" "$A/Installers/Apps/WinRust-0.8.9.exe" "$A/windows/appconfig/glazewm-config.yaml" "$A/windows/appconfig/zed-settings.json" "$A/windows/appconfig/wezterm.lua" \
-         "$A/windows/appconfig/litexl-init.lua" "$A/windows/appconfig/helium-initial_preferences.json" "$A/windows/appconfig/everything.ini" "$A/windows/appconfig/powershell-profile.ps1"; do
+         "$A/windows/CachyWin-Smooth.ps1" "$A/windows/CachyWin-Theme.ps1" "$A/windows/themes/fluent-vetro.json" "$A/windows/appconfig/smooth-config.toml" "$A/windows/appconfig/starship.toml" \
+         "$A/windows/appconfig/rustyfiles-settings.toml" "$A/windows/appconfig/filee-settings.json" "$A/windows/appconfig/text-grab-user.config" \
+         "$A/windows/appconfig/helium-initial_preferences.json" "$A/windows/appconfig/powershell-profile.ps1"; do
   test -s "$f" || { echo "MISSING $f"; exit 1; }
 done
 sed -i 's/\r$//' "$A"/*.ps1 "$A/windows/"*.ps1 "$A/windows/"*.sh "$A"/*.txt "$A/CHANGELOG.md" 2>/dev/null || true
 # v41: components.json (indice dell'updater) deve descrivere esattamente i file spediti
 bash "$REPO/scripts/update-publish.sh" index --check
+# v42: Orbit e' l'eseguibile, cachywin-control.exe la copia di compatibilita' (stesso file)
+cmp "$A/tools/orbit.exe" "$A/tools/cachywin-control.exe"
+# v42: le app offline (~2 GB) non stanno in git: arrivano dalla cache, ognuna con lo SHA-256 del catalogo
+bash "$REPO/scripts/fetch-apps.sh"
+mapfile -t APP_FILES < <(bash "$REPO/scripts/fetch-apps.sh" --list)
+[ "${#APP_FILES[@]}" -gt 0 ] || { echo "ERRORE: nessuna app nel catalogo"; exit 1; }
 if command -v pwsh >/dev/null 2>&1; then
   for p in "$A/V36-AutoSetup.ps1" "$A/V36-PostBootFinalize.ps1" "$A/windows/CachyWin-Maintenance.ps1" "$A/windows/CachyWin-SelfHeal.ps1" "$A/windows/CachyWin-MemoryProfile.ps1" "$A/windows/CachyWin-FileAssoc.ps1" "$A/windows/CachyWin-AppConfig.ps1"; do
     pwsh -NoProfile -Command "\$e=\$null; [void][System.Management.Automation.Language.Parser]::ParseFile('$p',[ref]\$null,[ref]\$e); if(\$e.Count){ \$e | ForEach-Object { Write-Host \$_ }; exit 1 }" && echo "SYNTAX_OK $(basename "$p")"
@@ -40,6 +50,9 @@ else
   echo "pwsh non disponibile su Proxmox: syntax check rimandato alla validazione locale"
 fi
 df -h /var/lib/vz
+# Picco su disco: FAT32 di lavoro + immagine USB (~8,7 GB l'una) + ISO (~17 GB) + stage. Meglio fermarsi qui che a meta'.
+NEED_GB="${NEED_GB:-38}"; FREE_GB=$(df -BG --output=avail "$ISO_DIR" | tail -1 | tr -dc 0-9)
+[ "$FREE_GB" -ge "$NEED_GB" ] || { echo "ERRORE: servono ~${NEED_GB} GB liberi in $ISO_DIR, ce ne sono ${FREE_GB}. Togliere ISO vecchie aggiornando releases/manifest.json (regola 5)."; exit 1; }
 
 echo "=== [1/5] Stage _v35.iso (without install*.swm, graft-points at mkisofs time) ==="
 rm -rf "$STAGE" "$WORK"
@@ -65,17 +78,20 @@ apply_payload() {  # $1 = root that contains sources/
   for f in CachyWin-Maintenance.ps1 CachyWin-SelfHeal.ps1 CachyWin-MemoryProfile.ps1 Tune-NetworkHardware.ps1 Tune-NvidiaGpu.ps1 \
            Lock-AutoLogger.ps1 Enable-IrqTuning.ps1 Enable-MsiMode.ps1 Toggle-MPO.ps1 Toggle-Printer.ps1 \
            Check-Hardware-UEFI.ps1 Setup-WSL2-Docker.sh CachyWin-Optimizer.cs cachywin_lgpo.txt CachyWin-FileAssoc.ps1 CachyWin-AppConfig.ps1 CachyWin-WinRust.ps1 CachyWin-DiskCompact.ps1 \
-           CachyWin-AppStore.ps1 CachyWin-Backup.ps1 CachyWin-WebLink.ps1 appstore-catalog.json components.json; do
+           CachyWin-AppStore.ps1 CachyWin-Backup.ps1 CachyWin-WebLink.ps1 CachyWin-Smooth.ps1 CachyWin-Theme.ps1 appstore-catalog.json components.json; do
     cp -f "$A/windows/$f" "$C/$f"
   done
   # v38: Rust CachyWin-Optimizer (prebuilt from control/cachywin-optimizer); AutoSetup compiles the .cs only if missing
   cp -f "$A/tools/CachyWin-Optimizer.exe" "$C/CachyWin-Optimizer.exe"
   # v40: guarded session shell for the WinRust bar (prebuilt from control/cachywin-shell)
   cp -f "$A/tools/cachywin-shell.exe" "$C/cachywin-shell.exe"
-  # v39: app config templates (Helium/Zed/WezTerm/Lite XL/GlazeWM) deployed by CachyWin-AppConfig.ps1
+  # v39: app config templates (Helium/Zed/WezTerm/GlazeWM; v42: Smooth/Starship/RustyFiles/Filee/Text-Grab) deployed by CachyWin-AppConfig.ps1
   rm -rf "$C/appconfig"; cp -a "$A/windows/appconfig" "$C/appconfig"
+  # v42: temi e sfondi (CachyWin-Theme.ps1)
+  rm -rf "$C/themes" "$C/wallpapers"; cp -a "$A/windows/themes" "$C/themes"; cp -a "$A/windows/wallpapers" "$C/wallpapers"
   cp -f "$A/README-CachyWin-v36.txt"     "$C/README-CachyWin-v36.txt"
   cp -f "$A/CHANGELOG.md"                "$C/Win11_LTSC_CachyWin_Changelog.md"
+  cp -f "$A/tools/orbit.exe"             "$C/orbit.exe"
   cp -f "$A/tools/cachywin-control.exe"  "$C/cachywin-control.exe"
   # OEM folder (oem.ps1 + self-contained pkg/oem-provision.exe) replaces the base-ISO sources/oem copy
   # and oem.ps1 is staged into Windows\Setup\Scripts (the task armed by V36-AutoSetup runs $S/oem.ps1)
@@ -89,33 +105,56 @@ apply_payload() {  # $1 = root that contains sources/
   # v36 final: NVIDIA Profile Inspector in bin + WSL2/Docker offline payload in Installers/WSL
   if [ -d "$A/windows/bin" ]; then mkdir -p "$C/bin"; cp -rf "$A/windows/bin/." "$C/bin/"; fi
   if [ -d "$A/Installers" ]; then mkdir -p "$R/sources/\$OEM\$/\$1/Installers"; cp -rf "$A/Installers/." "$R/sources/\$OEM\$/\$1/Installers/"; fi
+  # v42: sostituiti dalle app del catalogo (NanaZip, WSearch/rust-search, RustyFiles 1.3.4, Screenbox)
+  local I="$R/sources/\$OEM\$/\$1/Installers"
+  rm -rf "$I/DevTools/7zip.msi" "$I/DevTools/Everything.msi" "$I/DevTools/RustyFiles" "$I"/Apps/MPC-HC.*.exe "$I"/Apps/lite-xl-*.zip
   # any pre-existing legacy V35 readme variants
   rm -f "$C/README-CachyWin-v35.txt" 2>/dev/null || true
 }
 apply_payload "$STAGE"
+# nel layer ISO9660 le app entrano come graft (nessuna copia in $STAGE); nel layer FAT32 vengono copiate sotto
+for f in "${APP_FILES[@]}"; do GRAFTS+=("$REL_APPS/$f=$APPS_CACHE/$f"); done
 
 echo "=== [3/5] Rebuild _v36_usb8g.img FAT32 (dimensionata su contenuto+payload) + part2 ==="
-# Il payload v40 (WinRust-0.8.9.exe 38 MB + cachywin-shell ecc. ~528 MiB) non entra piu' nella FAT32 fissa da
-# 6 GiB ereditata da _v35_usb8g.img (493 MiB liberi). Quella FAT32 e' anche la sorgente della partizione FAT32
-# appesa alla ISO (part2), quindi l'overflow romperebbe ENTRAMBI i layer. Ricostruiamo la FAT32 dimensionata sul
-# contenuto reale + headroom (stesso approccio di golden/build-golden-iso.sh), con lo STESSO layout di boot di
-# _v35 (GPT puro, part1 start 2048, tipo 0700 Microsoft basic data) -> avvio UEFI invariato su PC reali e VM.
-# Resta sotto una chiavetta da 8 GB.
+# La FAT32 e' anche la sorgente della partizione appesa alla ISO (part2): se il payload non ci sta si rompono ENTRAMBI i
+# layer. Dalla v42 la dimensione si calcola sui file veri (union di FAT sorgente, stage e app, arrotondati al cluster)
+# invece di un margine fisso. Layout di boot come _v35 (GPT puro, part1 start 2048, tipo 0700): avvio UEFI invariato.
+# Con le app offline l'immagine e' ~8,7 GB: serve una chiavetta da 16 GB (il nome _usb8g resta per continuita').
+fat_size() {  # $1 = FAT sorgente montata, $2 = stage, $3 = cartella app; stampa i byte (multiplo di 1 MiB)
+  python3 -I - "$@" <<'PY'
+import os, sys
+base, stage, apps = sys.argv[1:4]
+sizes = {}
+def add(root, prefix=""):
+    for d, dirs, names in os.walk(root):
+        for n in dirs + names:
+            p = os.path.join(d, n)
+            rel = (prefix + os.path.relpath(p, root)).lower()
+            sizes[rel] = os.path.getsize(p) if os.path.isfile(p) else 1
+add(base); add(stage); add(apps, "sources/$OEM$/$1/Installers/Apps/")
+cluster = 32768
+used = sum(-(-s // cluster) * cluster for s in sizes.values())
+big = [k for k, s in sizes.items() if s >= 1 << 32]
+if big:
+    sys.exit(f"file oltre 4 GiB, impossibili in FAT32: {big}")
+print(((used + 128 * 1048576) // 1048576 + 1) * 1048576)   # 128 MiB: tabelle FAT + margine
+PY
+}
 SRC_P1S=$(sgdisk -p "$SRC_USB" | awk '$1=="1"{print $2}')
 SRC_P1E=$(sgdisk -p "$SRC_USB" | awk '$1=="1"{print $3}')
 SRC_P1N=$((SRC_P1E - SRC_P1S + 1))
 SL=$(losetup -f --show -r -o $((SRC_P1S*512)) --sizelimit $((SRC_P1N*512)) "$SRC_USB")
 mount -o ro "$SL" "$P2MNT"
-SRC_USED=$(du -sb "$P2MNT" | awk '{print $1}')
-FATSZ=$(( SRC_USED + 768*1048576 ))                     # headroom payload v40 + overhead FAT + slack
-FATSZ=$(( (FATSZ/1048576 + 32) * 1048576 ))             # arrotonda a MiB
-echo "FAT32 USB: contenuto base=${SRC_USED}B -> FAT=${FATSZ}B ($(numfmt --to=iec "$FATSZ" 2>/dev/null))"
+FATSZ=$(fat_size "$P2MNT" "$STAGE" "$APPS_CACHE")
+echo "FAT32 USB: ${FATSZ}B ($(numfmt --to=iec "$FATSZ" 2>/dev/null))"
 truncate -s "$FATSZ" "$WORK/_v36_part2.img"
 mkfs.vfat -F32 -n WIN11U "$WORK/_v36_part2.img" >/dev/null
 LOOP=$(losetup -f --show "$WORK/_v36_part2.img"); mount "$LOOP" "$USBMNT"
 (cd "$P2MNT" && tar -cf - .) | (cd "$USBMNT" && tar -xf -)   # file di boot + install.swm da _v35
 umount "$P2MNT"; losetup -d "$SL"
-apply_payload "$USBMNT"                                       # sovrascrive/aggiunge il payload v40
+apply_payload "$USBMNT"                                       # sovrascrive/aggiunge il payload
+mkdir -p "$USBMNT/$REL_APPS"
+(cd "$APPS_CACHE" && tar -cf - -- "${APP_FILES[@]}") | (cd "$USBMNT/$REL_APPS" && tar --no-same-owner -xf -)
 ls "$USBMNT/sources/\$OEM\$/\$1/Windows/Setup/Scripts/" "$USBMNT/sources/\$OEM\$/\$1/Program Files/CachyWin/" | head -50
 df -h "$USBMNT" | tail -1
 sync; umount "$USBMNT"; losetup -d "$LOOP"; LOOP=""

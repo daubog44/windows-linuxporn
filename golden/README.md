@@ -12,7 +12,7 @@ a pochi minuti, mantenendo lo stesso output finale e gli stessi script di manute
    (`start-audit.sh sendkey ...`). In Audit Mode l'Administrator built-in accede senza OOBE.
 2. **Convergenza** — nella VM in Audit Mode esegui lo stesso bootstrap CachyWin: `C:\Windows\Setup\Scripts\V30-AutoSetup.ps1`
    (il payload `$OEM$` è già applicato) e poi un reboot fa partire il task `V36-PostBootFinalize`
-   (armato ONSTART), finché `cachywin-control.exe --verify --ignore-user` dà FAIL=0. `release.sh --golden`
+   (armato ONSTART), finché `orbit.exe --verify --ignore-user` dà FAIL=0. `release.sh --golden`
    automatizza questo via QGA.
 3. **Generalizza** — `golden/capture-golden.ps1` (dentro la VM): gate `--verify --ignore-user` BLOCCANTE,
    **gate servicing/reboot pendente BLOCCANTE** (CBS `RebootPending`/`RebootInProgress`/`PackagesPending`,

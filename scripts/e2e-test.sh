@@ -215,7 +215,7 @@ qgaps '"=== AFTER REBOOT: tasks ==="; Get-ScheduledTask | ? TaskName -like "Cach
 
 # --- [6] --verify as SYSTEM (QGA) and as DevUser (SSH) ---------------------
 echo "=== --verify as SYSTEM (QGA) ==="
-SYS_VERIFY=$(qgaps '& "C:\Program Files\CachyWin\cachywin-control.exe" --verify 2>&1 | Select-Object -First 1')
+SYS_VERIFY=$(qgaps '& "C:\Program Files\CachyWin\orbit.exe" --verify 2>&1 | Select-Object -First 1')
 echo "  SYSTEM: $SYS_VERIFY"
 SYS_SUM=$(summary_of "$SYS_VERIFY")
 # SYSTEM runs without a user hive: the HKCU/user-profile checks FAIL by design -> informational only.
@@ -245,10 +245,10 @@ Restart-Service sshd -ErrorAction SilentlyContinue
 EOF
   fi
   SSH_OPTS="-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=20 -o BatchMode=yes -i /root/.ssh/id_rsa"
-  # cachywin-control.exe is a GUI-subsystem app: launched over SSH it has no console and prints
+  # orbit.exe is a GUI-subsystem app: launched over SSH it has no console and prints
   # nothing to the pipe. Use its --out file (written before any stdout use) and read it back,
   # via powershell -EncodedCommand to avoid cmd/ssh quoting issues with the "Program Files" path.
-  DEV_PS='$ErrorActionPreference="SilentlyContinue"; $o="$env:USERPROFILE\dv_verify.txt"; Remove-Item $o -EA 0; & "C:\Program Files\CachyWin\cachywin-control.exe" --verify --out $o | Out-Null; Start-Sleep -Milliseconds 400; if(Test-Path $o){ Get-Content $o -Raw } else { "NO_OUT_FILE" }'
+  DEV_PS='$ErrorActionPreference="SilentlyContinue"; $o="$env:USERPROFILE\dv_verify.txt"; Remove-Item $o -EA 0; & "C:\Program Files\CachyWin\orbit.exe" --verify --out $o | Out-Null; Start-Sleep -Milliseconds 400; if(Test-Path $o){ Get-Content $o -Raw } else { "NO_OUT_FILE" }'
   DEV_ENC=$(printf '%s' "$DEV_PS" | iconv -f UTF-8 -t UTF-16LE | base64 -w0)
   DEV_VERIFY=""
   for try in 1 2 3; do
@@ -283,21 +283,31 @@ done
 qgaps '$mm=Get-MMAgent; "MMAgent Comp=$($mm.MemoryCompression) Comb=$($mm.PageCombining) PreLaunch=$($mm.ApplicationPreLaunch) LaunchPF=$($mm.ApplicationLaunchPrefetching)"; "SysMain=" + ((Get-Service SysMain | % { "$($_.Status)/$($_.StartType)" })) + " Store=" + [bool](Get-Process -Name "Memory Compression" -EA 0); foreach($s in "vmms","WSLService","ssh-agent","ShellHWDetection","WlanSvc"){ $o=Get-Service $s -EA 0; "{0}={1}/{2}" -f $s,$o.Status,$o.StartType }; "memprofile notes: " + ((Get-Content C:\ProgramData\CachyWin\memprofile-last.json -Raw -EA 0 | ConvertFrom-Json).notes -join " | "); $os=Get-CimInstance Win32_OperatingSystem; $probe=(Get-Process | ? { $_.Id -eq $PID -or $_.ProcessName -in "WmiPrvSE","conhost" } | Measure WorkingSet64 -Sum).Sum; "UPTIME_MIN=" + [int]((Get-Date)-$os.LastBootUpTime).TotalMinutes + " RAM_USED_MB=" + [math]::Round(($os.TotalVisibleMemorySize-$os.FreePhysicalMemory)/1KB) + " PROBE_WS_MB=" + [math]::Round($probe/1MB) + " explorer=" + [bool](Get-Process explorer -EA 0); "PROCS=" + (Get-Process).Count + " SVCS=" + (Get-Service | ? Status -eq Running).Count'
 echo "=== v38 Rust optimizer + background tasks + file associations ==="
 qgaps '$p=Get-Process CachyWin-Optimizer -EA SilentlyContinue; "optimizer count=$(@($p).Count) privMB=$([math]::Round($p.PrivateMemorySize64/1MB,2)) exeKB=$([int]((Get-Item "C:\Program Files\CachyWin\CachyWin-Optimizer.exe").Length/1KB))"; $j=Get-Content C:\ProgramData\CachyWin\memprofile-last.json -Raw | ConvertFrom-Json; "tasksDisabled=$($j.tasksDisabled) orphan=$($j.tasksOrphan) enabledTotal=$($j.tasksEnabledTotal)"; $f=Get-Content C:\ProgramData\CachyWin\fileassoc-last.json -Raw -EA SilentlyContinue | ConvertFrom-Json; "fileassoc text=$($f.text) image=$($f.image) media=$($f.media) assoc=$($f.associations) notepadShim=$($f.notepadShim)"'
-echo "=== v39 app configs + GlazeWM + Lite XL + WMP legacy removed ==="
-qgaps '$j=Get-Content C:\ProgramData\CachyWin\appconfig-last.json -Raw | ConvertFrom-Json; "appconfig heliumPolicy=$($j.heliumPolicy) heliumPrefs=$($j.heliumPrefs) glazewm=$($j.glazewm) autostart=$($j.glazewmAutostart) written=$($j.filesWritten)"; "MediaPlayback=" + (Get-WindowsOptionalFeature -Online -FeatureName MediaPlayback).State; "notepad=" + (Test-Path C:\Windows\System32\notepad.exe) + "/" + (Test-Path C:\Windows\notepad.exe); "litexl=" + (Test-Path "C:\Program Files\LiteXL\lite-xl.exe")'
+echo "=== v39 app configs + GlazeWM + WMP legacy removed ==="
+qgaps '$j=Get-Content C:\ProgramData\CachyWin\appconfig-last.json -Raw | ConvertFrom-Json; "appconfig heliumPolicy=$($j.heliumPolicy) heliumPrefs=$($j.heliumPrefs) glazewm=$($j.glazewm) autostart=$($j.glazewmAutostart) written=$($j.filesWritten)"; "MediaPlayback=" + (Get-WindowsOptionalFeature -Online -FeatureName MediaPlayback).State; "notepad=" + (Test-Path C:\Windows\System32\notepad.exe) + "/" + (Test-Path C:\Windows\notepad.exe)'
 # v37: the WSL cold-start check (WSLService Manual -> `wsl -d CachyWin-Ubuntu -e docker run --rm hello-world`)
 # must run as DevUser over SSH: WSL distros are per-user, so QGA (SYSTEM) cannot see CachyWin-Ubuntu.
-echo "=== v40 WinRust shell + LZX ==="
-qgaps '$j=Get-Content C:\ProgramData\CachyWin\winrust-last.json -Raw | ConvertFrom-Json; "winrust rc=$($j.rc) installer=$($j.installer) components=$(@($j.components).Count)/5 shell=$($j.shell) autoUpdateOff=$($j.autoUpdateOff) notes=$($j.notes -join ";")"; "bar=$(@(Get-Process topbar -EA 0).Count) guard=$(@(Get-Process cachywin-shell -EA 0).Count) explorer=$(@(Get-Process explorer -EA 0).Count)"; $d=Get-Content C:\ProgramData\CachyWin\diskcompact-last.json -Raw | ConvertFrom-Json; "lzx $($d.mode) $($d.done)/$($d.folders) gainedMB=$($d.gainedMB) sec=$($d.durationSec)"'
+echo "=== v40/v42 WinRust components + LZX ==="
+qgaps '$j=Get-Content C:\ProgramData\CachyWin\winrust-last.json -Raw | ConvertFrom-Json; "winrust rc=$($j.rc) installer=$($j.installer) components=$(@($j.components).Count)/8 autoUpdateOff=$($j.autoUpdateOff) notes=$($j.notes -join ";")"; $d=Get-Content C:\ProgramData\CachyWin\diskcompact-last.json -Raw | ConvertFrom-Json; "lzx $($d.mode) $($d.done)/$($d.folders) gainedMB=$($d.gainedMB) sec=$($d.durationSec)"'
+
+echo "=== v42 session shell (Smooth + cachywin-shell, no Explorer, no WinRust bar) ==="
+SHL=$(qgaps '$n={param($p) @(Get-Process $p -EA 0).Count}; "SMOOTH=$([int]((&$n smooth) -ge 1)) GUARD=$(&$n cachywin-shell) EXPLORER=$(&$n explorer) TOPBAR=$(&$n topbar) CFG=$(Test-Path C:\Users\*\AppData\Local\Smooth\config.toml) THEME=$(Test-Path C:\Users\*\AppData\Local\CachyWin\theme.json) STARSHIP=$(Test-Path "C:\Program Files\Starship\starship.exe")"')
+echo "  shell: $SHL"
+if echo "$SHL" | grep -q 'SMOOTH=1 GUARD=1 EXPLORER=0 TOPBAR=0 CFG=True THEME=True STARSHIP=True'; then record "session shell" PASS "$SHL"; else record "session shell" FAIL "$SHL"; fi
+
+echo "=== v42 offline catalog apps ==="
+APPS=$(qgaps '$c=@((Get-Content "C:\Program Files\CachyWin\appstore-catalog.json" -Raw | ConvertFrom-Json).apps | ? builtin); $j=Get-Content C:\ProgramData\CachyWin\apps-last.json -Raw -EA 0 | ConvertFrom-Json; $bad=@($c.id | ? { $id=$_; -not (@($j.apps) | ? { $_.id -eq $id -and $_.ok }) }); "APPS=$($c.Count-$bad.Count)/$($c.Count) BAD=[$($bad -join ",")] LEFTOVER=$(Test-Path C:\Installers)"')
+echo "  apps: $APPS"
+if echo "$APPS" | grep -qE 'APPS=([0-9]+)/\1 BAD=\[\] LEFTOVER=False'; then record "catalog apps" PASS "$APPS"; else record "catalog apps" FAIL "$APPS"; fi
 
 echo "=== v41 updater (offline check, dry-run, apply + rollback from a signed test folder are in docs/UPDATES.md) ==="
-UPD=$(qgaps '$o="$env:TEMP\cwupd.txt"; $t=[bool](Get-ScheduledTask -TaskName "CachyWin-UpdateCheck" -EA 0); $p=Start-Process "C:\Program Files\CachyWin\cachywin-control.exe" -ArgumentList "--check-updates","--scheduled","--json","--out",$o -PassThru; $null=$p.Handle; $x=$p.WaitForExit(180000); $j=Get-Content $o -Raw -EA 0 | ConvertFrom-Json; $n=@((Get-Content "C:\Program Files\CachyWin\components.json" -Raw -EA 0 | ConvertFrom-Json).components).Count; "TASK=$t RC=$($p.ExitCode) INDEX=$n CHECKOK=$($j.ok) STATE=$(Test-Path C:\ProgramData\CachyWin\updates\updates-last.json) ERR=$($j.error)"')
+UPD=$(qgaps '$o="$env:TEMP\cwupd.txt"; $t=[bool](Get-ScheduledTask -TaskName "CachyWin-UpdateCheck" -EA 0); $p=Start-Process "C:\Program Files\CachyWin\orbit.exe" -ArgumentList "--check-updates","--scheduled","--json","--out",$o -PassThru; $null=$p.Handle; $x=$p.WaitForExit(180000); $j=Get-Content $o -Raw -EA 0 | ConvertFrom-Json; $n=@((Get-Content "C:\Program Files\CachyWin\components.json" -Raw -EA 0 | ConvertFrom-Json).components).Count; "TASK=$t RC=$($p.ExitCode) INDEX=$n CHECKOK=$($j.ok) STATE=$(Test-Path C:\ProgramData\CachyWin\updates\updates-last.json) ERR=$($j.error)"')
 echo "  updater: $UPD"
 if echo "$UPD" | grep -qE 'TASK=True RC=0 INDEX=[1-9][0-9]* .*STATE=True'; then record "updater" PASS "$UPD"; else record "updater" FAIL "$UPD"; fi
 qgaps '& powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\Program Files\CachyWin\CachyWin-Backup.ps1" -Status | Out-Null; "backup-last=" + (Test-Path C:\ProgramData\CachyWin\backup-last.json); & powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\Program Files\CachyWin\CachyWin-AppStore.ps1" -List | Out-String'
 
 echo "=== v41 desktop icons + Backrest off at rest ==="
-DESK=$(qgaps '$d=@(Get-ChildItem C:\Users\*\Desktop\*.lnk -EA 0 | ForEach-Object BaseName | Select-Object -Unique); $need="Helium","RustyFiles","WezTerm","Lite XL","Argus Task Manager","CachyWin Control","Backup"; "MISSING=[" + (($need | Where-Object { $_ -notin $d }) -join ",") + "] BACKREST=" + @(Get-Process backrest -EA 0).Count')
+DESK=$(qgaps '$d=@(Get-ChildItem C:\Users\*\Desktop\*.lnk -EA 0 | ForEach-Object BaseName | Select-Object -Unique); $need="Helium","RustyFiles","WezTerm","Zed","Argus Task Manager","Orbit","Backup","Dev"; "MISSING=[" + (($need | Where-Object { $_ -notin $d }) -join ",") + "] BACKREST=" + @(Get-Process backrest -EA 0).Count')
 echo "  desktop: $DESK"
 if echo "$DESK" | grep -q 'MISSING=\[\] BACKREST=0'; then record "desktop icons" PASS "$DESK"; else record "desktop icons" FAIL "$DESK"; fi
 

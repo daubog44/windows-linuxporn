@@ -37,16 +37,32 @@ check() {
   grep -q 'CachyWin-FileAssoc.ps1' "$S/V30-AutoSetup.ps1"
   grep -q 'CachyWin-FileAssoc.ps1' "$C/CachyWin-Maintenance.ps1"
   grep -q 'tasksDisabled' "$C/CachyWin-MemoryProfile.ps1"
-  # v39: app configs + GlazeWM + Lite XL, WMP legacy removal, no Notepad/Notepad++/Notepad4 anywhere in the payload
+  # v39: app configs + GlazeWM, WMP legacy removal, no Notepad/Notepad++/Notepad4 anywhere in the payload
   test -f "$C/CachyWin-AppConfig.ps1"
   grep -q 'appconfig-last.json' "$C/CachyWin-AppConfig.ps1"
   grep -q 'CachyWin-AppConfig.ps1' "$S/V30-AutoSetup.ps1"
   grep -q 'CachyWin-AppConfig.ps1' "$C/CachyWin-Maintenance.ps1"
   grep -q 'MemorySaverModeSavings' "$C/CachyWin-AppConfig.ps1"
   grep -q 'FeatureName MediaPlayback' "$S/V30-AutoSetup.ps1"
-  for f in glazewm-config.yaml zed-settings.json wezterm.lua litexl-init.lua helium-initial_preferences.json everything.ini powershell-profile.ps1; do test -s "$C/appconfig/$f"; done
+  for f in glazewm-config.yaml zed-settings.json wezterm.lua helium-initial_preferences.json powershell-profile.ps1 \
+           smooth-config.toml starship.toml rustyfiles-settings.toml filee-settings.json text-grab-user.config; do test -s "$C/appconfig/$f"; done
   ls "$R/sources/\$OEM\$/\$1/Installers/Apps/"standalone-glazewm-*-x64.msi >/dev/null
-  ls "$R/sources/\$OEM\$/\$1/Installers/Apps/"lite-xl-*-windows-x86_64.zip >/dev/null
+  # v42: offline apps, every catalog file (and engine/OCR part) present with its SHA-256; replaced installers gone
+  local I="$R/sources/\$OEM\$/\$1/Installers"
+  bash "$REPO/scripts/fetch-apps.sh" --check "$I/Apps"
+  for f in "$I"/DevTools/7zip.msi "$I"/DevTools/Everything.msi "$I"/DevTools/RustyFiles "$I"/Apps/MPC-HC.*.exe "$I"/Apps/lite-xl-*.zip "$C"/appconfig/everything.ini "$C"/appconfig/litexl-init.lua; do
+    if [ -e "$f" ]; then echo "Removed payload still present: $f"; exit 1; fi
+  done
+  # v42: Orbit (cachywin-control.exe = identical compatibility copy), Smooth modes, themes
+  cmp "$A/tools/orbit.exe" "$C/orbit.exe"
+  cmp "$C/orbit.exe" "$C/cachywin-control.exe"
+  cmp "$A/windows/CachyWin-Smooth.ps1" "$C/CachyWin-Smooth.ps1"
+  cmp "$A/windows/CachyWin-Theme.ps1" "$C/CachyWin-Theme.ps1"
+  for d in themes wallpapers appconfig; do diff -r "$A/windows/$d" "$C/$d"; done
+  grep -q 'CachyWin-Smooth.ps1' "$S/V30-AutoSetup.ps1"
+  grep -q 'CachyWin-Theme.ps1' "$S/V30-AutoSetup.ps1"
+  grep -q "CachyWin-AppStore.ps1" "$S/V30-AutoSetup.ps1"
+  if grep -rqs 'CachyWin Control' "$S"/V3*.ps1 "$C"/*.ps1; then echo "Old name 'CachyWin Control' still in the payload"; exit 1; fi
   # v41: updater index (every listed file present with its hash), app store, backup, update task, no OEM path in the index
   python3 - "$C" <<'PY'
 import hashlib, json, os, sys
@@ -77,13 +93,13 @@ PY
   # v40: LZX on static app folders
   cmp "$A/windows/CachyWin-DiskCompact.ps1" "$C/CachyWin-DiskCompact.ps1"
   grep -q 'CachyWin-DiskCompact.ps1' "$S/V36-PostBootFinalize.ps1"
-  # v40: WinRust shell (pinned installer, guarded shell exe, no rust-explorer/wintools in the plugin list)
+  # v40: WinRust shell (pinned installer, guarded shell exe, no rust-explorer/rtaskmgr/rust-shortcuts in the plugin list)
   cmp "$A/tools/cachywin-shell.exe" "$C/cachywin-shell.exe"
   cmp "$A/windows/CachyWin-WinRust.ps1" "$C/CachyWin-WinRust.ps1"
   grep -q 'CachyWin-WinRust.ps1' "$S/V30-AutoSetup.ps1"
   grep -q 'CachyWin-WinRust.ps1' "$C/CachyWin-Maintenance.ps1"
   test "$(sha256sum "$R/sources/\$OEM\$/\$1/Installers/Apps/WinRust-0.8.9.exe" | cut -d' ' -f1)" = 483504e50015d844014096cc09907e15eb9687acd47664d4c0257cebf44cdc19
-  if grep '^\$plugins' "$C/CachyWin-WinRust.ps1" | grep -qE 'rust-explorer|wintools|photoview|wiztree|debloat|purge'; then echo "Unwanted WinRust plugin"; exit 1; fi
+  if grep '^\$plugins' "$C/CachyWin-WinRust.ps1" | grep -qE 'rust-explorer|rtaskmgr|rust-shortcuts'; then echo "Unwanted WinRust plugin"; exit 1; fi
   if find "$R/sources/\$OEM\$" -iname 'notepad*' | grep -q .; then echo "Notepad payload still present"; exit 1; fi
   if grep -q 'SysMain start= disabled' "$S/V36-PostBootFinalize.ps1"; then echo "SysMain still disabled in finalizer"; exit 1; fi
   grep -q 'TargetReleaseVersion' "$C/cachywin_lgpo.txt"
@@ -96,7 +112,6 @@ PY
   test -s "$R/sources/\$OEM\$/\$1/Installers/WSL/rootfs.tar.gz"
   test -s "$R/sources/\$OEM\$/\$1/Installers/WSL/docker.tgz"
   test -s "$R/sources/\$OEM\$/\$1/Installers/WSL/hello-world.tar"
-  ls "$R/sources/\$OEM\$/\$1/Installers/Apps/"MPC-HC.*.x64.exe >/dev/null  # v38: default media player payload
   # OEM folder: oem.ps1 in Setup\Scripts + single self-contained oem-provision.exe under sources/oem/pkg
   grep -q 'oem-provision.exe' "$S/oem.ps1"
   test -s "$R/sources/oem/pkg/oem-provision.exe"

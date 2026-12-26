@@ -30,7 +30,7 @@ W '=== CachyWin golden capture: preparazione sysprep ==='
 # In Audit Mode gira come Administrator built-in: i check HKCU/profilo-utente falliscono per
 # design (le personalizzazioni sono su DevUser/Default, non su Administrator). Usiamo
 # --ignore-user: il verifier esclude quei check dal codice di uscita, bloccando solo su FAIL reali.
-$verify = 'C:\Program Files\CachyWin\cachywin-control.exe'
+$verify = 'C:\Program Files\CachyWin\orbit.exe'
 if (-not (Test-Path $verify)) { W "ERRORE: verifier assente ($verify): immagine non convergente"; if (-not $Force) { exit 2 } }
 if ((Test-Path $verify) -and -not $Force) {
   $vout = Join-Path $env:TEMP 'golden-verify.txt'
@@ -102,7 +102,7 @@ Get-ChildItem 'C:\Users\Administrator\AppData\Local\Temp' -Force -EA SilentlyCon
 # golden-state.json (baseline drift) e i *-last.json vanno ricreati dalla DEPLOY dopo il reboot,
 # non congelati nell'immagine; i log di setup non devono viaggiare nel WIM.
 foreach ($f in @('golden-state.json','maintenance-last.json','selfheal-last.json','memprofile-last.json',
-                 'fileassoc-last.json','appconfig-last.json')) {
+                 'fileassoc-last.json','appconfig-last.json','apps-last.json','winrust-last.json','diskcompact-last.json')) {
   $p = Join-Path $root $f
   if (Test-Path $p) { W "  azzero $f"; Remove-Item $p -Force -EA SilentlyContinue }
 }
@@ -193,7 +193,7 @@ try {
 
 # --- [6.6] v40: file piani anche nelle cartelle app (LZX = WOF, stesso problema di CompactOS) e WinRust tolto:
 # i suoi task portano il SID dell'utente di deploy, che non esistera' piu'. V36-AutoSetup lo reinstalla dal payload.
-foreach ($step in @(@('CachyWin-WinRust.ps1', @{ Rollback = $true }), @('CachyWin-DiskCompact.ps1', @{ Undo = $true; MaxSeconds = 900 }))) {
+foreach ($step in @(@('CachyWin-WinRust.ps1', @{ Remove = $true }), @('CachyWin-DiskCompact.ps1', @{ Undo = $true; MaxSeconds = 900 }))) {
   $f = Join-Path 'C:\Program Files\CachyWin' $step[0]; $a = $step[1]
   if (Test-Path $f) {
     try { $r = & $f @a; W ("  [6.6] " + $step[0] + ' ' + ($r | ConvertTo-Json -Compress -Depth 3)) }
