@@ -3,12 +3,15 @@
 //! menu process along (~35 MB private in all), so it is not started at sign-in: the first Store app that starts (a process
 //! with a package identity in an app container) starts it. The activation that was waiting goes through as soon as the
 //! runtime is up, with its file or address; an app that still has no window after that is opened again.
-use std::{collections::HashSet, path::PathBuf, process::Command, sync::{Mutex, OnceLock}, thread::sleep, time::Duration};
+//! An app opened by its id (Start, search) fails at once instead, before any process exists: Windows writes that in the
+//! TWinUI log, and that event starts the runtime too.
+use std::{collections::HashSet, path::PathBuf, process::Command, sync::{atomic::{AtomicBool, Ordering}, Mutex, OnceLock}, thread::sleep, time::Duration};
 use windows_sys::Win32::{
     Foundation::{CloseHandle, HANDLE, HWND, INVALID_HANDLE_VALUE, LPARAM},
     Security::{GetTokenInformation, TokenIsAppContainer, TOKEN_QUERY},
     Storage::Packaging::Appx::GetApplicationUserModelId,
     System::{
+        EventLog::{EvtRender, EvtRenderEventXml, EvtSubscribe, EvtSubscribeActionDeliver, EvtSubscribeToFutureEvents, EVT_HANDLE, EVT_SUBSCRIBE_NOTIFY_ACTION},
         Diagnostics::ToolHelp::{CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS},
         RemoteDesktop::ProcessIdToSessionId,
         Threading::{OpenProcess, OpenProcessToken, PROCESS_QUERY_LIMITED_INFORMATION},
@@ -17,11 +20,14 @@ use windows_sys::Win32::{
 };
 
 static RUNTIME: OnceLock<PathBuf> = OnceLock::new();
+static STARTED: AtomicBool = AtomicBool::new(false);
 static SEEN: Mutex<Option<HashSet<u32>>> = Mutex::new(None);
 
 pub fn listen(runtime: PathBuf) {
     if runtime.is_file() {
         let _ = RUNTIME.set(runtime);
+        let (log, query) = (crate::wide("Microsoft-Windows-TWinUI/Operational"), crate::wide("*[System[(EventID=1621)]][EventData[Data[@Name='Result']='-2147221164']]"));
+        unsafe { EvtSubscribe(0, std::ptr::null_mut(), log.as_ptr(), query.as_ptr(), 0, std::ptr::null(), Some(refused), EvtSubscribeToFutureEvents) };
     }
 }
 
@@ -77,18 +83,47 @@ fn wait(times: u32, f: impl Fn() -> bool) -> bool {
     })
 }
 
+/// The app id in the event "Activation of app ... attempted".
+fn refused_id(xml: &str) -> Option<&str> {
+    let v = xml.split_once("ApplicationId'>").or_else(|| xml.split_once("ApplicationId\">"))?.1;
+    v.split('<').next().filter(|id| valid(id))
+}
+
+unsafe extern "system" fn refused(action: EVT_SUBSCRIBE_NOTIFY_ACTION, _: *const core::ffi::c_void, event: EVT_HANDLE) -> u32 {
+    let (mut b, mut used, mut props) = ([0u16; 4096], 0u32, 0u32);
+    if action == EvtSubscribeActionDeliver && unsafe { EvtRender(0, event, EvtRenderEventXml, size_of_val(&b) as u32, b.as_mut_ptr().cast(), &mut used, &mut props) } != 0 {
+        if let Some(id) = refused_id(&String::from_utf16_lossy(&b[..(used as usize / 2).min(b.len())])) {
+            let id = id.to_string();
+            std::thread::spawn(move || {
+                if start() {
+                    open(&id);
+                }
+            });
+        }
+    }
+    0
+}
+
+/// Starts the runtime, once; true when this call did it and the immersive shell is there.
+fn start() -> bool {
+    let Some(runtime) = RUNTIME.get() else { return false };
+    !STARTED.swap(true, Ordering::SeqCst) && Command::new(runtime).spawn().is_ok() && wait(32, || unsafe { !GetShellWindow().is_null() })
+}
+
+fn open(id: &str) {
+    let _ = Command::new("explorer.exe").arg(format!(r"shell:AppsFolder\{id}")).spawn();
+}
+
 /// Called with the bar check. True once the runtime was started: no need to look again.
 pub fn poll() -> bool {
-    let Some(runtime) = RUNTIME.get() else { return true };
+    if RUNTIME.get().is_none() || STARTED.load(Ordering::SeqCst) {
+        return true;
+    }
     let Some((id, exe)) = (unsafe { new_app() }) else { return false };
     std::thread::spawn(move || {
-        if Command::new(runtime).spawn().is_err() {
-            return;
-        }
-        wait(32, || unsafe { !GetShellWindow().is_null() });
-        if !wait(20, has_window) {
+        if start() && !wait(20, has_window) {
             crate::end(&exe); // the one that hangs without a window
-            let _ = Command::new("explorer.exe").arg(format!(r"shell:AppsFolder\{id}")).spawn();
+            open(&id);
         }
     });
     true
@@ -134,6 +169,13 @@ mod tests {
     fn only_ids_of_apps() {
         assert!(valid("windows.immersivecontrolpanel_cw5n1h2txyewy!microsoft.windows.immersivecontrolpanel"));
         assert!(!valid("x\" /select!a") && !valid("notepad") && !valid(""));
+    }
+
+    #[test]
+    fn id_in_the_event() {
+        assert_eq!(refused_id("<Data Name='ApplicationId'>a.B_1x!App</Data><Data Name='Result'>-1</Data>"), Some("a.B_1x!App"));
+        assert_eq!(refused_id("<Data Name='ApplicationId'>a b!&quot;</Data>"), None);
+        assert_eq!(refused_id("<Data/>"), None);
     }
 
     #[test]

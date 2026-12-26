@@ -14,6 +14,7 @@ use windows_sys::Win32::{
 
 /// The command RustyFiles registers for "open a new window"; the value Explorer itself reads for Win+E.
 const FILE_MANAGER: &str = r"Software\Classes\CLSID\{52205fd8-5dfb-447d-801a-d0b52f2e83e1}\shell\opennewwindow\command";
+const TEXT_GRAB: &str = r"C:\Program Files\Text-Grab\Text-Grab.exe";
 const SEARCH: &str = r"C:\Program Files\rs-search\rs-launcher.exe";
 
 thread_local!(static AWAY: RefCell<Vec<isize>> = const { RefCell::new(vec![]) });
@@ -103,6 +104,7 @@ pub fn listen() {
             (6, win | MOD_CONTROL, u32::from(b'T')),
             (7, win | MOD_SHIFT, u32::from(b'S')),
             (8, MOD_NOREPEAT, u32::from(VK_SNAPSHOT)),
+            (9, win | MOD_SHIFT, u32::from(b'T')),
         ];
         for (id, m, k) in keys {
             RegisterHotKey(null_mut(), id, m, k);
@@ -120,6 +122,7 @@ pub fn listen() {
                 5 => autostart::run("ms-settings:"),
                 6 => on_top(),
                 7 | 8 => shot::take(),
+                9 => drop(Command::new(TEXT_GRAB).arg("Fullscreen").spawn()),
                 _ => {}
             }
         }

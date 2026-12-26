@@ -1,6 +1,6 @@
 [package]
 name = "cachywin-shell"
-version = "0.3.0"
+version = "0.4.0"
 edition = "2021"
 description = "CachyWin session shell: starts and guards Smooth in place of explorer.exe, gives the session back to Explorer if it fails"
 
@@ -19,6 +19,7 @@ features = [
   "Win32_System_Diagnostics_Debug",
   "Win32_System_Diagnostics_ToolHelp",
   "Win32_System_Environment",
+  "Win32_System_EventLog",
   "Win32_System_LibraryLoader",
   "Win32_System_Memory",
   "Win32_System_Ole",
