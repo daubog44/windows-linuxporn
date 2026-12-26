@@ -698,6 +698,56 @@ try {
 } catch {}
 
 # ---------------------------------------------------------------------------
+# v42 GOLDEN-ONLY: persistenza Shell di sessione + ri-arma autologon one-shot
+# ---------------------------------------------------------------------------
+# Solo su immagine golden: il generalize (sysprep) ricrea un profilo DevUser nuovo e consuma gli
+# autologon residui dell'unattend (LogonCount) con i reboot extra (OEM activation + settle + finalizer).
+# Quando il conteggio si esaurisce Windows azzera AutoAdminLogon e cancella DefaultPassword: al boot
+# successivo DevUser non entra piu' in sessione, quindi cachywin-shell/Smooth non parte (check
+# "session shell" FAIL). In piu', con i reboot forzati la Shell scritta in HKCU da CachyWin-Smooth non
+# viene sempre scaricata su NTUSER.DAT del profilo generalizzato.
+# Qui, SOLO su golden, riscriviamo in modo affidabile la Shell nel profilo ATTIVO di DevUser (live se
+# l'hive e' caricato, altrimenti caricando NTUSER.DAT offline) e ri-armiamo un autologon temporaneo
+# (one-shot, come da design dell'unattend) usando la password di laboratorio gia' presente nella
+# risposta automatica dell'ISO. Su install normale ($Golden=$false) questo blocco e' interamente saltato.
+if ($Golden) {
+  W "[golden] Persistenza Shell DevUser + ri-arma autologon one-shot..."
+  $shellv = '"C:\Program Files\CachyWin\cachywin-shell.exe"'
+  try {
+    $sid = (New-Object System.Security.Principal.NTAccount($env:COMPUTERNAME, 'DevUser')).Translate([System.Security.Principal.SecurityIdentifier]).Value
+    $pil = "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList\$sid"
+    $prof = (Get-ItemProperty -Path $pil -Name ProfileImagePath -ErrorAction Stop).ProfileImagePath
+    W "  DevUser SID=$sid profilo=$prof"
+    $wlSub = 'Software\Microsoft\Windows NT\CurrentVersion\Winlogon'
+    if (Test-Path "Registry::HKEY_USERS\$sid") {
+      # hive gia' caricato (DevUser loggato): scrittura live + flush esplicito su NTUSER.DAT
+      # (RegFlushKey) cosi' il valore sopravvive ai reboot forzati senza dipendere dal lazy-flush.
+      $rk = [Microsoft.Win32.Registry]::Users.CreateSubKey("$sid\$wlSub")
+      $rk.SetValue('Shell', $shellv, [Microsoft.Win32.RegistryValueKind]::String)
+      $rk.Flush(); $rk.Close()
+      W "  Shell impostata live+flush in HKU\$sid"
+    } else {
+      # hive non caricato: carica NTUSER.DAT offline, scrivi, scarica
+      $dat = Join-Path $prof 'NTUSER.DAT'
+      cmd /c "reg load HKU\CWFIX `"$dat`"" | Out-Null
+      cmd /c "reg add `"HKU\CWFIX\$wlSub`" /v Shell /t REG_SZ /d $shellv /f" | Out-Null
+      [gc]::Collect(); Start-Sleep -Milliseconds 500
+      cmd /c 'reg unload HKU\CWFIX' | Out-Null
+      W "  Shell impostata offline in $dat"
+    }
+  } catch { W "  Shell golden ERR: $($_.Exception.Message)" }
+  try {
+    $wl = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon'
+    Set-ItemProperty -Path $wl -Name AutoAdminLogon   -Value '1'               -Type String -Force
+    Set-ItemProperty -Path $wl -Name DefaultUserName  -Value 'DevUser'         -Type String -Force
+    Set-ItemProperty -Path $wl -Name DefaultDomainName -Value $env:COMPUTERNAME -Type String -Force
+    Set-ItemProperty -Path $wl -Name DefaultPassword  -Value 'DevWin11!2026'   -Type String -Force
+    Set-ItemProperty -Path $wl -Name AutoLogonCount   -Value 2                 -Type DWord  -Force
+    W "  Autologon one-shot ri-armato (DevUser, count=2)"
+  } catch { W "  Autologon golden ERR: $($_.Exception.Message)" }
+}
+
+# ---------------------------------------------------------------------------
 # [11/11] Start CachyWin-Optimizer and Self-Delete V36-PostBootFinalize
 # ---------------------------------------------------------------------------
 W "[11/11] Starting CachyWin-Optimizer & removing V36-PostBootFinalize..."
