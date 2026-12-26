@@ -2,7 +2,7 @@
 #   Livello 1, immagine di sistema (Veeam Agent Free):  -SetupImage  -RunImage  -RecoveryMedia [-Out file.iso]
 #   Livello 2, file e documenti (restic + Backrest):    -SetupFiles [-Destination cartella]  -RunFiles  -CheckFiles
 #                                                       -RestoreFiles -To cartella [-Snapshot id]
-#   -Status          aggiorna C:\ProgramData\CachyWin\backup-last.json (letto da CachyWin Control)
+#   -Status          aggiorna C:\ProgramData\CachyWin\backup-last.json (letto da Orbit)
 #   -SetupBackrest   collegamenti e task di Backrest (lo chiama l'App Store dopo averlo installato)
 # Repository, password, cartelle, esclusioni e conservazione stanno solo in %APPDATA%\backrest\config.json, lo stesso file di
 # Backrest: cio' che si cambia nella sua interfaccia vale anche qui. I backup li fa restic.exe dal task giornaliero, quindi
@@ -18,7 +18,7 @@ $veeam = "$env:ProgramFiles\Veeam\Endpoint Backup\Veeam.EndPoint.Manager.exe"
 $taskFiles = 'CachyWin-BackupFiles'
 $restic = "$env:ProgramFiles\Backrest\restic.exe"
 $config = "$env:APPDATA\backrest\config.json"
-$control = "$PSScriptRoot\cachywin-control.exe"
+$control = "$PSScriptRoot\orbit.exe"
 $repoId = 'cachywin'
 $planId = 'documenti'
 
@@ -31,7 +31,7 @@ function Get-Excludes {
   'node_modules', '.venv', '__pycache__', '.next', '.turbo', '*.vhdx', '*.tmp', 'Thumbs.db'
 }
 function Confirm-App([string]$id, [string]$name) {
-  if (-not [Environment]::UserInteractive -or -not $Pause) { throw "$name non e' installato (CachyWin Control, Backup & App Store)" }
+  if (-not [Environment]::UserInteractive -or -not $Pause) { throw "$name non e' installato (Orbit, Backup & App Store)" }
   if ((Read-Host "$name non e' installato. Scaricarlo e installarlo ora? [S/n]") -match '^[nN]') { throw 'annullato' }
   & "$PSScriptRoot\CachyWin-AppStore.ps1" -Install $id | Out-Host
   if ($LASTEXITCODE -ne 0) { throw "installazione di $name non riuscita" }
@@ -326,8 +326,8 @@ function Initialize-Image {
   '  3. Destination: "Local storage" (disco USB o interno) oppure "Shared folder" (NAS, con utente e password).'
   '     In Advanced, Storage puoi attivare la cifratura: conserva la password fuori da questo PC.'
   '  4. Schedule: per esempio ogni domenica; lascia "Backup once powered on" per recuperare se il PC era spento.'
-  '  5. Finish, poi "Esegui ora" in CachyWin Control per la prima copia.'
-  '  6. Crea il supporto di ripristino (CachyWin Control, "Crea ISO di ripristino") e PROVALO una volta.'
+  '  5. Finish, poi "Esegui ora" in Orbit per la prima copia.'
+  '  6. Crea il supporto di ripristino (Orbit, "Crea ISO di ripristino") e PROVALO una volta.'
   # con un job gia' creato Veeam Free ne permette solo uno: si apre il pannello per modificarlo
   $dir = Split-Path $veeam
   $ui = if (Get-WinEvent -FilterHashtable @{ LogName = 'Veeam Agent'; Id = 190 } -MaxEvents 1 -EA SilentlyContinue) { 'Veeam.Endpoint.Tray.exe' } else { 'Veeam.EndPoint.Backup.exe' }

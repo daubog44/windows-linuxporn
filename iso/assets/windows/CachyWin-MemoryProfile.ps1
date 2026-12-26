@@ -1,6 +1,6 @@
-# CachyWin v38 - Memory, on-demand service & background-task profile (single source of truth)
+# CachyWin v42 - Memory, on-demand service & background-task profile (single source of truth)
 # Called by V36-PostBootFinalize (first boot, -StopNow), CachyWin-SelfHeal (after WU) and CachyWin-Maintenance (weekly).
-# Writes C:\ProgramData\CachyWin\memprofile-last.json (read by cachywin-control).
+# Writes C:\ProgramData\CachyWin\memprofile-last.json (read by Orbit).
 #
 # Why SysMain stays Automatic everywhere: the MMAgent cmdlets and the Memory Compression store are owned by
 # SysMain. v36 disabled SysMain on SSD/NVMe, which (a) left memory compression OFF on real NVMe PCs and
@@ -11,7 +11,7 @@ $ErrorActionPreference = 'Continue'
 $root = 'C:\ProgramData\CachyWin'
 New-Item -ItemType Directory -Force -Path $root | Out-Null
 $res = [ordered]@{
-  version = '38.0'; at = (Get-Date).ToString('o'); systemDisk = ''; prefetcher = -1
+  version = '42.0'; at = (Get-Date).ToString('o'); systemDisk = ''; prefetcher = -1
   sysMain = ''; memoryCompression = $false; pageCombining = $false; preLaunch = $null; launchPrefetch = $null
   operationApi = $null; memCompProcess = $false; servicesChanged = @(); wlan = ''; notes = @()
 }
@@ -66,15 +66,17 @@ try {
 $res.memCompProcess = [bool](Get-Process -Name 'Memory Compression' -EA SilentlyContinue)
 
 # 3) On-demand services (RAM at idle). Started by their client when needed:
-#    vmms      -> CachyWin Control "Avvia Hyper-V" / Hyper-V Manager after `net start vmms` (WSL2/Docker use vmcompute, not vmms)
+#    vmms      -> Orbit "Avvia Hyper-V" / Hyper-V Manager after `net start vmms` (WSL2/Docker use vmcompute, not vmms)
 #    WSLService-> COM-activated by wsl.exe        ssh-agent -> started by `ssh-add`/Start-Service when keys are used
 #    ShellHWDetection -> AutoPlay only (removable media still mount and open normally)
 foreach ($s in @('vmms', 'WSLService', 'ssh-agent', 'ShellHWDetection')) {
   Set-Start $s 3 0
   if ($StopNow) { & sc.exe stop $s 2>&1 | Out-Null }
 }
-# Never used on a desktop LTSC install; trigger-start only, so 0 MB at idle but no surprise wakeups.
-foreach ($s in @('WalletService', 'PhoneSvc', 'SmsRouter', 'perceptionsimulation', 'WSAIFabricSvc', 'McpManagementService', 'workfolderssvc', 'RetailDemo')) {
+# Never used on a desktop LTSC install (reasons and how to undo: docs/SERVICES.md); trigger-start only, so 0 MB at
+# idle but no surprise wakeups.
+foreach ($s in @('WalletService', 'PhoneSvc', 'SmsRouter', 'perceptionsimulation', 'WSAIFabricSvc', 'McpManagementService', 'workfolderssvc', 'RetailDemo',
+                 'WpcMonSvc', 'NaturalAuthentication', 'AssignedAccessManagerSvc', 'SEMgrSvc', 'PushToInstall')) {
   Set-Start $s 4
 }
 

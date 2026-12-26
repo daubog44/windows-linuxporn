@@ -12,11 +12,11 @@
   },
   {
    "id": "cachywin-shell",
-   "version": "0.3.0",
+   "version": "0.4.0",
    "files": [
     {
      "path": "cachywin-shell.exe",
-     "sha256": "f3ff0fd2a7e238e20066a13f9352e1916b951531bacc0364d650afe8bcf850d6"
+     "sha256": "ee6f1885d93e2853fe540a4a0b6b9055b44594f875243e8ed94401d917ba8851"
     }
    ]
   },
@@ -36,35 +36,43 @@
    "files": [
     {
      "path": "CachyWin-AppConfig.ps1",
-     "sha256": "43316388bb7b2d9ff512aa243154d8ca8d0616d8daf90219fd09d8a9e58abf56"
+     "sha256": "ab61d28df0aa0603dd5ba05061226e7a222ce593a7636d09acf58187b0f3c09a"
     },
     {
      "path": "CachyWin-AppStore.ps1",
-     "sha256": "4fc9b2f1a738b729cf8e018b182ed71a7be1e21fad09ff7c2d2dba8343543a35"
+     "sha256": "6cbf25cf0bfd2a438a994fb7f89519beaca93098e400c54147ae5a85dced1d8b"
     },
     {
      "path": "CachyWin-Backup.ps1",
-     "sha256": "ce4edfb327867fcac6de1f89bc2ee908f24b5901c2dfbe209eee20f985426d2b"
+     "sha256": "7029a0c953a74fbd83bd8f53198c9e3e58d192655099ef0f42b2373e673f8abb"
     },
     {
      "path": "CachyWin-DiskCompact.ps1",
-     "sha256": "4dae3efd3f86a841af01420d19187a27d7087a1ea9e344381269bd214b90bbc1"
+     "sha256": "af11f71dad4b4c6d46834b1eef445e5ecdbfaf0f8f9c1d1e6d4b1888c78c7736"
     },
     {
      "path": "CachyWin-FileAssoc.ps1",
-     "sha256": "05f83cf16c607dc94be745c33cdd76e9252bfe1e5a67786537d55988bbbb68e1"
+     "sha256": "5c1ec2e0201392cc87df644614ca69830637a1666f6c084375ad4851f13d24e9"
     },
     {
      "path": "CachyWin-Maintenance.ps1",
-     "sha256": "36b6b21b7781d85bdba0f1c9bb6dbb962b96826f6b6a1f589b5ff1ba3da86a75"
+     "sha256": "d74c85952ac885b1c46ad5a0f1600754b652121dedd654016e647b46f7b7f5f0"
     },
     {
      "path": "CachyWin-MemoryProfile.ps1",
-     "sha256": "8a304fb6d2ddff148830fe6645aa07f1b366bf203bfd550843b815bc6d010023"
+     "sha256": "df5d107e7f50a9e668cf7723b5a60c99927cee272746cf799d41d9121744334b"
     },
     {
      "path": "CachyWin-SelfHeal.ps1",
-     "sha256": "d076c5218cf684bb16fbd32f97b9166d9d73f72863c27bfa4f18cdb0cbb3e0d1"
+     "sha256": "731519c852ce9a78314d3f8ac169fb0c46d74fdffeac9bc3047a8e4406d5d139"
+    },
+    {
+     "path": "CachyWin-Smooth.ps1",
+     "sha256": "c639d24dfc932f3f75fe1b4315c669881ef8df66c0f872c4744d77308648f86a"
+    },
+    {
+     "path": "CachyWin-Theme.ps1",
+     "sha256": "a40039cbf2fff5744b6ff10fd913eab211eda3399b77e6a7394daf96c1589116"
     },
     {
      "path": "CachyWin-WebLink.ps1",
@@ -72,7 +80,7 @@
     },
     {
      "path": "CachyWin-WinRust.ps1",
-     "sha256": "3cbd9c978ab2f6be5575a436d858632fe53b71d30306737b2433bf9ee9f6ee96"
+     "sha256": "bb9666e97b1d23baa210945bf2215fdfb14ba5f85a7dcf84065ace6066a5559f"
     },
     {
      "path": "Check-Hardware-UEFI.ps1",
@@ -117,8 +125,8 @@
    "version": "0.42.0",
    "files": [
     {
-     "path": "appconfig\\everything.ini",
-     "sha256": "000fb43f8b5e57105eb3c1e6cbb95f60fdbdf4327a70fc9a7edcebfd70d41f7a"
+     "path": "appconfig\\filee-settings.json",
+     "sha256": "5e9f149d20dc55f20e13ded3594665b42040ac14e8eea64eb3231fb8ba90904d"
     },
     {
      "path": "appconfig\\glazewm-config.yaml",
@@ -129,24 +137,78 @@
      "sha256": "b47a496e866685116dd86030a993a688c4a7c8dc2432011cdef7f4a4f174d0ef"
     },
     {
-     "path": "appconfig\\litexl-init.lua",
-     "sha256": "c18c6f1585cf0531db5e3d5ec71a1aeb13d22654aeac4124efc9e191a3f16a53"
+     "path": "appconfig\\powershell-profile.ps1",
+     "sha256": "e202b4679886193dfc9496ba0d6c05e0c05c151084464d8aa53550f252383d99"
     },
     {
-     "path": "appconfig\\powershell-profile.ps1",
-     "sha256": "4ee9e484049820c48c7aa196a7c388ee802a4447e9e4176923bc181e6c77df71"
+     "path": "appconfig\\rustyfiles-settings.toml",
+     "sha256": "9af82d704ba10d3d69aaa584cf652bc331093f17ae36d1c3ba6f75cc5aa46ed7"
     },
     {
      "path": "appconfig\\smooth-config.toml",
-     "sha256": "81acf570d6be17f26b14cdf843f64dcf710f6d0afca9438a416787cb9fb2df03"
+     "sha256": "9a95f2620d87acd82b12913e9fd56e2049731b47b5e4fa2966b9cb9a35295599"
+    },
+    {
+     "path": "appconfig\\starship.toml",
+     "sha256": "6f3a0e105caab595ddd169933ca116fed3e3c5d695b6674dc5be3b8d29f2d62c"
+    },
+    {
+     "path": "appconfig\\text-grab-user.config",
+     "sha256": "9dd407b7e85a70d62d0bb1f17341891b73ffb12460a541c3939e8d3d2c697659"
     },
     {
      "path": "appconfig\\wezterm.lua",
-     "sha256": "1c9be7aa6a8bbd0b7fed2cdf7f64c00ee042c5ebc4079ac488dd5e31503b89be"
+     "sha256": "7e4bf3592994afd47bdff3a956ec8399c5c75a0746858d531b371132fcee73bb"
     },
     {
      "path": "appconfig\\zed-settings.json",
      "sha256": "d2eb4bba39fae5a278ae50504a45cf086acb25a3ad024351dfb54dcb0b21b3a3"
+    }
+   ]
+  },
+  {
+   "id": "themes",
+   "version": "0.42.0",
+   "files": [
+    {
+     "path": "themes\\chiaro.json",
+     "sha256": "611eeb2debdb8d2826d4e5f11325df806ce52cc2fcefbf390581205434c0b339"
+    },
+    {
+     "path": "themes\\fluent-vetro.json",
+     "sha256": "58c15aec9f0b3cb1c41a04c7144795e74dfed708962dfe6aae367709d948a41b"
+    },
+    {
+     "path": "themes\\liquid-glass.json",
+     "sha256": "51f7b91db9880c765f4814a01aa3827af999204df5fb07afad109bb14f62ffbe"
+    },
+    {
+     "path": "themes\\minimal-mono.json",
+     "sha256": "2cd6e45ca2b4d26191049f137ee6960f16f5c0a36f248049cd1f1f65ad07a838"
+    },
+    {
+     "path": "themes\\tokyo-night.json",
+     "sha256": "ec13f33510b40de1864f64b662bf8018d0fb1ec46e3cecdcc53baa9047b54f6b"
+    },
+    {
+     "path": "wallpapers\\grafite.jpg",
+     "sha256": "a084b2a03f6dd87c8ea25d4f4e9191010f745c190c7c8a7818ed4fdfbacb0075"
+    },
+    {
+     "path": "wallpapers\\nebbia-chiara.jpg",
+     "sha256": "ffb9a7d9de53645e57c26b7950378a0d8b24e107b316cf224dbb328fe4f04d3c"
+    },
+    {
+     "path": "wallpapers\\notte-viola.jpg",
+     "sha256": "ddaa4e50c8abd3752972f22cce9cf236b1c386a100ef0b650e5243539480123e"
+    },
+    {
+     "path": "wallpapers\\onde-petrolio.jpg",
+     "sha256": "c4225bb3cbce6673decf3a58fbdf76f44b9815e6b8b285afb7687980cad8b3af"
+    },
+    {
+     "path": "wallpapers\\vetro-liquido.jpg",
+     "sha256": "c186d12f5682ef29b0c247243f2e3fb7e67bc643a024adea017d1241cf358cd6"
     }
    ]
   },
@@ -166,7 +228,7 @@
    "files": [
     {
      "path": "appstore-catalog.json",
-     "sha256": "df8b47e354c152d490ada8c6de3b3e554f1305bbc01999b7bc49846decc23632"
+     "sha256": "d72e6993692a5f36be2505ba0af571c1f22ef2cf9b793e7d9e5869eae0cb82b4"
     }
    ]
   }

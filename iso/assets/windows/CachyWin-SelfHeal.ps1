@@ -125,7 +125,7 @@ try {
 
 # 5) v41: weekly update check task
 try {
-  $ctl = 'C:\Program Files\CachyWin\cachywin-control.exe'
+  $ctl = 'C:\Program Files\CachyWin\orbit.exe'
   if ((Test-Path $ctl) -and -not (Get-ScheduledTask -TaskName 'CachyWin-UpdateCheck' -EA SilentlyContinue)) {
     $ut = Start-Process $ctl -ArgumentList '--install-update-task' -PassThru -WindowStyle Hidden
     $null = $ut.WaitForExit(120000)

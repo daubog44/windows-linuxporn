@@ -121,21 +121,14 @@ if (Test-Path $heliumExe) {
 }
 
 # ---------------------------------------------------------------------------
-# [3/7] Install DevTools, Everything, Full Free Rust App Suite & Control Center
+# [3/7] Install DevTools, Rust App Suite, App Store "builtin" apps & Orbit
 # ---------------------------------------------------------------------------
-W "[3/7] Installing DevTools, Everything, Rust App Suite, Dev Pack & Control Center..."
+W "[3/7] Installing DevTools, Rust App Suite, catalog apps, Dev Pack & Orbit..."
 $devDir = 'C:\Installers\DevTools'
 # v39: gli installer machine-wide scrivono in Program Files/HKLM, che sopravvivono a /generalize e
 # sono gia' nel WIM golden: se il binario finale esiste gia' si salta l'installer (idempotente, no-op su
 # install normale pulito dove nulla e' preinstallato -> stesso comportamento di prima). I collegamenti e
 # le chiavi per-utente, azzerati dal nuovo profilo, restano fuori dal guard e vengono sempre riscritti.
-if (Test-Path "$devDir\7zip.msi") {
-  if (Test-Path 'C:\Program Files\7-Zip\7z.exe') { W "  7-Zip gia' presente (WIM): salto installer" }
-  else {
-    $p = Start-Process msiexec.exe -ArgumentList "/i `"$devDir\7zip.msi`" /qn /norestart" -Wait -PassThru -WindowStyle Hidden
-    W "  7-Zip rc=$($p.ExitCode)"
-  }
-}
 if (Test-Path "$devDir\git.exe") {
   if (Test-Path 'C:\Program Files\Git\cmd\git.exe') { W "  Git gia' presente (WIM): salto installer" }
   else {
@@ -157,13 +150,10 @@ if (Test-Path "$devDir\python.exe") {
     W "  Python rc=$($p.ExitCode)"
   }
 }
-if (Test-Path "$devDir\Everything.msi") {
-  if (Test-Path 'C:\Program Files\Everything\Everything.exe') { W "  Everything gia' presente (WIM): salto installer" }
-  else {
-    $p = Start-Process msiexec.exe -ArgumentList "/i `"$devDir\Everything.msi`" /qn /norestart EVERYTHING_SERVICE=1 START_ON_STARTUP=0 DESKTOP_SHORTCUT=0" -Wait -PassThru -WindowStyle Hidden
-    W "  Everything rc=$($p.ExitCode)"
-  }
-  New-AppShortcut 'Everything' 'C:\Program Files\Everything\Everything.exe' '' $true
+# v42: le app del catalogo firmato (Smooth, RustyFiles, Screenbox, PDFgear, NanaZip, Filee...) da C:\Installers\Apps
+$asScript = 'C:\Program Files\CachyWin\CachyWin-AppStore.ps1'
+if (Test-Path $asScript) {
+  & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $asScript -Setup -From 'C:\Installers\Apps' | ForEach-Object { W "  $_" }
 }
 
 # Rust 1: Argus Task Manager (Rust + GPUI)
@@ -177,12 +167,9 @@ if (Test-Path "$devDir\Argus-setup.exe") {
   New-AppShortcut 'Argus Task Manager' 'C:\Program Files\Argus\argus.exe' '' $true
 }
 
-# Rust 2: RustyFiles File Manager (Portable -> Program Files)
-if (Test-Path "$devDir\RustyFiles") {
-  New-Item -ItemType Directory -Force -Path 'C:\Program Files\RustyFiles' | Out-Null
-  Copy-Item "$devDir\RustyFiles\*" 'C:\Program Files\RustyFiles\' -Recurse -Force -ErrorAction SilentlyContinue
-  $rfExe = 'C:\Program Files\RustyFiles\rustyfiles.exe'
-  W "  RustyFiles staged exists=$(Test-Path $rfExe)"
+# Rust 2: RustyFiles (dal catalogo)
+$rfExe = 'C:\Program Files\RustyFiles\rustyfiles.exe'
+if (Test-Path $rfExe) {
   New-AppShortcut 'RustyFiles' $rfExe '' $true
   # v36 final fixes 6: RustyFiles = default file manager (folders, Win+E, This PC, Recycle Bin). Same per-user keys as
   # RustyFiles' own "Set as default file manager" (rf-win default_fm::enable). Explorer stays the Windows shell.
@@ -242,7 +229,7 @@ if (Test-Path "$devDir\WezTerm-setup.exe") {
   & reg.exe add "HKCU\Software\Classes\Directory\shell\WezTerm\command" /ve /t REG_SZ /d "`"C:\Program Files\WezTerm\wezterm-gui.exe`" start --cwd `"%1`"" /f | Out-Null
 }
 
-# Rust 5: Zed IDE (Rust + GPUI) - code files; everyday text goes to Lite XL (CachyWin-FileAssoc)
+# Rust 5: Zed IDE (Rust + GPUI) - code files; everyday text goes to the WinRust Notepad (CachyWin-FileAssoc)
 $zedExe = Join-Path $env:LOCALAPPDATA 'Programs\Zed\Zed.exe'
 if (Test-Path "$devDir\Zed-setup.exe") {
   $p = Start-Process "$devDir\Zed-setup.exe" -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-' -PassThru -WindowStyle Hidden
@@ -289,19 +276,7 @@ if (Test-Path "$devDir\rust_cli") {
   W "  Rust CLI Power Pack added first in Machine PATH ($((Get-ChildItem $binDir -Filter '*.exe').Count) tools)"
 }
 
-# v38/v39: lightweight default apps (Lite XL / MPC-HC from C:\Installers\Apps) + machine-wide associations
-$faScript = 'C:\Program Files\CachyWin\CachyWin-FileAssoc.ps1'
-if (Test-Path $faScript) {
-  try {
-    $fa = & $faScript -Install
-    W "  FileAssoc: text=$($fa.text) code=$($fa.code) image=$($fa.image) media=$($fa.media) assoc=$($fa.associations)"
-    foreach ($n in @($fa.notes)) { W "    $n" }
-    if ($fa.text -eq 'Lite XL') { New-AppShortcut 'Lite XL' 'C:\Program Files\LiteXL\lite-xl.exe' '' $true }
-    if ($fa.media -eq 'MPC-HC') { New-AppShortcut 'MPC-HC' 'C:\Program Files\MPC-HC\mpc-hc64.exe' '' $false }
-  } catch { W "  FileAssoc ERR: $($_.Exception.Message)" }
-}
-
-# v39: remove the legacy Windows Media Player (MediaPlayback feature). MPC-HC replaces it; Media Foundation
+# v39: remove the legacy Windows Media Player (MediaPlayback feature). Screenbox replaces it; Media Foundation
 # (mfplat/mf/msmpeg2vdec, used by browsers, Zed, games) is a separate OS component and stays.
 try {
   $mp = Get-WindowsOptionalFeature -Online -FeatureName MediaPlayback -EA Stop
@@ -311,7 +286,7 @@ try {
   W "  MediaPlayback (WMP legacy): $((Get-WindowsOptionalFeature -Online -FeatureName MediaPlayback).State)"
 } catch { W "  MediaPlayback ERR: $($_.Exception.Message)" }
 
-# v39: preconfigured apps (Helium memory saver/zen/vertical tabs, Zed, WezTerm, Lite XL) + GlazeWM tiling WM by default
+# v39: preconfigured apps (Helium memory saver/zen/vertical tabs, Zed, WezTerm, Smooth, Starship) + GlazeWM tiling WM by default
 $acScript = 'C:\Program Files\CachyWin\CachyWin-AppConfig.ps1'
 if (Test-Path $acScript) {
   try {
@@ -321,22 +296,41 @@ if (Test-Path $acScript) {
   } catch { W "  AppConfig ERR: $($_.Exception.Message)" }
 }
 
-# v40: WinRust topbar as the session shell (Explorer stays installed as fallback) + rust-search, task manager, settings
+# v42: strumenti WinRust (ricerca, impostazioni, Blocco note, disco...); la barra resta solo come riserva
 $wrScript = 'C:\Program Files\CachyWin\CachyWin-WinRust.ps1'
 if (Test-Path $wrScript) {
   try {
     $wr = & $wrScript -Install
-    W "  WinRust $($wr.version): rc=$($wr.rc) installer=$($wr.installer) components=$($wr.components -join ',') shell=$($wr.shell) autoUpdateOff=$($wr.autoUpdateOff)"
+    W "  WinRust $($wr.version): rc=$($wr.rc) installer=$($wr.installer) components=$($wr.components -join ',') missing=$($wr.missing -join ',') taskManager=$($wr.taskManager) barOff=$($wr.barOff)"
     foreach ($n in @($wr.notes)) { W "    $n" }
   } catch { W "  WinRust ERR: $($_.Exception.Message)" }
 }
 
-# Rust 8: CachyWin Control Center (Rust + GPUI) shortcut with RunAsAdmin flag
-$ctrlExe = 'C:\Program Files\CachyWin\cachywin-control.exe'
+# v42: Smooth con cachywin-shell come shell dell'utente, dal prossimo accesso (docs/SHELL.md)
+$smScript = 'C:\Program Files\CachyWin\CachyWin-Smooth.ps1'
+if (Test-Path $smScript) { & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $smScript -Mode hybrid | ForEach-Object { W "  $_" } }
+
+# app predefinite: dopo App Store e WinRust, che portano Screenbox, NanaZip, PDFgear e il Blocco note
+$faScript = 'C:\Program Files\CachyWin\CachyWin-FileAssoc.ps1'
+if (Test-Path $faScript) {
+  try {
+    $fa = & $faScript
+    W "  FileAssoc: text=$($fa.text) code=$($fa.code) image=$($fa.image) media=$($fa.media) pdf=$($fa.pdf) archive=$($fa.archive) assoc=$($fa.associations)"
+    foreach ($n in @($fa.notes)) { W "    $n" }
+  } catch { W "  FileAssoc ERR: $($_.Exception.Message)" }
+}
+
+# v42: niente Strumento di cattura, Stamp apre quello di Smooth. La versione classica e' una capability di Windows
+try { $null = Remove-WindowsCapability -Online -Name 'Microsoft.Windows.SnippingTool~~~~0.0.1.0' -EA Stop; W '  Snipping Tool: rimosso' } catch { W "  Snipping Tool: $($_.Exception.Message)" }
+
+# Orbit: centro di controllo (Rust + GPUI), eseguito come amministratore
+$ctrlExe = 'C:\Program Files\CachyWin\orbit.exe'
 if (Test-Path $ctrlExe) {
-  New-AppShortcut 'CachyWin Control' $ctrlExe '' $true $true
+  New-AppShortcut 'Orbit' $ctrlExe '' $true $true
   New-AppShortcut 'Backup' $ctrlExe '--page backup' $true $true 'C:\Windows\System32\sdcpl.dll,0'
-  W "  CachyWin Control shortcut created (Admin=True)"
+  # tema predefinito: Fluent Dark + vetro (Smooth, GlazeWM, Windows, sfondo, WezTerm, Zed)
+  $thScript = 'C:\Program Files\CachyWin\CachyWin-Theme.ps1'
+  if (Test-Path $thScript) { & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $thScript -Apply fluent-vetro | ForEach-Object { W "  $_" } }
 }
 
 # Collegamenti a pagine web sul desktop (docs/WINRUST.md)
@@ -348,7 +342,6 @@ if (Test-Path $webLink) {
 # Remove duplicate desktop shortcuts immediately
 $deskPath = [Environment]::GetFolderPath('Desktop')
 foreach ($dup in @(
-  'C:\Users\Public\Desktop\Everything.lnk',
   'C:\Users\Public\Desktop\Argus.lnk',
   (Join-Path $deskPath 'DigUp.lnk')
 )) {
@@ -410,7 +403,7 @@ cmd /c 'bcdedit /deletevalue useplatformclock >nul 2>&1'
 & reg.exe add "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\Tasks\Games" /v "SFIO Priority" /t REG_SZ /d "High" /f | Out-Null
 
 # Balanced DWM Visuals + 1:1 Mouse + Flip Model + Audio Ducking Off (HKCU current user)
-& reg.exe add "HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize" /v EnableTransparency /t REG_DWORD /d 0 /f | Out-Null
+# trasparenza: la decide il tema (CachyWin-Theme.ps1)
 & reg.exe add "HKCU\Control Panel\Desktop" /v FontSmoothing /t REG_SZ /d "2" /f | Out-Null
 & reg.exe add "HKCU\Control Panel\Desktop" /v FontSmoothingType /t REG_DWORD /d 2 /f | Out-Null
 & reg.exe add "HKCU\Control Panel\Desktop" /v DragFullWindows /t REG_SZ /d "1" /f | Out-Null
@@ -505,7 +498,7 @@ if ($dupOut -match '([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}
   W "  Power plan AC: Ultimate Performance ($planGuid) with IDLESTATEMAX=1 PERFEPP=0"
 }
 
-# Save config.json v35 (dynamic AC/DC + SmartTrim + EcoQoS controllable live by CachyWin Control)
+# Save config.json v35 (dynamic AC/DC + SmartTrim + EcoQoS controllable live by Orbit)
 New-Item -ItemType Directory -Force -Path 'C:\Program Files\CachyWin' | Out-Null
 $cfgJson = @"
 {
@@ -606,11 +599,14 @@ Set-Service -Name sshd -StartupType Automatic -ErrorAction SilentlyContinue
 Start-Service -Name sshd -ErrorAction SilentlyContinue
 
 # ---------------------------------------------------------------------------
-# [5/7] Desktop\Dev Folder + WSL2 Docker Setup + Cargo Fast Config + .wslconfig
+# [5/7] %USERPROFILE%\Dev (link on the desktop) + WSL2 Docker Setup + Cargo Fast Config + .wslconfig
 # ---------------------------------------------------------------------------
 W "[5/7] Configuring Desktop\Dev, dynamic .wslconfig, Setup-WSL2-Docker.sh, and .gitconfig..."
-$deskDev = Join-Path $deskPath 'Dev'
+$deskDev = Join-Path $env:USERPROFILE 'Dev'
 New-Item -ItemType Directory -Path $deskDev -Force -ErrorAction SilentlyContinue | Out-Null
+# sul desktop solo il collegamento: Orbit lo puo' puntare a un disco o a un NAS (docs/DEV_NAS.md)
+$devLnk = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $deskPath 'Dev.lnk'))
+$devLnk.TargetPath = $deskDev; $devLnk.IconLocation = 'C:\Windows\System32\imageres.dll,-3'; $devLnk.Save()
 
 foreach ($f in @('Win11_LTSC_CachyWin_Changelog.md','Check-Hardware-UEFI.ps1','Setup-WSL2-Docker.sh','README-CachyWin-v36.txt')) {
   if (Test-Path "C:\Program Files\CachyWin\$f") {
@@ -682,13 +678,13 @@ Set-Content -Path (Join-Path $env:USERPROFILE '.gitconfig') -Value $gitCfg -Enco
 & reg.exe add "HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced" /v HideFileExt /t REG_DWORD /d 0 /f | Out-Null
 & reg.exe add "HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced" /v Hidden /t REG_DWORD /d 1 /f | Out-Null
 
-# v36 final: cargo config with sccache, PrintScreen single tool (Snipping Tool), Default profile inheritance
+# v36 final: cargo config with sccache, PrintScreen left to Smooth, Default profile inheritance
 $cargoCfg = "[build]`r`nrustc-wrapper = `"sccache`"`r`n"
 try {
   $cargoDir = Join-Path $env:USERPROFILE '.cargo'
   New-Item -ItemType Directory -Force -Path $cargoDir | Out-Null
   Set-Content -Path (Join-Path $cargoDir 'config.toml') -Value $cargoCfg -Encoding ASCII -Force
-  & reg.exe add "HKCU\Control Panel\Keyboard" /v PrintScreenKeyForSnippingEnabled /t REG_DWORD /d 1 /f | Out-Null
+  & reg.exe add "HKCU\Control Panel\Keyboard" /v PrintScreenKeyForSnippingEnabled /t REG_DWORD /d 0 /f | Out-Null
   $defProf = 'C:\Users\Default'
   Set-Content -Path (Join-Path $defProf '.wslconfig') -Value $wslCfg -Encoding ASCII -Force -ErrorAction SilentlyContinue
   Set-Content -Path (Join-Path $defProf '.gitconfig') -Value $gitCfg -Encoding ASCII -Force -ErrorAction SilentlyContinue
@@ -696,7 +692,7 @@ try {
   Set-Content -Path (Join-Path $defProf '.cargo\config.toml') -Value $cargoCfg -Encoding ASCII -Force -ErrorAction SilentlyContinue
   & reg.exe load HKU\CachyWinDefault (Join-Path $defProf 'NTUSER.DAT') 2>&1 | Out-Null
   if ($LASTEXITCODE -eq 0) {
-    & reg.exe add "HKU\CachyWinDefault\Control Panel\Keyboard" /v PrintScreenKeyForSnippingEnabled /t REG_DWORD /d 1 /f 2>$null | Out-Null
+    & reg.exe add "HKU\CachyWinDefault\Control Panel\Keyboard" /v PrintScreenKeyForSnippingEnabled /t REG_DWORD /d 0 /f 2>$null | Out-Null
     & reg.exe add "HKU\CachyWinDefault\Software\Classes\Directory\Background\shell\WezTerm" /ve /t REG_SZ /d "Open in WezTerm" /f 2>$null | Out-Null
     & reg.exe add "HKU\CachyWinDefault\Software\Classes\Directory\Background\shell\WezTerm" /v Icon /t REG_SZ /d "C:\Program Files\WezTerm\wezterm-gui.exe,0" /f 2>$null | Out-Null
     & reg.exe add "HKU\CachyWinDefault\Software\Classes\Directory\Background\shell\WezTerm\command" /ve /t REG_SZ /d "`"C:\Program Files\WezTerm\wezterm-gui.exe`" start --cwd `"%V`"" /f 2>$null | Out-Null
@@ -774,7 +770,6 @@ W "[7/7] Cleaning up all setup/staging/popup leftovers..."
 Remove-Item 'C:\Windows\Setup\Scripts\ReviOS-PopUp.ps1' -Force -ErrorAction SilentlyContinue
 Remove-Item 'C:\Users\Public\Desktop\Setup ReviOS.lnk' -Force -ErrorAction SilentlyContinue
 Remove-Item 'C:\Users\Public\Desktop\Microsoft Edge.lnk' -Force -ErrorAction SilentlyContinue
-Remove-Item 'C:\Users\Public\Desktop\Everything.lnk' -Force -ErrorAction SilentlyContinue
 Remove-Item 'C:\Users\Public\Desktop\Argus.lnk' -Force -ErrorAction SilentlyContinue
 Remove-Item (Join-Path $deskPath 'Microsoft Edge.lnk') -Force -ErrorAction SilentlyContinue
 Remove-Item (Join-Path $deskPath 'DigUp.lnk') -Force -ErrorAction SilentlyContinue

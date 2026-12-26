@@ -30,7 +30,7 @@ foreach ($s in @('bthserv','LanmanServer','BITS','wuauserv','UsoSvc','smphost','
 & reg.exe add "HKLM\SYSTEM\CurrentControlSet\Services\Spooler" /v Start /t REG_DWORD /d 2 /f 2>$null | Out-Null
 & reg.exe add "HKLM\SYSTEM\CurrentControlSet\Services\Spooler" /v DelayedAutostart /t REG_DWORD /d 1 /f 2>$null | Out-Null
 # v37: WSLService, vmms, ssh-agent and ShellHWDetection go Manual (on-demand) in CachyWin-MemoryProfile.ps1 [2/10]:
-# wsl.exe COM-activates WSLService, WSL2/Docker use vmcompute (trigger-start), vmms starts from CachyWin Control.
+# wsl.exe COM-activates WSLService, WSL2/Docker use vmcompute (trigger-start), vmms starts from Orbit.
 # Clipboard user service (cbdhsvc_*) is intentionally left untouched.
 foreach ($s in @('DPS','WdiServiceHost','WdiSystemHost','WpnService','CDPSvc','WSearch','lmhosts','DiagTrack','dmwappushservice','DoSvc','WerSvc','edgeupdate','edgeupdatem','CldFlt','storqosflt','Ndu','GpuEnergyDrv','fdc','flpydisk','parport','scfilter')) {
   if (Test-Path "HKLM:\SYSTEM\CurrentControlSet\Services\$s") {
@@ -202,7 +202,7 @@ bestEffortDnsParsing=true
     }
     $wezExe = 'C:\Program Files\WezTerm\wezterm-gui.exe'
     $cls = 'Software\Classes'
-    Set-DefaultHiveValue 'Control Panel\Keyboard' 'PrintScreenKeyForSnippingEnabled' 1 'DWord'
+    Set-DefaultHiveValue 'Control Panel\Keyboard' 'PrintScreenKeyForSnippingEnabled' 0 'DWord'
     Set-DefaultHiveValue "$cls\Directory\Background\shell\WezTerm" '' 'Open in WezTerm'
     Set-DefaultHiveValue "$cls\Directory\Background\shell\WezTerm" 'Icon' "$wezExe,0"
     Set-DefaultHiveValue "$cls\Directory\Background\shell\WezTerm\command" '' "`"$wezExe`" start --cwd `"%V`""
@@ -247,7 +247,7 @@ $devBins = @(
   "$env:SystemDrive\Program Files\nodejs\node.exe",
   "$env:SystemDrive\Program Files\Python314\python.exe",
   "$env:SystemDrive\Program Files\Argus\argus.exe",
-  "$env:SystemDrive\Program Files\CachyWin\cachywin-control.exe",
+  "$env:SystemDrive\Program Files\CachyWin\orbit.exe",
   "$env:SystemDrive\Program Files\CachyWin\bin\uv.exe",
   "$env:SystemDrive\Program Files\CachyWin\bin\sccache.exe",
   "$env:SystemDrive\Program Files\CachyWin\bin\biome.exe",
@@ -605,10 +605,10 @@ foreach ($dir in @('C:\ReviOS','C:\Installers','C:\Drivers_Extra','C:\Licenses',
   if (Test-Path $dir) { Remove-Item $dir -Recurse -Force -EA 0 }
 }
 Remove-Item 'C:\prep.log','C:\Windows\Temp\revios_cli.log' -Force -EA 0
-Remove-Item 'C:\Users\Public\Desktop\Everything.lnk','C:\Users\Public\Desktop\Argus.lnk' -Force -EA 0
+Remove-Item 'C:\Users\Public\Desktop\Argus.lnk' -Force -EA 0
 Get-ChildItem 'C:\Users\*\Desktop\DigUp.lnk' -EA SilentlyContinue | Remove-Item -Force -EA 0
 # v35: Revision Tool (installed for the ReviOS playbook) stays in Start menu, but its Desktop
-# icon duplicates CachyWin Control and is removed.
+# icon duplicates Orbit and is removed.
 Remove-Item 'C:\Users\Public\Desktop\Revision Tool.lnk' -Force -EA 0
 Get-ChildItem 'C:\Users\*\Desktop\Revision Tool.lnk' -Force -EA SilentlyContinue | Remove-Item -Force -EA 0
 
@@ -675,7 +675,7 @@ if (Test-Path $selfScript) {
   Remove-Item $selfXmlPath -Force -EA 0
 }
 # v41: weekly update check (check only: applying is manual unless autoApply is set). Before the golden snapshot.
-$ctl = Join-Path $cw 'cachywin-control.exe'
+$ctl = Join-Path $cw 'orbit.exe'
 if (Test-Path $ctl) {
   $ut = Start-Process $ctl -ArgumentList '--install-update-task' -PassThru -WindowStyle Hidden
   if ($ut.WaitForExit(120000)) { W "  Task CachyWin-UpdateCheck rc=$($ut.ExitCode)" } else { W '  Task CachyWin-UpdateCheck TIMEOUT' }

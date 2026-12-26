@@ -7,6 +7,7 @@
     { "id": "cachywin-optimizer", "name": "CachyWin Optimizer", "kind": "exe", "cargo": "control/cachywin-optimizer/Cargo.toml", "source": "iso/assets/tools/CachyWin-Optimizer.exe", "target": "{CachyWin}\\CachyWin-Optimizer.exe", "postAction": "restart-optimizer" },
     { "id": "scripts", "name": "Script di manutenzione, backup e tuning", "kind": "zip", "target": "{CachyWin}", "root": "iso/assets/windows", "include": ["*.ps1", "Setup-WSL2-Docker.sh"] },
     { "id": "appconfig", "name": "Modelli di configurazione delle app", "kind": "zip", "target": "{CachyWin}", "root": "iso/assets/windows", "include": ["appconfig/*"] },
+    { "id": "themes", "name": "Temi e sfondi", "kind": "zip", "target": "{CachyWin}", "root": "iso/assets/windows", "include": ["themes/*.json", "wallpapers/*.jpg"] },
     { "id": "policy", "name": "Policy Windows (LGPO)", "kind": "file", "source": "iso/assets/windows/cachywin_lgpo.txt", "target": "{CachyWin}\\cachywin_lgpo.txt", "postAction": "reapply-policy" },
     { "id": "appstore-catalog", "name": "Catalogo App Store", "kind": "file", "source": "iso/assets/windows/appstore-catalog.json", "target": "{CachyWin}\\appstore-catalog.json" }
   ]

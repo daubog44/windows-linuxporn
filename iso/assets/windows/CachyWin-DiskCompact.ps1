@@ -7,9 +7,10 @@
 param([int]$MaxSeconds = 240, [switch]$Undo)
 $ErrorActionPreference = 'Continue'
 $start = Get-Date
-$dirs = @('C:\Program Files\WSL', 'C:\Program Files\WezTerm', 'C:\Program Files\MPC-HC', 'C:\Program Files\Oculante',
-  'C:\Program Files\DigUp', 'C:\Program Files\CachyWin', 'C:\Program Files\topbar', 'C:\Program Files\rs-search',
-  'C:\Program Files\rtaskmgr', 'C:\Program Files\rust-settings', 'C:\Program Files\Argus', 'C:\Program Files\RustyFiles')
+# the browser-based apps and the converters go last: many files, less urgent
+$dirs = @('WSL', 'WezTerm', 'Oculante', 'DigUp', 'CachyWin', 'topbar', 'rs-search', 'rust-settings', 'winrust-disk', 'photoview', 'wintools', 'debloat', 'purge',
+  'Argus', 'RustyFiles', 'Smooth', 'Starship', 'Syncthing', 'Krokiet', 'FluentCleaner', 'Text-Grab', 'LocalSend', 'RustDesk', 'UniGetUI', 'PDFgear',
+  'LosslessCut', 'Filee', 'Obsidian', 'Upscayl' | ForEach-Object { "C:\Program Files\$_" })
 foreach ($u in Get-ChildItem 'C:\Users' -Directory -EA SilentlyContinue) {
   $dirs += (Join-Path $u.FullName 'AppData\Local\Programs\Zed'), (Join-Path $u.FullName 'AppData\Local\imput\Helium\Application')
 }
