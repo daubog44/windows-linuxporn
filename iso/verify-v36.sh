@@ -59,7 +59,17 @@ for comp in json.load(open(os.path.join(c, "components.json")))["components"]:
             print("components.json:", comp["id"], f["path"]); bad += 1
 sys.exit(1 if bad or not n else 0)
 PY
-  for f in CachyWin-AppStore.ps1 CachyWin-Backup.ps1 appstore-catalog.json components.json; do cmp "$A/windows/$f" "$C/$f"; done
+  for f in CachyWin-AppStore.ps1 CachyWin-Backup.ps1 CachyWin-WebLink.ps1 appstore-catalog.json components.json; do cmp "$A/windows/$f" "$C/$f"; done
+  # level 2 backup: restic + Backrest pinned together, web UI only on demand, Kopia gone; desktop links restored by the setup
+  python3 - "$C/appstore-catalog.json" <<'PY'
+import json, sys
+a = {x["id"]: x for x in json.load(open(sys.argv[1], encoding="utf-8"))["apps"]}
+ok = "kopia" not in a and a["backrest"]["requires"] == ["restic"] and all(len(a[i]["sha256"]) == 64 and a[i]["url"].startswith("https://github.com/") for i in ("backrest", "restic"))
+sys.exit(0 if ok else 1)
+PY
+  grep -q -- '--backrest --limited' "$C/CachyWin-Backup.ps1"
+  grep -q 'CachyWin-WebLink.ps1' "$S/V30-AutoSetup.ps1"
+  grep -q 'DeskLinks' "$S/V30-AutoSetup.ps1"
   grep -q -- '--install-update-task' "$S/V36-PostBootFinalize.ps1"
   grep -q -- '--install-update-task' "$C/CachyWin-SelfHeal.ps1"
   grep -q "congestionprovider=cubic" "$C/Tune-NetworkHardware.ps1"   # BBR2 stalls localhost on 24H2

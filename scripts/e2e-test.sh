@@ -296,6 +296,11 @@ echo "  updater: $UPD"
 if echo "$UPD" | grep -qE 'TASK=True RC=0 INDEX=[1-9][0-9]* .*STATE=True'; then record "updater" PASS "$UPD"; else record "updater" FAIL "$UPD"; fi
 qgaps '& powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\Program Files\CachyWin\CachyWin-Backup.ps1" -Status | Out-Null; "backup-last=" + (Test-Path C:\ProgramData\CachyWin\backup-last.json); & powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\Program Files\CachyWin\CachyWin-AppStore.ps1" -List | Out-String'
 
+echo "=== v41 desktop icons + Backrest off at rest ==="
+DESK=$(qgaps '$d=@(Get-ChildItem C:\Users\*\Desktop\*.lnk -EA 0 | ForEach-Object BaseName | Select-Object -Unique); $need="Helium","RustyFiles","WezTerm","Lite XL","Argus Task Manager","CachyWin Control","Backup"; "MISSING=[" + (($need | Where-Object { $_ -notin $d }) -join ",") + "] BACKREST=" + @(Get-Process backrest -EA 0).Count')
+echo "  desktop: $DESK"
+if echo "$DESK" | grep -q 'MISSING=\[\] BACKREST=0'; then record "desktop icons" PASS "$DESK"; else record "desktop icons" FAIL "$DESK"; fi
+
 echo "=== Screendump ==="
 qm sendkey 9002 shift >/dev/null 2>&1 || true
 sleep 3
