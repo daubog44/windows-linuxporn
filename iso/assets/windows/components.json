@@ -22,11 +22,11 @@
   },
   {
    "id": "cachywin-shell",
-   "version": "0.4.0",
+   "version": "0.4.1",
    "files": [
     {
      "path": "cachywin-shell.exe",
-     "sha256": "ee6f1885d93e2853fe540a4a0b6b9055b44594f875243e8ed94401d917ba8851"
+     "sha256": "1ea0151b89e2c95d6ef5edf110eb4c19fe9682e7b68830e44d926378b6c32b13"
     }
    ]
   },
@@ -46,7 +46,7 @@
    "files": [
     {
      "path": "CachyWin-AppConfig.ps1",
-     "sha256": "6fe9a3f6d02750c78624fd2d7b9ad8832b8ce7276544b39a035dc435845a160d"
+     "sha256": "43ea49555d70a3d57ae51d574b3a6e556f3b22d78617c7aa2d4e5ee632ef2c27"
     },
     {
      "path": "CachyWin-AppStore.ps1",
@@ -148,7 +148,7 @@
     },
     {
      "path": "appconfig\\powershell-profile.ps1",
-     "sha256": "e202b4679886193dfc9496ba0d6c05e0c05c151084464d8aa53550f252383d99"
+     "sha256": "6506ac02963a0dca751b0d829d61fb94d6398318a84cd270f1dd8b148d754e06"
     },
     {
      "path": "appconfig\\rustyfiles-settings.toml",

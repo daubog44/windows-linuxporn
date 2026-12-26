@@ -28,9 +28,11 @@ if (Test-Path "$env:LOCALAPPDATA\Programs\Zed\bin\zed.exe") {
 }
 
 # --- Prompt: Starship (~\.config\starship.toml). Its init script is kept in a file, renewed when starship.exe changes: starting
-#     starship.exe twice at every shell start is what makes the documented one-liner slow. $env:CACHYWIN_PLAIN_PROMPT=1 turns it off. ---
+#     starship.exe twice at every shell start is what makes the documented one-liner slow. Even so the first prompt costs ~0.4 s more
+#     (docs/SHELL.md), so it is on in WezTerm only. User variable CACHYWIN_STARSHIP: 1 = every console, 0 = never. ---
 $starship = 'C:\Program Files\Starship\starship.exe'
-if (-not $env:CACHYWIN_PLAIN_PROMPT -and $Host.Name -eq 'ConsoleHost' -and [IO.File]::Exists($starship)) {
+$wantStarship = if ($env:CACHYWIN_STARSHIP) { $env:CACHYWIN_STARSHIP -eq '1' } else { $env:TERM_PROGRAM -eq 'WezTerm' }
+if ($wantStarship -and $Host.Name -eq 'ConsoleHost' -and [IO.File]::Exists($starship)) {
   $init = "$env:LOCALAPPDATA\CachyWin\starship-init.ps1"
   if ([IO.File]::GetLastWriteTimeUtc($init) -lt [IO.File]::GetLastWriteTimeUtc($starship)) {
     $null = [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($init))

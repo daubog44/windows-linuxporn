@@ -1,7 +1,8 @@
 # CachyWin v42 - preconfigured apps (Helium, Zed, WezTerm, GlazeWM, Smooth, Starship, RustyFiles, Filee, UniGetUI)
 # Run elevated. -Install also installs GlazeWM from C:\Installers\Apps (first boot, AutoSetup).
 # Without -Install (weekly maintenance) it only re-applies machine policies and fills in missing user configs:
-# user files that already exist are never overwritten, so the user's own edits always win.
+# user files that already exist are never overwritten, so the user's own edits always win. The only exception is a file
+# still identical to the template of a previous release (never edited): it is renewed.
 # Templates: C:\Program Files\CachyWin\appconfig\  -> current user + C:\Users\Default (new accounts).
 # State: C:\ProgramData\CachyWin\appconfig-last.json
 param([switch]$Install)
@@ -10,10 +11,15 @@ $cfgDir = 'C:\Program Files\CachyWin\appconfig'
 $apps = 'C:\Installers\Apps'
 $res = [ordered]@{ version = '42.0'; at = (Get-Date).ToString('o'); heliumPolicy = $false; heliumPrefs = $false; glazewm = $false; glazewmAutostart = $false; filesWritten = 0; filesKept = 0; notes = @() }
 
+# SHA-256 of the templates shipped up to v41
+$oldTemplates = @(
+  '4EE9E484049820C48C7AA196A7C388EE802A4447E9E4176923BC181E6C77DF71',   # powershell-profile.ps1
+  '1C9BE7AA6A8BBD0B7FED2CDF7F64C00EE042C5EBC4079AC488DD5E31503B89BE', 'C4A0D4FE490EE4A9E698552383096996202A9FD4175B265C8BDE08A834D9D497',   # wezterm.lua
+  '5239395A01B699791B4257CFEA6175C8F17E24636ED462DD8C1615E0FCFA015D', 'BB8F5846D13C3D71C22AA08C0E25C739D63D2CD3CD1B2836ACC75EBA5A608226')   # glazewm-config.yaml
 function Copy-Template([string]$name, [string]$dst) {
   $src = Join-Path $cfgDir $name
   if (-not (Test-Path $src)) { $script:res.notes += "missing template $name"; return }
-  if (Test-Path $dst) { $script:res.filesKept++; return }
+  if ((Test-Path $dst) -and (Get-FileHash $dst -EA SilentlyContinue).Hash -notin $oldTemplates) { $script:res.filesKept++; return }
   New-Item -ItemType Directory -Force -Path (Split-Path $dst) | Out-Null
   Copy-Item $src $dst -Force
   $script:res.filesWritten++
