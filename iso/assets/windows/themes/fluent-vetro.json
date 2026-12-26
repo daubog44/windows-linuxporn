@@ -1,0 +1,31 @@
+{
+  "id": "fluent-vetro",
+  "name": "Fluent Dark + vetro",
+  "description": "Predefinito: scuro, vetro dal vivo nella barra, accento verde acqua",
+  "dark": true,
+  "accent": "#2dd4bf",
+  "background": "#0f151c",
+  "transparency": true,
+  "wallpaper": "onde-petrolio.jpg",
+  "smooth": {
+    "glass": "live",
+    "tint": 0.62
+  },
+  "glazewm": {
+    "border": true,
+    "gap": 6
+  },
+  "wezterm": {
+    "scheme": "Catppuccin Mocha",
+    "opacity": 0.94,
+    "backdrop": "Acrylic"
+  },
+  "zed": {
+    "dark": "One Dark",
+    "light": "One Light"
+  },
+  "starship": {
+    "first": "#2dd4bf",
+    "second": "#60a5fa"
+  }
+}

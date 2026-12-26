@@ -1,0 +1,31 @@
+{
+  "id": "tokyo-night",
+  "name": "Tokyo Night",
+  "description": "Blu notte e viola, come l'omonimo tema dei terminali",
+  "dark": true,
+  "accent": "#7aa2f7",
+  "background": "#1a1b26",
+  "transparency": true,
+  "wallpaper": "notte-viola.jpg",
+  "smooth": {
+    "glass": "live",
+    "tint": 0.7
+  },
+  "glazewm": {
+    "border": true,
+    "gap": 8
+  },
+  "wezterm": {
+    "scheme": "Tokyo Night",
+    "opacity": 0.95,
+    "backdrop": "Acrylic"
+  },
+  "zed": {
+    "dark": "Ayu Mirage",
+    "light": "Ayu Light"
+  },
+  "starship": {
+    "first": "#7aa2f7",
+    "second": "#bb9af7"
+  }
+}

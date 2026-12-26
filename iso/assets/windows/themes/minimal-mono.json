@@ -1,0 +1,31 @@
+{
+  "id": "minimal-mono",
+  "name": "Minimal monocromo",
+  "description": "Grigi neutri, nessuna trasparenza, consumo minimo",
+  "dark": true,
+  "accent": "#a3a3a3",
+  "background": "#121212",
+  "transparency": false,
+  "wallpaper": "grafite.jpg",
+  "smooth": {
+    "glass": "solid",
+    "tint": 0.9
+  },
+  "glazewm": {
+    "border": true,
+    "gap": 4
+  },
+  "wezterm": {
+    "scheme": "Vs Code Dark+ (Gogh)",
+    "opacity": 1,
+    "backdrop": "Disable"
+  },
+  "zed": {
+    "dark": "One Dark",
+    "light": "One Light"
+  },
+  "starship": {
+    "first": "#e5e5e5",
+    "second": "#a3a3a3"
+  }
+}
