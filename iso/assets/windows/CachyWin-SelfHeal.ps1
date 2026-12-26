@@ -17,7 +17,7 @@ $res = [ordered]@{
   version = '1.0'; task = 'CachyWin-SelfHeal-WU'; trigger = 'WindowsUpdateClient Event ID 19/43'
   startedAt = $start.ToString('o'); finishedAt = $null; durationSec = 0
   policiesReapplied = $false; policiesCount = 0; lgpoRc = -1
-  servicesChecked = @(); servicesRestored = @(); autologgersRelocked = $false; memoryProfile = $null
+  servicesChecked = @(); servicesRestored = @(); autologgersRelocked = $false; memoryProfile = $null; updateTaskRestored = $false; tcpProviderFixed = $false
   status = 'ok'; notes = @()
 }
 W "=== CachyWin-SelfHeal START ==="
@@ -122,6 +122,26 @@ try {
     W 'AutoLoggers re-locked (NetCore/ReadyBoot/SpoolerLogger)'
   }
 } catch { $res.notes += ("AutoLogger ERR: " + $_.Exception.Message) }
+
+# 5) v41: weekly update check task
+try {
+  $ctl = 'C:\Program Files\CachyWin\cachywin-control.exe'
+  if ((Test-Path $ctl) -and -not (Get-ScheduledTask -TaskName 'CachyWin-UpdateCheck' -EA SilentlyContinue)) {
+    $ut = Start-Process $ctl -ArgumentList '--install-update-task' -PassThru -WindowStyle Hidden
+    $null = $ut.WaitForExit(120000)
+    $res.updateTaskRestored = [bool](Get-ScheduledTask -TaskName 'CachyWin-UpdateCheck' -EA SilentlyContinue)
+    W "CachyWin-UpdateCheck missing: restored=$($res.updateTaskRestored)"
+  }
+} catch { $res.notes += ("UpdateCheck ERR: " + $_.Exception.Message) }
+
+# 6) v41: images up to v40 set BBR2, which stalls localhost traffic on 24H2 (see Tune-NetworkHardware.ps1)
+try {
+  if ((& netsh.exe int tcp show supplemental internet | Out-String) -match 'bbr2') {
+    & netsh.exe int tcp set supplemental template=internet congestionprovider=cubic 2>&1 | Out-Null
+    $res.tcpProviderFixed = ($LASTEXITCODE -eq 0)
+    W "TCP congestion provider BBR2 -> CUBIC rc=$LASTEXITCODE"
+  }
+} catch { $res.notes += ("TCP provider ERR: " + $_.Exception.Message) }
 
 $end = Get-Date
 $res.finishedAt = $end.ToString('o')

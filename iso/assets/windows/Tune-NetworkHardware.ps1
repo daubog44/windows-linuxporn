@@ -5,7 +5,10 @@ function W($m) { "$([datetime]::Now.ToString('yyyy-MM-dd HH:mm:ss')) $m" | Out-F
 
 W '=== Tune-NetworkHardware v35 START ==='
 
-# Global TCP stack + BBR2 congestion provider + Ephemeral Ports.
+# Global TCP stack + CUBIC congestion provider + Ephemeral Ports.
+# v41: CUBIC (the Windows default) replaces BBR2. On 24H2 BBR2 + loopback large MTU stalls
+# request/response traffic on 127.0.0.1 (measured: 200 KB messages stop after 0.4 MB; CUBIC
+# moves 100 MB in 0.35 s), which hung e.g. the Veeam service at start.
 # v35: one netsh call per parameter. In v34 a single combined call carried
 # 'loopbackfastpath=enabled', which netsh on LTSC 2024 (24H2) rejects as an invalid
 # argument, so the WHOLE line failed (RSC, timestamps... silently not applied).
@@ -25,8 +28,8 @@ foreach ($k in $tcpGlobal.Keys) {
 }
 & netsh.exe int tcp set heuristics disabled 2>&1 | Out-Null
 W "netsh heuristics disabled rc=$LASTEXITCODE"
-& netsh.exe int tcp set supplemental template=internet congestionprovider=bbr2 2>&1 | Out-Null
-W "netsh supplemental internet congestionprovider=bbr2 rc=$LASTEXITCODE"
+& netsh.exe int tcp set supplemental template=internet congestionprovider=cubic 2>&1 | Out-Null
+W "netsh supplemental internet congestionprovider=cubic rc=$LASTEXITCODE"
 & netsh.exe int ipv4 set dynamicport tcp start=10000 num=55535 2>&1 | Out-Null
 W "netsh ipv4 dynamicport 10000..65535 rc=$LASTEXITCODE"
 

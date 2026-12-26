@@ -54,7 +54,7 @@ tracciato nelle versioni v12 → v36.
 - NTFS: disablelastaccess, disable8dot3, memoryusage=2, disableencryption=1, encryptpagingfile=0,
   DisableDeleteNotify=0, MaximumTunnelEntries=0, mftzone 2.
 - IRQ tuning dinamico (`Enable-IrqTuning.ps1`, MSI mode, affinità fuori dal core 0, USB policy), MSI mode.
-- Rete: BBR2, RSC off, RSS on, timestamp/ECN/nonsack off, dynamic ports 10000-65535, AFD 65536,
+- Rete: CUBIC (fino a v40 BBR2, che su 24H2 bloccava il traffico localhost), RSC off, RSS on, timestamp/ECN/nonsack off, dynamic ports 10000-65535, AFD 65536,
   TcpTimedWaitDelay 30, NetBIOS off, LLMNR off, unbind ms_llldio/ms_rspndr/ms_pacer, NIC hardware tuning
   (EEE/Green/Flow Control/Moderation off), `.wslconfig` mirrored + dnsTunneling + autoProxy + sparseVhd.
 - GPU/audio: TDR 10 s, HAGS, DWM transparency off, mouse 1:1, flip model, audio ducking off,
