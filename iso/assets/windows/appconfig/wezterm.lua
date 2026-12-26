@@ -8,8 +8,21 @@ local act = wezterm.action
 -- Offline / first-boot safety and low idle cost
 config.check_for_updates = false
 config.warn_about_missing_glyphs = false
-config.front_end = 'OpenGL'                -- bundled ANGLE: works before GPU drivers are installed
+-- OpenGL is the lightest renderer, but without a real GPU driver (VM, first boot, remote session) it is too old and no
+-- window opens: there, and only there, use WebGpu on Windows' software adapter.
 config.max_fps = 120
+config.front_end = 'OpenGL'
+if wezterm.gui then
+  local ok, gpus = pcall(wezterm.gui.enumerate_gpus)
+  if ok and #gpus > 0 then
+    local real = false
+    for _, g in ipairs(gpus) do real = real or g.device_type ~= 'Cpu' end
+    if not real then
+      config.front_end = 'WebGpu'
+      config.max_fps = 30
+    end
+  end
+end
 config.animation_fps = 1
 config.cursor_blink_rate = 0
 config.default_cursor_style = 'SteadyBar'

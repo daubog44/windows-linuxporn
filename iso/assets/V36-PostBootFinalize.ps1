@@ -176,23 +176,12 @@ bestEffortDnsParsing=true
 [init]
     defaultBranch = main
 "@
-  $defWez = @'
-local wezterm = require 'wezterm'
-local config = wezterm.config_builder()
-config.default_prog = { 'powershell.exe', '-NoLogo' }
-config.color_scheme = 'Catppuccin Mocha'
-config.window_background_opacity = 0.96
-config.enable_scroll_bar = false
-config.use_fancy_tab_bar = false
-config.hide_tab_bar_if_only_one_tab = true
-config.font_size = 10.5
-config.front_end = 'OpenGL'
-return config
-'@
   $defCargo = "[build]`r`nrustc-wrapper = `"sccache`"`r`n"
   Set-Content -Path (Join-Path $defProf '.wslconfig') -Value $defWsl -Encoding ASCII -Force -ErrorAction SilentlyContinue
   Set-Content -Path (Join-Path $defProf '.gitconfig') -Value $defGit -Encoding ASCII -Force -ErrorAction SilentlyContinue
-  Set-Content -Path (Join-Path $defProf '.wezterm.lua') -Value $defWez -Encoding ASCII -Force -ErrorAction SilentlyContinue
+  # .wezterm.lua: only the full template (v41; a reduced copy used to overwrite it here for new users)
+  $wezTpl = 'C:\Program Files\CachyWin\appconfig\wezterm.lua'
+  if (Test-Path $wezTpl) { Copy-Item $wezTpl (Join-Path $defProf '.wezterm.lua') -Force -ErrorAction SilentlyContinue }
   New-Item -ItemType Directory -Force -Path (Join-Path $defProf '.cargo') | Out-Null
   Set-Content -Path (Join-Path $defProf '.cargo\config.toml') -Value $defCargo -Encoding ASCII -Force -ErrorAction SilentlyContinue
   if (Test-Path 'C:\Users\DevUser') {
@@ -485,7 +474,8 @@ SOFTWARE\Policies\Microsoft\Windows NT\DNSClient
 DoHPolicy
 DWORD:1
 "@
-  Set-Content -Path $lgpoTxt -Value $lgpoContent -Encoding ASCII -Force
+  # v41: the shipped cachywin_lgpo.txt is the source (same text, updated by the signed updater); this copy is only a fallback
+  if (-not (Test-Path $lgpoTxt)) { Set-Content -Path $lgpoTxt -Value $lgpoContent -Encoding ASCII -Force }
   $lp = Start-Process -FilePath $lgpoExe -ArgumentList "/t `"$lgpoTxt`"" -Wait -PassThru -WindowStyle Hidden
   W "  LGPO.exe rc=$($lp.ExitCode)"
 }
@@ -493,7 +483,7 @@ DWORD:1
 # ---------------------------------------------------------------------------
 # [7/10] SearchHost check + IRQ, Network Hardware & NVIDIA v35 Tuning
 # ---------------------------------------------------------------------------
-W "[7/10] Running IRQ Affinity, Network Hardware (BBR2/Loopback/Unbind), and NVIDIA v35..."
+W "[7/10] Running IRQ Affinity, Network Hardware (CUBIC/RSC/Unbind), and NVIDIA v35..."
 $sh = 'C:\Windows\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\SearchHost.exe'
 if (Test-Path $sh) {
   & takeown.exe /f $sh /a 2>&1 | Out-Null
@@ -683,6 +673,12 @@ if (Test-Path $selfScript) {
   & schtasks.exe /Create /TN "CachyWin-SelfHeal-WU" /XML $selfXmlPath /F 2>&1 | Out-Null
   W "  Task CachyWin-SelfHeal-WU registered rc=$LASTEXITCODE"
   Remove-Item $selfXmlPath -Force -EA 0
+}
+# v41: weekly update check (check only: applying is manual unless autoApply is set). Before the golden snapshot.
+$ctl = Join-Path $cw 'cachywin-control.exe'
+if (Test-Path $ctl) {
+  $ut = Start-Process $ctl -ArgumentList '--install-update-task' -PassThru -WindowStyle Hidden
+  if ($ut.WaitForExit(120000)) { W "  Task CachyWin-UpdateCheck rc=$($ut.ExitCode)" } else { W '  Task CachyWin-UpdateCheck TIMEOUT' }
 }
 try {
   New-Item -ItemType Directory -Force -Path 'C:\ProgramData\CachyWin' | Out-Null

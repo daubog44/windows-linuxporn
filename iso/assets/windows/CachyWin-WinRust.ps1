@@ -65,6 +65,20 @@ if ($Rollback) {
   if ($exe) { $res.rc = Invoke-WinRust $exe @('rollback', '--yes') }
 }
 
+# topbar appends a block to every user's Microsoft.PowerShell_profile.ps1: its `Get-Command zoxide` (not shipped) scans all
+# modules, +1.1 s at every terminal start, and it turns `cat` into bat. ll & co. are already in our profile.ps1.
+$block = '(?s)\r?\n?# >>> topbar >>>.*?# <<< topbar <<<[ \t]*(\r?\n)?'
+$res.profilesCleaned = 0
+foreach ($pf in Get-ChildItem 'C:\Users\*\Documents\WindowsPowerShell\Microsoft.PowerShell_profile.ps1' -EA SilentlyContinue) {
+  try {
+    $txt = [IO.File]::ReadAllText($pf.FullName)
+    if ($txt -notmatch $block) { continue }
+    $txt = $txt -replace $block, ''
+    if ($txt.Trim()) { [IO.File]::WriteAllText($pf.FullName, $txt) } else { Remove-Item $pf.FullName -Force }
+    $res.profilesCleaned++
+  } catch { $res.notes += "profile: $($_.Exception.Message)" }
+}
+
 # Pinned version: the hourly SYSTEM updater would replace the tested binaries from the network.
 $t = Get-ScheduledTask -TaskName 'WinRust-update' -EA SilentlyContinue
 if ($t -and $t.State -ne 'Disabled') { $t | Disable-ScheduledTask -EA SilentlyContinue | Out-Null; $t = Get-ScheduledTask -TaskName 'WinRust-update' -EA SilentlyContinue }
