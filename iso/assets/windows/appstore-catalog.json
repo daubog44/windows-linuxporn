@@ -22,23 +22,49 @@
       "detect": ["%ProgramFiles%\\Veeam\\Endpoint Backup\\Veeam.EndPoint.Manager.exe"]
     },
     {
-      "id": "kopia",
-      "name": "KopiaUI",
-      "version": "0.23.1",
+      "id": "backrest",
+      "name": "Backrest (con restic)",
+      "version": "1.15.1",
       "category": "backup-files",
-      "license": "Apache-2.0 (open source)",
+      "license": "GPL-3.0 (open source); restic BSD-2-Clause",
       "primary": true,
-      "description": "Livello 2, consigliato: versioni cifrate e deduplicate dei file su NAS, USB, SFTP, WebDAV, S3 o cloud. Non ripristina Windows.",
-      "homepage": "https://kopia.io/",
-      "url": "https://github.com/kopia/kopia/releases/download/v0.23.1/KopiaUI-Setup-0.23.1.exe",
-      "file": "KopiaUI-Setup-0.23.1.exe",
-      "sha256": "a945db629e4456d6616595a9b9fda4bc0407fc02a8d18fbce8f7f89390307c13",
-      "size": 113267920,
-      "install": "exe",
-      "args": "/S /ALLUSERS",
-      "okCodes": [0],
-      "rebootCodes": [],
-      "detect": ["%ProgramFiles%\\KopiaUI\\KopiaUI.exe", "%LOCALAPPDATA%\\Programs\\KopiaUI\\KopiaUI.exe"]
+      "description": "Livello 2, consigliato: versioni cifrate e deduplicate dei file su NAS, USB, SFTP, S3 o cloud. Interfaccia web accesa solo quando serve. Non ripristina Windows.",
+      "homepage": "https://github.com/garethgeorge/backrest",
+      "url": "https://github.com/garethgeorge/backrest/releases/download/v1.15.1/backrest_Windows_x86_64.zip",
+      "file": "backrest_Windows_x86_64.zip",
+      "sha256": "cca3a0ef3e306e39fc6089c24d94625d1231b00f21287e1524910c6187c509da",
+      "size": 13598734,
+      "install": "zip",
+      "target": "%ProgramFiles%\\Backrest",
+      "files": [
+        { "from": "backrest.exe", "to": "backrest.exe" },
+        { "from": "LICENSE", "to": "LICENSE-backrest.txt" }
+      ],
+      "requires": ["restic"],
+      "stop": "backrest",
+      "shortcuts": ["Backrest Backup", "Backrest Stop"],
+      "detect": ["%ProgramFiles%\\Backrest\\backrest.exe"]
+    },
+    {
+      "id": "restic",
+      "name": "restic",
+      "version": "0.20.0",
+      "category": "backup-files",
+      "license": "BSD-2-Clause (open source)",
+      "primary": false,
+      "description": "Il motore delle copie dei file, da riga di comando: lo usano il backup giornaliero e Backrest, che lo installa da solo. Backrest 1.15.1 vuole proprio questa versione.",
+      "homepage": "https://restic.net/",
+      "url": "https://github.com/restic/restic/releases/download/v0.20.0/restic_0.20.0_windows_amd64.zip",
+      "file": "restic_0.20.0_windows_amd64.zip",
+      "sha256": "bba9061c3dce081701ab353ec8cb73a78be73b71a538aad560f2d1067602b7fe",
+      "size": 13944434,
+      "install": "zip",
+      "target": "%ProgramFiles%\\Backrest",
+      "files": [
+        { "from": "restic_0.20.0_windows_amd64.exe", "to": "restic.exe" }
+      ],
+      "stop": "restic",
+      "detect": ["%ProgramFiles%\\Backrest\\restic.exe"]
     },
     {
       "id": "urbackup-client",
@@ -79,15 +105,15 @@
       "detect": ["%ProgramFiles%\\Hasleo\\Hasleo Backup Suite\\bin\\BackupMainUI.exe", "%ProgramFiles%\\Hasleo\\Hasleo Backup Suite\\unins000.exe"]
     },
     {
-      "id": "restic-backrest",
-      "name": "restic + Backrest",
-      "version": "0.20.0 / 1.15.1",
-      "category": "backup-files",
-      "license": "BSD-2-Clause / GPL-3.0 (open source)",
+      "id": "veeam-vbr-community",
+      "name": "Veeam Backup & Replication Community Edition",
+      "version": "13",
+      "category": "backup-central",
+      "license": "Gratuito, proprietario (fino a 10 workload)",
       "primary": false,
       "docOnly": true,
-      "description": "Alternativa a Kopia per chi vuole un'interfaccia web sul server: vedi docs/BACKUP.md.",
-      "homepage": "https://github.com/garethgeorge/backrest",
+      "description": "Per gestire piu' PC, NAS e VM Proxmox da un solo punto: va su un server o una VM dedicata, non su questo PC. Qui basta Veeam Agent Free, che usa la stessa tecnologia. Vedi docs/BACKUP.md.",
+      "homepage": "https://www.veeam.com/products/free/backup-recovery.html",
       "detect": []
     }
   ]

@@ -8,6 +8,7 @@ use std::process::Command;
 const STATE: &str = r"C:\ProgramData\CachyWin\backup-last.json";
 const CATALOG: &str = r"C:\Program Files\CachyWin\appstore-catalog.json";
 const SCRIPT: &str = r"C:\Program Files\CachyWin\CachyWin-Backup.ps1";
+const WEBLINK: &str = r"C:\Program Files\CachyWin\CachyWin-WebLink.ps1";
 const STORE: &str = r"C:\Program Files\CachyWin\CachyWin-AppStore.ps1";
 
 #[derive(Clone, Debug, Default, Deserialize, Serialize)]
@@ -46,14 +47,26 @@ pub struct CatalogItem {
     pub primary: bool,
     pub doc_only: bool,
     detect: Vec<String>,
+    /// exe | msi | zip; per gli zip `target`\`id`.version dice quale versione e' installata
+    install: String,
+    target: String,
     #[serde(skip)]
     pub installed: bool,
+    #[serde(skip)]
+    pub outdated: bool,
 }
 
 #[derive(Default, Deserialize)]
 struct Catalog {
     #[serde(default)]
     apps: Vec<CatalogItem>,
+}
+
+impl CatalogItem {
+    /// Le app copiate da uno zip non compaiono in Impostazioni, App: si tolgono da qui.
+    pub fn removable(&self) -> bool {
+        self.install == "zip"
+    }
 }
 
 fn read<T: for<'a> Deserialize<'a>>(p: &str) -> Option<T> {
@@ -144,6 +157,8 @@ pub fn catalog() -> Vec<CatalogItem> {
     let mut v = read::<Catalog>(CATALOG).unwrap_or_default().apps;
     for c in &mut v {
         c.installed = c.detect.iter().any(|p| Path::new(&expand(p)).exists());
+        let v = std::fs::read_to_string(Path::new(&expand(&c.target)).join(format!("{}.version", c.id))).unwrap_or_default();
+        c.outdated = c.installed && c.removable() && v.trim() != c.version;
     }
     v
 }
@@ -165,6 +180,20 @@ pub fn run(action: &str) -> Result<String, String> {
 
 pub fn store(action: &str, id: &str) -> Result<String, String> {
     script(STORE, &[action, id])
+}
+
+/// Backrest vive in un processo a parte, cosi' resta acceso anche chiudendo questa finestra.
+pub fn backrest(action: &str) -> Result<String, String> {
+    if action == "--backrest" && !crate::backrest::installed() {
+        return Err("Backrest non e' installato: premere Configura o Installa qui sotto.".into());
+    }
+    let me = std::env::current_exe().map_err(|e| e.to_string())?;
+    Command::new(me).arg(action).spawn().map_err(|e| e.to_string())?;
+    Ok(if action == "--backrest" { format!("Backrest si apre nel browser ({}). Si spegne da solo dopo 15 minuti senza uso, mai durante un lavoro.", crate::backrest::URL) } else { "Backrest si spegne appena non ha lavori in corso.".into() })
+}
+
+pub fn web_link() -> Result<String, String> {
+    script(WEBLINK, &[]).map(|_| "Finestra dei collegamenti chiusa.".into())
 }
 
 /// Le procedure guidate chiedono destinazione e password: finestra di console visibile.

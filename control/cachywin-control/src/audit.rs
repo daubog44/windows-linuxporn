@@ -28,7 +28,7 @@ pub struct CheckItem {
     pub user_scoped: bool,
 }
 
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, Default, Serialize)]
 pub struct SystemMetrics {
     pub ram_used_mb: u64,
     pub ram_total_mb: u64,
@@ -51,7 +51,7 @@ pub struct SystemMetrics {
     pub is_admin: bool,
 }
 
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, Default, Serialize)]
 pub struct MaintenanceInfo {
     pub last_run: String,
     pub status: String,
@@ -68,7 +68,7 @@ pub struct MaintenanceInfo {
     pub next_run: String,
 }
 
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, Default, Serialize)]
 pub struct AuditReport {
     pub pass_count: usize,
     pub warn_count: usize,
@@ -80,6 +80,19 @@ pub struct AuditReport {
     pub checks: Vec<CheckItem>,
     pub residuals_found: Vec<String>,
     pub uefi_summary: Vec<(String, String)>,
+}
+
+impl AuditReport {
+    /// Cio' che si legge subito, per disegnare la finestra mentre l'audit completo gira. Senza controlli in `checks`.
+    pub fn quick() -> Self {
+        Self {
+            metrics: SystemMetrics { is_admin: check_is_admin(), ..Default::default() },
+            maintenance: MaintenanceInfo { status: "lettura in corso".into(), ..Default::default() },
+            updates: crate::update::summary(&crate::update::Env::system()),
+            backup: crate::backup::read_info(),
+            ..Default::default()
+        }
+    }
 }
 
 pub fn run_silent(prog: &str, args: &[&str]) -> String {
@@ -755,6 +768,13 @@ foreach ($s in 'HvHost','vmms','vmcompute','HNS','WSLService','sshd','Everything
     // Il backup e' a richiesta: non averlo non e' un difetto dell'ISO, averlo fermo o fallito si'
     let backup = crate::backup::read_info();
     add_check(&mut checks, "Aggiornamenti & Backup", "Backup (immagine / file)", "se configurato: ultimo esito ok e recente", format!("immagine: {} | file: {}", backup.image.summary(), backup.files.summary()), !backup.needs_attention(), true);
+    // L'interfaccia web deve essere spenta o sorvegliata (si spegne da sola): un Backrest lasciato acceso occupa RAM e una porta
+    let (web, web_ok) = match crate::backrest::running() {
+        None => ("spento", true),
+        Some(true) => ("acceso a richiesta, spegnimento automatico", true),
+        Some(false) => ("acceso senza controllo", false),
+    };
+    add_check(&mut checks, "Aggiornamenti & Backup", "Backrest acceso solo a richiesta", "spento quando non serve", web.into(), web_ok, true);
 
     let power_scheme = run_silent("powercfg.exe", &["/getactivescheme"]);
     let scheme_short = if power_scheme.contains("Ultimate") {

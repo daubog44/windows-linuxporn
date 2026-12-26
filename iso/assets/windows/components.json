@@ -2,21 +2,21 @@
  "components": [
   {
    "id": "cachywin-control",
-   "version": "0.41.0",
+   "version": "0.42.0",
    "files": [
     {
      "path": "cachywin-control.exe",
-     "sha256": "821af419059995ca3bf7fd114081108dfa0168c3cced99032d1d04917d4e00ee"
+     "sha256": "14d239e85b94030b5658b199a596800ca5281e573d8c9370c73e3827f33ad230"
     }
    ]
   },
   {
    "id": "cachywin-shell",
-   "version": "0.1.5",
+   "version": "0.2.0",
    "files": [
     {
      "path": "cachywin-shell.exe",
-     "sha256": "be7bc93a63a5c7b2b84ac89169d2679c5a2ed237ca980daf6a8266efdd036d78"
+     "sha256": "d971a51b35b03b8bd2a078e4cea70d5341f0d234e34ce74d115afb06ea33e221"
     }
    ]
   },
@@ -32,7 +32,7 @@
   },
   {
    "id": "scripts",
-   "version": "0.41.0",
+   "version": "0.42.0",
    "files": [
     {
      "path": "CachyWin-AppConfig.ps1",
@@ -40,11 +40,11 @@
     },
     {
      "path": "CachyWin-AppStore.ps1",
-     "sha256": "125d7488b2f032586d61a379c8e0a85b7cbcb0a4efcfecb828093f767dd2bc9a"
+     "sha256": "4fc9b2f1a738b729cf8e018b182ed71a7be1e21fad09ff7c2d2dba8343543a35"
     },
     {
      "path": "CachyWin-Backup.ps1",
-     "sha256": "3d3442de6565ebb13d0ba87939a091edbec252b7f448d3299e4477f97101b4aa"
+     "sha256": "ce4edfb327867fcac6de1f89bc2ee908f24b5901c2dfbe209eee20f985426d2b"
     },
     {
      "path": "CachyWin-DiskCompact.ps1",
@@ -65,6 +65,10 @@
     {
      "path": "CachyWin-SelfHeal.ps1",
      "sha256": "d076c5218cf684bb16fbd32f97b9166d9d73f72863c27bfa4f18cdb0cbb3e0d1"
+    },
+    {
+     "path": "CachyWin-WebLink.ps1",
+     "sha256": "041983809f3304ccf5718d119888b0aab0541b2a47c16d1b59fb55b56539f5f3"
     },
     {
      "path": "CachyWin-WinRust.ps1",
@@ -110,7 +114,7 @@
   },
   {
    "id": "appconfig",
-   "version": "0.41.0",
+   "version": "0.42.0",
    "files": [
     {
      "path": "appconfig\\everything.ini",
@@ -144,7 +148,7 @@
   },
   {
    "id": "policy",
-   "version": "0.41.0",
+   "version": "0.42.0",
    "files": [
     {
      "path": "cachywin_lgpo.txt",
@@ -154,11 +158,11 @@
   },
   {
    "id": "appstore-catalog",
-   "version": "0.41.0",
+   "version": "0.42.0",
    "files": [
     {
      "path": "appstore-catalog.json",
-     "sha256": "a31c6c8b55867d039dc07d547cce293291cdf8dfee0bf4b8a4f7f2b818b286d5"
+     "sha256": "df8b47e354c152d490ada8c6de3b3e554f1305bbc01999b7bc49846decc23632"
     }
    ]
   }

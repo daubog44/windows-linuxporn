@@ -286,7 +286,7 @@ fn write_json<T: Serialize>(p: &Path, v: &T) -> Result<(), String> {
     fs::write(&tmp, s).and_then(|_| fs::rename(&tmp, p)).map_err(|e| format!("{}: {e}", p.display()))
 }
 
-fn now() -> String {
+pub fn now() -> String {
     use windows_sys::Win32::System::SystemInformation::GetLocalTime;
     let t = unsafe {
         let mut t = std::mem::zeroed();
@@ -870,7 +870,7 @@ Register-ScheduledTask -TaskName '{TASK}' -Action $a -Trigger $t -Settings $s -P
 }
 
 /// Riepilogo per --verify e Dashboard.
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, Default, Serialize)]
 pub struct Summary {
     pub indexed: usize,
     pub altered: Vec<String>,

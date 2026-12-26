@@ -2,6 +2,7 @@
 
 mod actions;
 mod audit;
+mod backrest;
 mod backup;
 mod update;
 
@@ -33,27 +34,52 @@ struct ControlApp {
     updates: update::State,
     update_cfg: update::Config,
     catalog: Vec<backup::CatalogItem>,
+    /// L'audit dura parecchi secondi: gira in background, la finestra resta utilizzabile.
+    auditing: bool,
+    /// Serve un nuovo audit (anche se ne sta girando uno, partito prima della modifica).
+    stale: bool,
 }
 
 impl ControlApp {
     fn new() -> Self {
         Self {
-            tab: Tab::Dashboard,
-            report: run_full_audit(),
+            tab: if std::env::args().any(|a| a == "backup") { Tab::BackupStore } else { Tab::Dashboard }, // --page backup
+            report: AuditReport::quick(),
             toggles: read_toggle_states(),
-            status_msg: "Audit iniziale completato — tutte le verifiche eseguite in locale.".into(),
+            status_msg: "Tutte le verifiche sono eseguite in locale.".into(),
             status_err: false,
             busy: false,
             updates: update::load_state(&update::Env::system()),
             update_cfg: update::load_config(&update::Env::system()),
             catalog: backup::catalog(),
+            auditing: false,
+            stale: true,
         }
     }
 
     fn refresh(&mut self) {
-        self.report = run_full_audit();
+        self.stale = true;
         self.toggles = read_toggle_states();
         self.reload_updates();
+    }
+
+    /// Rifa' l'audit in background se serve.
+    fn audit_if_stale(&mut self, cx: &mut Context<Self>) {
+        if !self.stale || self.auditing {
+            return;
+        }
+        self.stale = false;
+        self.auditing = true;
+        cx.spawn(async move |this, cx| {
+            let report = cx.background_executor().spawn(async { run_full_audit() }).await;
+            let _ = this.update(cx, |this, cx| {
+                this.report = report;
+                this.auditing = false;
+                this.audit_if_stale(cx);
+                cx.notify();
+            });
+        })
+        .detach();
     }
 
     fn reload_updates(&mut self) {
@@ -77,6 +103,7 @@ impl ControlApp {
     }
 
     fn render_kpi(&self, title: &str, value: String, sub: &str, accent: u32) -> impl IntoElement {
+        let (value, sub) = if self.report.checks.is_empty() { ("...".to_string(), "lettura in corso") } else { (value, sub) };
         div()
             .flex_1()
             .flex()
@@ -134,6 +161,7 @@ impl ControlApp {
             .text_color(if active { rgb(0xf0fdfa) } else { rgb(0xcbd5e1) })
             .on_click(cx.listener(move |this, _ev, _w, cx| {
                 f(this);
+                this.audit_if_stale(cx);
                 cx.notify();
             }))
             .child(label.to_string())
@@ -299,17 +327,22 @@ impl ControlApp {
                 self.job_btn("bk-img-run", "Esegui ora", false, "Backup immagine in corso (puo' durare molto)...", cx, || backup::run("-RunImage")),
                 self.job_btn("bk-media", "Crea ISO di ripristino", false, "Creazione dell'ISO di ripristino...", cx, || backup::run("-RecoveryMedia")),
             ]),
-            level("Livello 2, file e documenti", &b.files, "Versioni cifrate dei tuoi file su NAS, USB o cloud (Kopia).", vec![
+            level("Livello 2, file e documenti", &b.files, "Versioni cifrate dei tuoi file (restic). Backrest si accende solo quando lo apri.", vec![
                 self.job_btn("bk-files", "Configura", true, "Procedura guidata aperta.", cx, || backup::open_guided("-SetupFiles")),
                 self.job_btn("bk-files-run", "Esegui ora", false, "Backup dei file in corso...", cx, || backup::run("-RunFiles")),
+                self.job_btn("bk-web", "Apri Backrest", false, "Avvio di Backrest...", cx, || backup::backrest("--backrest")),
+                self.job_btn("bk-web-stop", "Ferma", false, "Arresto di Backrest...", cx, || backup::backrest("--backrest-stop")),
             ]),
         ];
         let items = self.catalog.iter().enumerate().map(|(i, c)| {
-            let (id, id2) = (c.id.clone(), c.id.clone());
-            let state = if c.installed { "Installato" } else if c.doc_only { "Solo documentazione" } else { "Non installato" };
+            let (id, id2, id3) = (c.id.clone(), c.id.clone(), c.id.clone());
+            let state = if c.outdated { "Da aggiornare" } else if c.installed { "Installato" } else if c.doc_only { "Solo documentazione" } else { "Non installato" };
             let mut btns = Vec::new();
-            if !c.installed && !c.doc_only {
-                btns.push(self.job_btn(("st-inst", i), "Installa", c.primary, "Download, verifica SHA256 e installazione...", cx, move || backup::store("-Install", &id)));
+            if (!c.installed || c.outdated) && !c.doc_only {
+                btns.push(self.job_btn(("st-inst", i), if c.outdated { "Aggiorna" } else { "Installa" }, c.primary, "Download, verifica SHA256 e installazione...", cx, move || backup::store("-Install", &id)));
+            }
+            if c.installed && c.removable() {
+                btns.push(self.job_btn(("st-del", i), "Rimuovi", false, "Rimozione...", cx, move || backup::store("-Remove", &id3)));
             }
             btns.push(self.job_btn(("st-web", i), "Sito", false, "Apertura del sito ufficiale...", cx, move || backup::store("-Open", &id2)));
             self.toggle_row(&format!("{} {} — {}", c.name, c.version, c.license), &c.description, state, btns).into_any_element()
@@ -384,7 +417,7 @@ impl ControlApp {
             )
             .child({
                 let mt = &self.report.maintenance;
-                let st_color = if mt.status == "ok" { 0x34d399 } else if mt.status == "never" { 0xfbbf24 } else { 0xf87171 };
+                let st_color = if self.report.checks.is_empty() { 0x94a3b8 } else if mt.status == "ok" { 0x34d399 } else if mt.status == "never" { 0xfbbf24 } else { 0xf87171 };
                 let next_run = if mt.next_run.is_empty() { "n/d".to_string() } else { mt.next_run.clone() };
                 div()
                     .flex()
@@ -485,7 +518,8 @@ impl ControlApp {
                             .text_sm()
                             .child(div().text_color(rgb(0x34d399)).child(format!("PASS: {}", self.report.pass_count)))
                             .child(div().text_color(rgb(0xfbbf24)).child(format!("WARN: {}", self.report.warn_count)))
-                            .child(div().text_color(rgb(0xf87171)).child(format!("FAIL: {}", self.report.fail_count))),
+                            .child(div().text_color(rgb(0xf87171)).child(format!("FAIL: {}", self.report.fail_count)))
+                            .when(self.auditing, |d| d.child(div().text_color(rgb(0x94a3b8)).child("verifica in corso..."))),
                     )
                     .child(
                         div()
@@ -493,7 +527,7 @@ impl ControlApp {
                             .gap_2()
                             .child(self.action_btn("btn-reverify", "Riesegui Verifica", true, cx, |this| {
                                 this.refresh();
-                                this.status_msg = "Verifica completa aggiornata.".into();
+                                this.status_msg = "Verifica completa avviata.".into();
                                 this.status_err = false;
                             }))
                             .child(self.action_btn("btn-clean-res", "Pulisci Residui", false, cx, |this| {
@@ -555,6 +589,12 @@ impl ControlApp {
             .min_h_0()
             .overflow_y_scroll()
             .gap_2()
+            .child(self.toggle_row(
+                "Collegamenti Web sul desktop",
+                "Un'icona per aprire nel browser Proxmox, NAS, router o qualsiasi pagina. Anche con il tasto destro sul desktop.",
+                "A richiesta",
+                vec![self.job_btn("weblink", "Crea collegamento Web", false, "Finestra aperta.", cx, backup::web_link)],
+            ))
             .child(self.toggle_row(
                 "Stampante (Servizio Spooler)",
                 "Su Manual occupa 0 MB in idle e parte automaticamente alla stampa; Avvia per forzare.",
@@ -945,6 +985,14 @@ fn handle_cli() -> Option<i32> {
         .find(|w| w[0] == "--out")
         .map(|w| w[1].clone());
 
+    // Backrest a richiesta: --backrest [--idle-minutes N] [--no-browser] | --backrest-stop [--quiet]
+    if args.iter().any(|a| a == "--backrest-stop") {
+        return Some(backrest::stop(&args));
+    }
+    if args.iter().any(|a| a == "--backrest") {
+        return Some(backrest::open(&args));
+    }
+
     if let Some((code, text)) = update_cli(&args) {
         if let Some(path) = &out_file {
             let _ = std::fs::write(path, &text);
@@ -1027,7 +1075,13 @@ fn main() {
                 window_bounds: Some(WindowBounds::Windowed(bounds)),
                 ..Default::default()
             },
-            |_window, cx| cx.new(|_| ControlApp::new()),
+            |_window, cx| {
+                cx.new(|cx| {
+                    let mut app = ControlApp::new();
+                    app.audit_if_stale(cx);
+                    app
+                })
+            },
         )
         .unwrap();
         cx.activate(true);
