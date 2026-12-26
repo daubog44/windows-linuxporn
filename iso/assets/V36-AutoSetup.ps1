@@ -330,7 +330,14 @@ if (Test-Path $ctrlExe) {
   New-AppShortcut 'Backup' $ctrlExe '--page backup' $true $true 'C:\Windows\System32\sdcpl.dll,0'
   # tema predefinito: Fluent Dark + vetro (Smooth, GlazeWM, Windows, sfondo, WezTerm, Zed)
   $thScript = 'C:\Program Files\CachyWin\CachyWin-Theme.ps1'
-  if (Test-Path $thScript) { & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $thScript -Apply fluent-vetro | ForEach-Object { W "  $_" } }
+  if (Test-Path $thScript) {
+    # Il tema e' cosmetico e NON deve mai bloccare il provisioning: le sue sotto-chiamate possono lasciare
+    # processi GUI che ereditano lo stdout e terrebbero aperta la pipe di "& ... | ForEach-Object"
+    # all'infinito, impedendo di armare il finalizer [6/7]. Start-Process (nessuna pipe ereditata) + timeout,
+    # stesso schema del task updater piu' sotto (WaitForExit).
+    $tp = Start-Process powershell.exe -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$thScript`"", '-Apply', 'fluent-vetro' -WindowStyle Hidden -PassThru
+    if ($tp.WaitForExit(120000)) { W "  Tema fluent-vetro rc=$($tp.ExitCode)" } else { try { $tp.Kill() } catch {}; W '  Tema fluent-vetro: timeout 120s, saltato' }
+  }
 }
 
 # Collegamenti a pagine web sul desktop (docs/WINRUST.md)

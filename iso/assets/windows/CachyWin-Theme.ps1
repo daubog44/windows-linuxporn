@@ -97,7 +97,15 @@ function Invoke-Part([string]$part, $t) {
         $s }
       if (-not $ok) { return 'non configurato' }
       $cli = 'C:\Program Files\glzr.io\GlazeWM\cli\glazewm.exe'
-      if ((Get-Process glazewm -EA SilentlyContinue) -and (Test-Path $cli)) { $null = & $cli command wm-reload-config 2>&1 }
+      if ((Get-Process glazewm -EA SilentlyContinue) -and (Test-Path $cli)) {
+        # Start-Process (non "& $cli") con timeout: la CLI glazewm puo' restare appesa a connettersi
+        # all'IPC del WM se questo non e' ancora pronto (al primo avvio golden glazewm e' gia' attivo e
+        # il reload non tornava, bloccando l'intero tema -> theme.json mai scritto a riga ~132 e AutoSetup
+        # appeso sulla pipe del figlio -> finalizer mai armato). In piu' col call operator la CLI
+        # erediterebbe lo stdout del tema (la pipe di AutoSetup), tenendola aperta finche' vive.
+        $gp = Start-Process -FilePath $cli -ArgumentList 'command', 'wm-reload-config' -WindowStyle Hidden -PassThru
+        if (-not $gp.WaitForExit(5000)) { try { $gp.Kill() } catch {} }
+      }
     }
     'wezterm' {
       if (-not (Edit-File $f.wezterm { param($s)
