@@ -1,4 +1,4 @@
--- CachyWin v39 - WezTerm defaults (%USERPROFILE%\.wezterm.lua, live-reloaded on save)
+-- CachyWin v42 - WezTerm defaults (%USERPROFILE%\.wezterm.lua, live-reloaded on save)
 -- Goals: light on resources, Windows-Terminal-like ergonomics, no clash with GlazeWM (Alt / Alt+Shift)
 -- or with AltGr on European layouts (Ctrl+Alt+letter types @ # [ ] on Italian keyboards).
 local wezterm = require 'wezterm'
@@ -37,10 +37,13 @@ config.launch_menu = {
 }
 
 -- Look
+-- colours, opacity and backdrop: these four lines are rewritten by Orbit > Temi (CachyWin-Theme.ps1)
 config.color_scheme = 'Catppuccin Mocha'
+config.colors = { background = '#0f151c', cursor_bg = '#2dd4bf', cursor_border = '#2dd4bf' }
+config.win32_system_backdrop = 'Acrylic'
 config.font = wezterm.font_with_fallback { 'JetBrains Mono', 'Consolas' }  -- JetBrains Mono ships inside WezTerm
 config.font_size = 10.5
-config.window_background_opacity = 0.96
+config.window_background_opacity = 0.94
 config.enable_scroll_bar = false
 config.use_fancy_tab_bar = false
 config.hide_tab_bar_if_only_one_tab = true

@@ -1,4 +1,4 @@
-# CachyWin v39 - Windows PowerShell 5.1 profile (Documents\WindowsPowerShell\profile.ps1, all hosts)
+# CachyWin v42 - Windows PowerShell 5.1 profile (Documents\WindowsPowerShell\profile.ps1, all hosts)
 # Kept tiny so WezTerm/Zed terminals open instantly; uses the Rust CLI pack in C:\Program Files\CachyWin\bin.
 
 # --- PSReadLine (2.0 ships with Windows): history search on Up/Down, menu completion on Tab, no beep ---
@@ -22,12 +22,26 @@ if (Test-Path 'C:\Program Files\CachyWin\bin\eza.exe') {
 function .. { Set-Location .. }
 function ... { Set-Location ..\.. }
 function which($name) { Get-Command $name -All -EA SilentlyContinue | Select-Object -ExpandProperty Source -EA SilentlyContinue }
-function e { param([string]$Path = '.') Start-Process lite-xl -ArgumentList ('"{0}"' -f $Path) }   # quick edit in Lite XL (App Paths)
+function e { param([string]$Path = '') if ($Path) { Start-Process notepad -ArgumentList ('"{0}"' -f $Path) } else { Start-Process notepad } }   # quick edit (WinRust Notepad)
 if (Test-Path "$env:LOCALAPPDATA\Programs\Zed\bin\zed.exe") {
   Set-Alias zed "$env:LOCALAPPDATA\Programs\Zed\bin\zed.exe"        # `zed .` opens the folder in Zed
 }
 
-# --- Prompt: path + git branch (read from .git/HEAD, no git.exe call -> no delay) ---
+# --- Prompt: Starship (~\.config\starship.toml). Its init script is kept in a file, renewed when starship.exe changes: starting
+#     starship.exe twice at every shell start is what makes the documented one-liner slow. $env:CACHYWIN_PLAIN_PROMPT=1 turns it off. ---
+$starship = 'C:\Program Files\Starship\starship.exe'
+if (-not $env:CACHYWIN_PLAIN_PROMPT -and $Host.Name -eq 'ConsoleHost' -and [IO.File]::Exists($starship)) {
+  $init = "$env:LOCALAPPDATA\CachyWin\starship-init.ps1"
+  if ([IO.File]::GetLastWriteTimeUtc($init) -lt [IO.File]::GetLastWriteTimeUtc($starship)) {
+    $null = [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($init))
+    [IO.File]::WriteAllText($init, ((& $starship init powershell --print-full-init) -join "`n"), [Text.UTF8Encoding]::new($true))
+    [IO.File]::SetLastWriteTimeUtc($init, [DateTime]::UtcNow)
+  }
+  . $init
+  return
+}
+
+# --- Plain prompt: path + git branch (read from .git/HEAD, no git.exe call -> no delay) ---
 function prompt {
   $branch = $null; $d = Get-Item -LiteralPath (Get-Location).ProviderPath -EA SilentlyContinue
   while ($d) {

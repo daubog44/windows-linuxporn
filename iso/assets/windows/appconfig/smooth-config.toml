@@ -13,7 +13,7 @@ clock = "h24"
 theme = "dark"
 glass = "live"
 tint = 0.62
-accent = "windows"
+accent = "#2dd4bf"
 
 [bar]
 edge = "bottom"

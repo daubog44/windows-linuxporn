@@ -1,4 +1,4 @@
-# CachyWin v39 - preconfigured apps (Helium, Zed, WezTerm, Lite XL, GlazeWM, Everything, MPC-HC)
+# CachyWin v42 - preconfigured apps (Helium, Zed, WezTerm, GlazeWM, Smooth, Starship, RustyFiles, Filee, UniGetUI)
 # Run elevated. -Install also installs GlazeWM from C:\Installers\Apps (first boot, AutoSetup).
 # Without -Install (weekly maintenance) it only re-applies machine policies and fills in missing user configs:
 # user files that already exist are never overwritten, so the user's own edits always win.
@@ -8,7 +8,7 @@ param([switch]$Install)
 $ErrorActionPreference = 'Continue'
 $cfgDir = 'C:\Program Files\CachyWin\appconfig'
 $apps = 'C:\Installers\Apps'
-$res = [ordered]@{ version = '39.0'; at = (Get-Date).ToString('o'); heliumPolicy = $false; heliumPrefs = $false; glazewm = $false; glazewmAutostart = $false; mpcHc = $false; filesWritten = 0; filesKept = 0; notes = @() }
+$res = [ordered]@{ version = '42.0'; at = (Get-Date).ToString('o'); heliumPolicy = $false; heliumPrefs = $false; glazewm = $false; glazewmAutostart = $false; filesWritten = 0; filesKept = 0; notes = @() }
 
 function Copy-Template([string]$name, [string]$dst) {
   $src = Join-Path $cfgDir $name
@@ -56,28 +56,21 @@ $targets = @('C:\Users\Default') + @(Get-ChildItem 'C:\Users' -Directory -Force 
 foreach ($tp in $targets) {
   Copy-Template 'zed-settings.json'   (Join-Path $tp 'AppData\Roaming\Zed\settings.json')
   Copy-Template 'wezterm.lua'         (Join-Path $tp '.wezterm.lua')
-  Copy-Template 'litexl-init.lua'     (Join-Path $tp '.config\lite-xl\init.lua')
+  Copy-Template 'starship.toml'       (Join-Path $tp '.config\starship.toml')
+  Copy-Template 'smooth-config.toml'  (Join-Path $tp 'AppData\Local\Smooth\config.toml')
+  Copy-Template 'rustyfiles-settings.toml' (Join-Path $tp 'AppData\Roaming\rustyfiles\settings.toml')
+  Copy-Template 'filee-settings.json' (Join-Path $tp 'AppData\Roaming\Filee\settings.json')
   Copy-Template 'glazewm-config.yaml' (Join-Path $tp '.glzr\glazewm\config.yaml')
-  Copy-Template 'everything.ini'      (Join-Path $tp 'AppData\Roaming\Everything\Everything.ini')
   Copy-Template 'powershell-profile.ps1' (Join-Path $tp 'Documents\WindowsPowerShell\profile.ps1')
-}
-
-# MPC-HC (registry mode, HKCU\Software\MPC-HC\MPC-HC\Settings): no update check, dark theme, resume position.
-# First boot only (current user + Default hive); values the user already has are not touched.
-if ($Install) {
-  $mpcVals = [ordered]@{ UpdaterAutoCheck = 0; MPCTheme = 1; RememberFilePos = 1; LimitWindowProportions = 1 }
-  $hives = @('HKCU')
-  & reg.exe load HKU\CachyWinDefaultAC 'C:\Users\Default\NTUSER.DAT' 2>&1 | Out-Null
-  if ($LASTEXITCODE -eq 0) { $hives += 'HKU\CachyWinDefaultAC' }
-  foreach ($h in $hives) {
-    $k = "$h\Software\MPC-HC\MPC-HC\Settings"
-    foreach ($n in $mpcVals.Keys) {
-      & reg.exe query $k /v $n 2>&1 | Out-Null
-      if ($LASTEXITCODE -ne 0) { & reg.exe add $k /v $n /t REG_DWORD /d $mpcVals[$n] /f 2>&1 | Out-Null }
-    }
+  New-Item -ItemType Directory -Force (Join-Path $tp 'AppData\Roaming\npm') | Out-Null   # npm e UniGetUI danno errore se manca
+  # Text Grab: il nome della cartella e' un hash del percorso dell'exe (C:\Program Files\Text-Grab), uguale su ogni PC
+  Copy-Template 'text-grab-user.config' (Join-Path $tp 'AppData\Local\Text-Grab\Text-Grab_Url_w1kgfjyw21fy5nzhhch4ejxuqfvqches\4.17.1.0\user.config')
+  # UniGetUI: un file vuoto = impostazione attiva. Niente icona residente, aggiornamento da se' e statistiche
+  $ug = Join-Path $tp 'AppData\Local\UniGetUI\Configuration'
+  if ($Install -or -not (Test-Path $ug)) {
+    New-Item -ItemType Directory -Force $ug | Out-Null
+    foreach ($n in 'DisableSystemTray', 'DisableAutoUpdateWingetUI', 'DisableTelemetry', 'ShownTelemetryBanner') { New-Item -ItemType File (Join-Path $ug $n) -Force | Out-Null }
   }
-  if ($hives -contains 'HKU\CachyWinDefaultAC') { [gc]::Collect(); & reg.exe unload HKU\CachyWinDefaultAC 2>&1 | Out-Null }
-  $res.mpcHc = $true
 }
 
 # 3) GlazeWM (Rust tiling WM): install from the offline MSI, start at every logon (machine Run key)
@@ -97,12 +90,11 @@ if ($res.glazewm) {
   $res.glazewmAutostart = ((Get-ItemProperty $run -Name GlazeWM -EA SilentlyContinue).GlazeWM -like '*glazewm.exe*')
 }
 
-# 4) Short launcher names (Win+R and GlazeWM shell-exec): wezterm-gui, rustyfiles, lite-xl, everything, cachywin-control
+# 4) Short launcher names (Win+R, Alt+Space and GlazeWM shell-exec)
 $appPaths = @{
   'wezterm-gui.exe' = 'C:\Program Files\WezTerm\wezterm-gui.exe'
   'rustyfiles.exe'  = 'C:\Program Files\RustyFiles\rustyfiles.exe'
-  'lite-xl.exe'     = 'C:\Program Files\LiteXL\lite-xl.exe'
-  'everything.exe'  = 'C:\Program Files\Everything\Everything.exe'
+  'orbit.exe'       = 'C:\Program Files\CachyWin\orbit.exe'
   'cachywin-control.exe' = 'C:\Program Files\CachyWin\cachywin-control.exe'
 }
 foreach ($k in $appPaths.Keys) {

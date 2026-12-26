@@ -3,6 +3,589 @@
   "updatedAt": "2026-12-26",
   "apps": [
     {
+      "id": "smooth",
+      "name": "Smooth",
+      "version": "0.5.0",
+      "category": "shell",
+      "license": "GPL-3.0",
+      "builtin": true,
+      "description": "La barra di sistema: app, data, memoria, CPU, tray, Start, impostazioni rapide, appunti. Vedi docs/SHELL.md.",
+      "homepage": "https://github.com/fursonek/smooth",
+      "url": "https://github.com/fursonek/smooth/releases/download/v0.5.0/smooth.exe",
+      "file": "smooth.exe",
+      "sha256": "021c7aa1c31902a1327bb6ffe1932b7f3e88d5820c7375cbc1104b5bf909d2e5",
+      "size": 3563520,
+      "install": "file",
+      "target": "%ProgramFiles%\\Smooth",
+      "files": [
+        {
+          "from": "smooth.exe",
+          "to": "smooth.exe"
+        }
+      ],
+      "stop": "smooth",
+      "detect": [
+        "%ProgramFiles%\\Smooth\\smooth.exe"
+      ]
+    },
+    {
+      "id": "starship",
+      "name": "Starship",
+      "version": "1.28.1",
+      "category": "terminale",
+      "license": "ISC",
+      "builtin": true,
+      "description": "Il prompt del terminale, con lo stesso tema della scrivania.",
+      "homepage": "https://starship.rs/",
+      "url": "https://github.com/starship/starship/releases/download/v1.28.1/starship-x86_64-pc-windows-msvc.zip",
+      "file": "starship-x86_64-pc-windows-msvc.zip",
+      "sha256": "902e7e321b0021e88a27d4faabd0d04798346a18721b857f139ef62e2d532601",
+      "size": 5464282,
+      "install": "zip",
+      "target": "%ProgramFiles%\\Starship",
+      "files": [
+        {
+          "from": "starship.exe",
+          "to": "starship.exe"
+        }
+      ],
+      "detect": [
+        "%ProgramFiles%\\Starship\\starship.exe"
+      ]
+    },
+    {
+      "id": "rustyfiles",
+      "name": "RustyFiles",
+      "version": "1.3.4",
+      "category": "file",
+      "license": "MIT",
+      "builtin": true,
+      "description": "Il gestore dei file predefinito.",
+      "homepage": "https://github.com/gelenmedya/rustyfiles",
+      "url": "https://github.com/gelenmedya/rustyfiles/releases/download/v1.3.4/rustyfiles-win-Portable.zip",
+      "file": "rustyfiles-win-Portable.zip",
+      "sha256": "df9e23ec6139bce9f3d00a5c3ec3bb52beb0b404459f56f264f1d1ea6ea5076e",
+      "size": 45732470,
+      "install": "archive",
+      "target": "%ProgramFiles%\\RustyFiles",
+      "remove": [
+        ".portable"
+      ],
+      "stop": "rustyfiles",
+      "shortcut": {
+        "name": "RustyFiles",
+        "target": "%ProgramFiles%\\RustyFiles\\rustyfiles.exe"
+      },
+      "detect": [
+        "%ProgramFiles%\\RustyFiles\\current\\rustyfiles.exe"
+      ]
+    },
+    {
+      "id": "screenbox",
+      "name": "Screenbox",
+      "version": "0.25.1",
+      "category": "media",
+      "license": "GPL-3.0",
+      "builtin": true,
+      "description": "Lettore audio e video predefinito.",
+      "homepage": "https://github.com/huynhsontung/Screenbox",
+      "url": "https://github.com/huynhsontung/Screenbox/releases/download/v0.25.1/Screenbox_0.25.1.0_neutral.msixbundle",
+      "file": "Screenbox_0.25.1.0_neutral.msixbundle",
+      "sha256": "996824e2994aad7ee40102841dc70036643488ccdde7bfbcaebcd757f0cff9d3",
+      "size": 158878371,
+      "install": "msix",
+      "appx": "18496Starpine.Screenbox",
+      "parts": [
+        {
+          "url": "https://api.nuget.org/v3-flatcontainer/microsoft.ui.xaml/2.8.7/microsoft.ui.xaml.2.8.7.nupkg",
+          "file": "microsoft.ui.xaml.2.8.7.nupkg",
+          "sha256": "79207b10fe243eb1a8dcdc29beceba2f472f145ed31f147f7ae3f43b0659c9f7",
+          "size": 20314649,
+          "entry": "tools/AppX/x64/Release/Microsoft.UI.Xaml.2.8.appx"
+        }
+      ],
+      "detect": [
+        "%ProgramFiles%\\WindowsApps\\18496Starpine.Screenbox_0.25.1.0_x64__rm8wvch11q4my"
+      ]
+    },
+    {
+      "id": "nanazip",
+      "name": "NanaZip",
+      "version": "7.0.1935.0",
+      "category": "file",
+      "license": "MIT",
+      "builtin": true,
+      "description": "Archivi zip, 7z, rar, tar e altri; menu del tasto destro.",
+      "homepage": "https://github.com/M2Team/NanaZip",
+      "url": "https://github.com/M2Team/NanaZip/releases/download/7.0.1935.0/NanaZip_7.0.1935.0.msixbundle",
+      "file": "NanaZip_7.0.1935.0.msixbundle",
+      "sha256": "7b1944649655e0d1ca908d5793410afd56755ff702718b8f87142f1fad839ca1",
+      "size": 12610492,
+      "install": "msix",
+      "appx": "40174MouriNaruto.NanaZip",
+      "parts": [
+        {
+          "url": "https://github.com/M2Team/NanaZip/releases/download/7.0.1935.0/NanaZip_7.0.1935.0.xml",
+          "file": "NanaZip_7.0.1935.0.xml",
+          "sha256": "522897f95fce021dea3675523daf49396d83497072216a86960e049376a1e967",
+          "size": 2666,
+          "role": "license"
+        }
+      ],
+      "detect": [
+        "%ProgramFiles%\\WindowsApps\\40174MouriNaruto.NanaZip_7.0.1935.0_x64__gnj4mf6z9tkrc"
+      ]
+    },
+    {
+      "id": "fluentweather",
+      "name": "FluentWeather",
+      "version": "2.1.0",
+      "category": "meteo",
+      "license": "GPL-3.0",
+      "builtin": true,
+      "description": "Previsioni del tempo (dati dalla rete).",
+      "homepage": "https://github.com/Gabboxl/FluentWeather",
+      "url": "https://github.com/Gabboxl/FluentWeather/releases/download/2.1.0/FluentWeather_2.1.0.0_x86_x64_arm64.zip",
+      "file": "FluentWeather_2.1.0.0_x86_x64_arm64.zip",
+      "sha256": "d851048c5146b45e2293c5a937917df53359a43c905a75a994134aabbc9d560d",
+      "size": 135565784,
+      "install": "msix",
+      "appx": "26937gabboxl.61420B4860E86",
+      "bundle": "FluentWeather_2.1.0.0_x86_x64_arm64.msixbundle",
+      "selfSigned": true,
+      "detect": [
+        "%ProgramFiles%\\WindowsApps\\26937gabboxl.61420B4860E86_2.1.0.0_x64__28hndksafsg9t"
+      ]
+    },
+    {
+      "id": "pdfgear",
+      "name": "PDFgear",
+      "version": "3.0.2",
+      "category": "documenti",
+      "license": "Gratuito, proprietario",
+      "builtin": true,
+      "description": "PDF predefinito: lettura, modifica, firma, conversione.",
+      "homepage": "https://www.pdfgear.com/",
+      "url": "https://downloadfiles.pdfgear.com/releases/windows/pdfgear_setup_v3.0.2.exe",
+      "file": "PDFgear-3.0.2.exe",
+      "sha256": "64b3d97b18328ecf3c4f033946efa92e394e4e8ad6cdc65c8a0fc9f23a94b050",
+      "size": 146572424,
+      "install": "exe",
+      "okCodes": [
+        0
+      ],
+      "rebootCodes": [
+        3010
+      ],
+      "args": "/SP- /VERYSILENT /SUPPRESSMSGBOXES /NORESTART",
+      "detect": [
+        "%ProgramFiles%\\PDFgear\\PDFLauncher.exe",
+        "%ProgramFiles%\\PDFgear\\pdfeditor.exe"
+      ]
+    },
+    {
+      "id": "losslesscut",
+      "name": "LosslessCut",
+      "version": "3.70.2",
+      "category": "media",
+      "license": "GPL-2.0",
+      "builtin": true,
+      "description": "Taglia e unisce video e audio senza ricodifica.",
+      "homepage": "https://github.com/mifi/lossless-cut",
+      "url": "https://github.com/mifi/lossless-cut/releases/download/v3.70.2/LosslessCut-win-x64.7z",
+      "file": "LosslessCut-win-x64.7z",
+      "sha256": "1740c5f17b952c04cf1b1612cf32f56c68a88105c045199526c7ea9678d309b0",
+      "size": 151717535,
+      "install": "archive",
+      "target": "%ProgramFiles%\\LosslessCut",
+      "shortcut": {
+        "name": "LosslessCut",
+        "target": "%ProgramFiles%\\LosslessCut\\LosslessCut.exe"
+      },
+      "detect": [
+        "%ProgramFiles%\\LosslessCut\\LosslessCut.exe"
+      ]
+    },
+    {
+      "id": "localsend",
+      "name": "LocalSend",
+      "version": "1.19.1",
+      "category": "rete",
+      "license": "Apache-2.0",
+      "builtin": true,
+      "description": "Invia file e testo ai dispositivi della rete locale.",
+      "homepage": "https://localsend.org/",
+      "url": "https://github.com/localsend/localsend/releases/download/v1.19.1/LocalSend-1.19.1-windows-x86-64.exe",
+      "file": "LocalSend-1.19.1-windows-x86-64.exe",
+      "sha256": "3769facc20090100b40b68836d8dee24fb4a7d5321124af6aad2281f483df98a",
+      "size": 19942288,
+      "install": "exe",
+      "okCodes": [
+        0
+      ],
+      "rebootCodes": [
+        3010
+      ],
+      "args": "/SP- /VERYSILENT /SUPPRESSMSGBOXES /NORESTART",
+      "firewall": [
+        {
+          "name": "LocalSend TCP",
+          "program": "%ProgramFiles%\\LocalSend\\localsend_app.exe",
+          "protocol": "TCP",
+          "port": "53317"
+        },
+        {
+          "name": "LocalSend UDP",
+          "program": "%ProgramFiles%\\LocalSend\\localsend_app.exe",
+          "protocol": "UDP",
+          "port": "53317"
+        }
+      ],
+      "detect": [
+        "%ProgramFiles%\\LocalSend\\localsend_app.exe"
+      ]
+    },
+    {
+      "id": "upscayl",
+      "name": "Upscayl",
+      "version": "2.15.0",
+      "category": "immagini",
+      "license": "AGPL-3.0",
+      "builtin": true,
+      "description": "Ingrandisce le immagini con modelli locali. Serve una GPU con Vulkan.",
+      "homepage": "https://upscayl.org/",
+      "url": "https://github.com/upscayl/upscayl/releases/download/v2.15.0/upscayl-2.15.0-win.exe",
+      "file": "upscayl-2.15.0-win.exe",
+      "sha256": "5dd7f58abafae2907fede489324a074cb6959a93c5714f3d0609650ab942ff3c",
+      "size": 260912662,
+      "install": "exe",
+      "okCodes": [
+        0
+      ],
+      "rebootCodes": [
+        3010
+      ],
+      "args": "/S /allusers",
+      "leftovers": [
+        "%LOCALAPPDATA%\\upscayl-updater"
+      ],
+      "detect": [
+        "%ProgramFiles%\\Upscayl\\Upscayl.exe"
+      ]
+    },
+    {
+      "id": "filee",
+      "name": "Filee",
+      "version": "2.8.0",
+      "category": "documenti",
+      "license": "MIT",
+      "builtin": true,
+      "description": "Converte immagini, video, documenti, e-book e archivi, anche dal tasto destro.",
+      "homepage": "https://github.com/KnifeLemon/Filee",
+      "url": "https://github.com/KnifeLemon/Filee/releases/download/v2.8.0/Filee-2.8.0-win-Setup.exe",
+      "file": "Filee-2.8.0-win-Setup.exe",
+      "sha256": "b78aafd6fe2b232486690c9372e4f68b7efca78071e972021462e771b4b63953",
+      "size": 143456760,
+      "install": "exe",
+      "okCodes": [
+        0
+      ],
+      "rebootCodes": [
+        3010
+      ],
+      "args": "/SP- /VERYSILENT /SUPPRESSMSGBOXES /NORESTART",
+      "parts": [
+        {
+          "url": "https://github.com/GyanD/codexffmpeg/releases/download/9.1/ffmpeg-9.1-full_build-shared.zip",
+          "file": "filee-engines/ffmpeg/ffmpeg-9.1-full_build-shared.zip",
+          "sha256": "d010a19b78d5eae62dca8d4c7f195acd56dae8ed6fb85f72821edd9437da2898",
+          "size": 104990867,
+          "role": "engine",
+          "engine": "ffmpeg"
+        },
+        {
+          "url": "https://conda.anaconda.org/conda-forge/win-64/ghostscript-10.08.0-hac47afa_0.conda",
+          "file": "filee-engines/ghostscript/ghostscript-10.08.0-hac47afa_0.conda",
+          "sha256": "512be9413c58b0ad3a2cd95a63eaea73cbe32d9a6b9170c848bf825694a4adb0",
+          "size": 19295904,
+          "role": "engine",
+          "engine": "ghostscript"
+        },
+        {
+          "url": "https://conda.anaconda.org/conda-forge/win-64/vc14_runtime-14.44.35208-h818238b_41.conda",
+          "file": "filee-engines/ghostscript/vc14_runtime-14.44.35208-h818238b_41.conda",
+          "sha256": "ec706fe9368b837fbd05af4851f5ebef12bef8c471a273f4805f7af788407317",
+          "size": 682908,
+          "role": "engine",
+          "engine": "ghostscript"
+        },
+        {
+          "url": "https://github.com/jgm/pandoc/releases/download/3.14/pandoc-3.14-windows-x86_64.zip",
+          "file": "filee-engines/pandoc/pandoc-3.14-windows-x86_64.zip",
+          "sha256": "0144b96e8c7b023fd382ec5ef5bdc475e873f1019d6fa72502492df2c9a94a3b",
+          "size": 43614099,
+          "role": "engine",
+          "engine": "pandoc"
+        }
+      ],
+      "detect": [
+        "%ProgramFiles%\\Filee\\Filee.exe",
+        "%ProgramFiles%\\Filee\\filee-cli.exe"
+      ]
+    },
+    {
+      "id": "windowsappruntime",
+      "name": "Windows App Runtime",
+      "version": "2.7.2",
+      "category": "componenti",
+      "license": "Microsoft",
+      "builtin": true,
+      "description": "Componente di Microsoft richiesto da Text Grab.",
+      "homepage": "https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads",
+      "url": "https://download.microsoft.com/download/5ac018bb-e41f-46bc-a070-1d2b1672caf6/WindowsAppRuntimeInstall-x64.exe",
+      "file": "WindowsAppRuntimeInstall-2.7-x64.exe",
+      "sha256": "868f590fb7c3d714f00de4131b2c2b7108147fe3f52e4c6cb00a343918305f4f",
+      "size": 125485368,
+      "install": "exe",
+      "okCodes": [
+        0
+      ],
+      "rebootCodes": [
+        3010
+      ],
+      "args": "--quiet",
+      "detect": [
+        "%ProgramFiles%\\WindowsApps\\Microsoft.WindowsAppRuntime.2_2.7.2.0_x64__8wekyb3d8bbwe"
+      ]
+    },
+    {
+      "id": "text-grab",
+      "name": "Text Grab",
+      "version": "4.17.1",
+      "category": "strumenti",
+      "license": "MIT",
+      "builtin": true,
+      "description": "Copia il testo da qualsiasi punto dello schermo (OCR locale con Tesseract, italiano e inglese). Win+Shift+T.",
+      "homepage": "https://github.com/TheJoeFin/Text-Grab",
+      "url": "https://github.com/TheJoeFin/Text-Grab/releases/download/v4.17.1/Text-Grab-x64-Self-Contained.zip",
+      "file": "Text-Grab-x64-Self-Contained.zip",
+      "sha256": "7ea933cfad5ee5ccc95d02f2eb42fafd3cba16423af9d6d742289705a7812bf5",
+      "size": 184209863,
+      "install": "zip",
+      "requires": [
+        "windowsappruntime"
+      ],
+      "parts": [
+        {
+          "url": "https://github.com/tesseract-ocr/tessdata_fast/raw/4.1.0/eng.traineddata",
+          "file": "eng.traineddata",
+          "sha256": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2",
+          "size": 4113088,
+          "to": "tessdata\\eng.traineddata"
+        },
+        {
+          "url": "https://github.com/tesseract-ocr/tessdata_fast/raw/4.1.0/ita.traineddata",
+          "file": "ita.traineddata",
+          "sha256": "b8f89e1e785118dac4d51ae042c029a64edb5c3ee42ef73027a6d412748d8827",
+          "size": 2701314,
+          "to": "tessdata\\ita.traineddata"
+        }
+      ],
+      "target": "%ProgramFiles%\\Text-Grab",
+      "files": [
+        {
+          "from": "Text-Grab.exe",
+          "to": "Text-Grab.exe"
+        }
+      ],
+      "stop": "Text-Grab",
+      "shortcut": {
+        "name": "Text Grab",
+        "target": "%ProgramFiles%\\Text-Grab\\Text-Grab.exe"
+      },
+      "detect": [
+        "%ProgramFiles%\\Text-Grab\\Text-Grab.exe"
+      ]
+    },
+    {
+      "id": "krokiet",
+      "name": "Krokiet",
+      "version": "12.0.2",
+      "category": "pulizia",
+      "license": "GPL-3.0",
+      "builtin": true,
+      "description": "Trova file doppi, vuoti, molto grandi e immagini simili (Czkawka).",
+      "homepage": "https://github.com/qarmin/czkawka",
+      "url": "https://github.com/qarmin/czkawka/releases/download/12.0.2/windows_krokiet_on_windows_all_backends.zip",
+      "file": "windows_krokiet_on_windows_all_backends.zip",
+      "sha256": "e1448221dd5df8c79653e25d094ec138150632a7b1929454648e0015ca4066ac",
+      "size": 28726627,
+      "install": "zip",
+      "target": "%ProgramFiles%\\Krokiet",
+      "files": [
+        {
+          "from": "krokiet.exe",
+          "to": "krokiet.exe"
+        }
+      ],
+      "stop": "krokiet",
+      "shortcut": {
+        "name": "Krokiet",
+        "target": "%ProgramFiles%\\Krokiet\\krokiet.exe"
+      },
+      "detect": [
+        "%ProgramFiles%\\Krokiet\\krokiet.exe"
+      ]
+    },
+    {
+      "id": "fluentcleaner",
+      "name": "FluentCleaner",
+      "version": "26.12.26",
+      "category": "pulizia",
+      "license": "MIT",
+      "builtin": true,
+      "description": "Pulizia dei file temporanei con regole leggibili, solo a richiesta.",
+      "homepage": "https://github.com/builtbybel/FluentCleaner",
+      "url": "https://github.com/builtbybel/FluentCleaner/releases/download/26.12.26/FluentCleaner-Classic-net48.zip",
+      "file": "FluentCleaner-Classic-net48.zip",
+      "sha256": "cb811e2ad32f4bbfd636eb338765a672e9747b8588768a968de3914356b4527d",
+      "size": 1083521,
+      "install": "archive",
+      "target": "%ProgramFiles%\\FluentCleaner",
+      "strip": 1,
+      "shortcut": {
+        "name": "FluentCleaner",
+        "target": "%ProgramFiles%\\FluentCleaner\\FluentCleaner.Classic.exe"
+      },
+      "detect": [
+        "%ProgramFiles%\\FluentCleaner\\FluentCleaner.Classic.exe"
+      ]
+    },
+    {
+      "id": "rustdesk",
+      "name": "RustDesk",
+      "version": "1.5.5",
+      "category": "rete",
+      "license": "AGPL-3.0",
+      "builtin": true,
+      "description": "Assistenza e controllo remoto, senza account. Il servizio di accesso non presidiato si attiva dall'app.",
+      "homepage": "https://rustdesk.com/",
+      "url": "https://github.com/rustdesk/rustdesk/releases/download/1.5.5/rustdesk-1.5.5-x86_64.msi",
+      "file": "rustdesk-1.5.5-x86_64.msi",
+      "sha256": "ce62a2b8a9071c295eb7a8661854005caeca502a27d99fee377ebc5e775efa8b",
+      "size": 26865664,
+      "install": "msi",
+      "okCodes": [
+        0
+      ],
+      "rebootCodes": [
+        3010
+      ],
+      "args": "/qn /norestart STOP_SERVICE=\"'Y'\" PRINTER=N LAUNCH_TRAY_APP=N DESKTOPSHORTCUTS=N FIREWALLRULES=0",
+      "post": "--uninstall-service",
+      "detect": [
+        "%ProgramFiles%\\RustDesk\\rustdesk.exe"
+      ]
+    },
+    {
+      "id": "unigetui",
+      "name": "UniGetUI",
+      "version": "2027.1.0",
+      "category": "strumenti",
+      "license": "MIT",
+      "builtin": true,
+      "description": "Interfaccia per winget, pip, npm, cargo e altri. Si apre solo a richiesta.",
+      "homepage": "https://github.com/Devolutions/UniGetUI",
+      "url": "https://github.com/Devolutions/UniGetUI/releases/download/v2027.1.0/UniGetUI.Installer.x64.exe",
+      "file": "UniGetUI.Installer.x64.exe",
+      "sha256": "4e5f6cf2eaebcef1dbf5ef397fd35472d57c23ba06fa08be1b23803cb5982e94",
+      "size": 42314384,
+      "install": "exe",
+      "okCodes": [
+        0
+      ],
+      "rebootCodes": [
+        3010
+      ],
+      "args": "/SP- /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /ALLUSERS /NoWinGet /NoAutoStart",
+      "detect": [
+        "%ProgramFiles%\\UniGetUI\\UniGetUI.exe"
+      ]
+    },
+    {
+      "id": "obsidian",
+      "name": "Obsidian",
+      "version": "1.16.2",
+      "category": "note",
+      "license": "Gratuito, proprietario",
+      "builtin": true,
+      "description": "Note in Markdown, in locale. Installato e non configurato.",
+      "homepage": "https://obsidian.md/",
+      "url": "https://github.com/obsidianmd/obsidian-releases/releases/download/v1.16.2/Obsidian-1.16.2.exe",
+      "file": "Obsidian-1.16.2.exe",
+      "sha256": "7091e2cbb364120d9a217a63c9eb95e09998d19cd888d1a5dced8b6f461d7f4c",
+      "size": 250394528,
+      "install": "exe",
+      "okCodes": [
+        0
+      ],
+      "rebootCodes": [
+        3010
+      ],
+      "args": "/S /allusers",
+      "leftovers": [
+        "%LOCALAPPDATA%\\obsidian-updater"
+      ],
+      "detect": [
+        "%ProgramFiles%\\Obsidian\\Obsidian.exe",
+        "%LOCALAPPDATA%\\Programs\\Obsidian\\Obsidian.exe"
+      ]
+    },
+    {
+      "id": "syncthing",
+      "name": "Syncthing",
+      "version": "2.2.0",
+      "category": "rete",
+      "license": "MPL-2.0",
+      "builtin": true,
+      "description": "Sincronizza cartelle fra i propri dispositivi. Installato spento: si attiva da Orbit, Avvio e servizi.",
+      "homepage": "https://syncthing.net/",
+      "url": "https://github.com/syncthing/syncthing/releases/download/v2.2.0/syncthing-windows-amd64-v2.2.0.zip",
+      "file": "syncthing-windows-amd64-v2.2.0.zip",
+      "sha256": "b1d231de3656f3f0160f0cac88c6652da8e568827971a7b418b2c07de3184315",
+      "size": 14614412,
+      "install": "zip",
+      "target": "%ProgramFiles%\\Syncthing",
+      "files": [
+        {
+          "from": "syncthing-windows-amd64-v2.2.0/syncthing.exe",
+          "to": "syncthing.exe"
+        },
+        {
+          "from": "syncthing-windows-amd64-v2.2.0/LICENSE.txt",
+          "to": "LICENSE.txt"
+        }
+      ],
+      "stop": "syncthing",
+      "firewall": [
+        {
+          "name": "Syncthing TCP",
+          "program": "%ProgramFiles%\\Syncthing\\syncthing.exe",
+          "protocol": "TCP",
+          "port": "22000"
+        },
+        {
+          "name": "Syncthing UDP",
+          "program": "%ProgramFiles%\\Syncthing\\syncthing.exe",
+          "protocol": "UDP",
+          "port": "22000,21027"
+        }
+      ],
+      "detect": [
+        "%ProgramFiles%\\Syncthing\\syncthing.exe"
+      ]
+    },
+    {
       "id": "veeam-agent",
       "name": "Veeam Agent for Microsoft Windows Free",
       "version": "13.2.0.151",
@@ -17,9 +600,16 @@
       "size": 180980040,
       "install": "exe",
       "args": "/silent /accepteula /acceptthirdpartylicenses /acceptlicensingpolicy /acceptrequiredsoftware",
-      "okCodes": [1000],
-      "rebootCodes": [1001, 1101],
-      "detect": ["%ProgramFiles%\\Veeam\\Endpoint Backup\\Veeam.EndPoint.Manager.exe"]
+      "okCodes": [
+        1000
+      ],
+      "rebootCodes": [
+        1001,
+        1101
+      ],
+      "detect": [
+        "%ProgramFiles%\\Veeam\\Endpoint Backup\\Veeam.EndPoint.Manager.exe"
+      ]
     },
     {
       "id": "backrest",
@@ -37,13 +627,26 @@
       "install": "zip",
       "target": "%ProgramFiles%\\Backrest",
       "files": [
-        { "from": "backrest.exe", "to": "backrest.exe" },
-        { "from": "LICENSE", "to": "LICENSE-backrest.txt" }
+        {
+          "from": "backrest.exe",
+          "to": "backrest.exe"
+        },
+        {
+          "from": "LICENSE",
+          "to": "LICENSE-backrest.txt"
+        }
       ],
-      "requires": ["restic"],
+      "requires": [
+        "restic"
+      ],
       "stop": "backrest",
-      "shortcuts": ["Backrest Backup", "Backrest Stop"],
-      "detect": ["%ProgramFiles%\\Backrest\\backrest.exe"]
+      "shortcuts": [
+        "Backrest Backup",
+        "Backrest Stop"
+      ],
+      "detect": [
+        "%ProgramFiles%\\Backrest\\backrest.exe"
+      ]
     },
     {
       "id": "restic",
@@ -61,10 +664,15 @@
       "install": "zip",
       "target": "%ProgramFiles%\\Backrest",
       "files": [
-        { "from": "restic_0.20.0_windows_amd64.exe", "to": "restic.exe" }
+        {
+          "from": "restic_0.20.0_windows_amd64.exe",
+          "to": "restic.exe"
+        }
       ],
       "stop": "restic",
-      "detect": ["%ProgramFiles%\\Backrest\\restic.exe"]
+      "detect": [
+        "%ProgramFiles%\\Backrest\\restic.exe"
+      ]
     },
     {
       "id": "urbackup-client",
@@ -81,9 +689,15 @@
       "size": 8519680,
       "install": "msi",
       "args": "/qn /norestart",
-      "okCodes": [0],
-      "rebootCodes": [3010],
-      "detect": ["%ProgramFiles%\\UrBackup\\UrBackupClient.exe"]
+      "okCodes": [
+        0
+      ],
+      "rebootCodes": [
+        3010
+      ],
+      "detect": [
+        "%ProgramFiles%\\UrBackup\\UrBackupClient.exe"
+      ]
     },
     {
       "id": "hasleo-free",
@@ -100,9 +714,16 @@
       "size": 44003560,
       "install": "exe",
       "args": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-",
-      "okCodes": [0],
-      "rebootCodes": [3010],
-      "detect": ["%ProgramFiles%\\Hasleo\\Hasleo Backup Suite\\bin\\BackupMainUI.exe", "%ProgramFiles%\\Hasleo\\Hasleo Backup Suite\\unins000.exe"]
+      "okCodes": [
+        0
+      ],
+      "rebootCodes": [
+        3010
+      ],
+      "detect": [
+        "%ProgramFiles%\\Hasleo\\Hasleo Backup Suite\\bin\\BackupMainUI.exe",
+        "%ProgramFiles%\\Hasleo\\Hasleo Backup Suite\\unins000.exe"
+      ]
     },
     {
       "id": "veeam-vbr-community",
