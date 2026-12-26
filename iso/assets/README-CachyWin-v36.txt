@@ -1,8 +1,8 @@
 Windows 11 IoT LTSC 2024 - CachyWin v36 (Rust/GPUI Control Center, Zero-Touch Maintenance & Self-Healing)
 ==========================================================================================================
 1) Centro di Controllo & Verificatore Nativo (Rust + GPUI):
-   - Icona Desktop: "CachyWin Control" (lancia C:\Program Files\CachyWin\cachywin-control.exe come Admin).
-   - CLI verifica rapida: cachywin-control.exe --verify [--json --out report.json]
+   - Icona Desktop: "Orbit" (lancia C:\Program Files\CachyWin\orbit.exe come Admin).
+   - CLI verifica rapida: orbit.exe --verify [--json --out report.json]
    - Dashboard: KPI sistema + esito ULTIMO TASK SETTIMANALE (stato, MB recuperati, durata, drift vs golden,
      prossima esecuzione, ultimo self-heal WU) + pulsanti "Esegui Manutenzione Ora" / "Esegui Self-Heal Ora".
    - Toggle grafici inclusi: Stampante (Spooler), Bluetooth, SMB, Hypervisor (WSL2 <-> Bare-Metal),
@@ -18,17 +18,19 @@ Windows 11 IoT LTSC 2024 - CachyWin v36 (Rust/GPUI Control Center, Zero-Touch Ma
        Esito in C:\ProgramData\CachyWin\selfheal-last.json (+ log C:\Windows\Logs\CachyWin-SelfHeal.log).
    - Policy: ExcludeWUDriversInQualityUpdates=1, TargetReleaseVersion=24H2, NoAutoUpdate=0,
      EdgeUpdate lock, System Restore off (DisableSR=1), WPBT bloccato, Device Metadata off, log cap 8 MB.
-   - Esecuzione manuale immediata: CachyWin Control -> "Esegui Manutenzione Ora" oppure
+   - Esecuzione manuale immediata: Orbit -> "Esegui Manutenzione Ora" oppure
      schtasks /Run /TN CachyWin-Maintenance (PowerShell Admin).
 
 3) Suite App Rust & Dev CLI Power Pack (100% offline & gratuita):
    - File Manager   : RustyFiles
    - Task Manager   : Argus (anche Ctrl+Shift+Esc / taskmgr.exe)
    - Terminale GPU  : WezTerm
-   - Ricerca File   : DigUp (AI semantica locale) + Everything
-   - Editor / IDE   : Zed (predefinito su .txt, .md, .json, .rs, .py, .ps1, .yml, .ts)
+   - Barra e Start  : Smooth (Win), senza Explorer; ripristino con CachyWin-Smooth.ps1
+   - Ricerca File   : rust-search (Alt+Spazio) + DigUp (AI semantica locale)
+   - Testo e codice : Blocco note WinRust (testo), Zed (codice)
+   - Audio e video  : Screenbox; PDF: PDFgear; archivi: NanaZip
    - Visualizzatore : Oculante (predefinito immagini .png, .jpg, .bmp, .gif, .avif, .tiff)
-   - Browser        : Helium (predefinito http/https/pdf; Edge e Defender rimossi)
+   - Browser        : Helium (predefinito http/https; Edge e Defender rimossi)
    - Rust CLI (PATH): uv, uvx, sccache, rg, fd, bat, eza, biome, npiperelay
 
 4) Configurazione Cargo veloce (sccache): gia' scritta in %USERPROFILE%\.cargo\config.toml e nel profilo
@@ -47,7 +49,7 @@ Windows 11 IoT LTSC 2024 - CachyWin v36 (Rust/GPUI Control Center, Zero-Touch Ma
 6) Chiusura audit v36 (v36 final):
    - NVIDIA GUID classe display 11ce corretto + NVIDIA Profile Inspector (bin\nvidiaProfileInspector.exe)
      con import silenzioso del profilo .nip solo su GPU NVIDIA.
-   - UsoSvc (Update Orchestrator) su Manual (Windows Update funzionante), Spooler/vmms/WSLService Automatic (Delayed Start). RustyFiles = file manager predefinito (Explorer resta la shell). EdgeCore e System32\Microsoft-Edge-WebView rimossi (~1,25 GB).
-   - PrintScreenKeyForSnippingEnabled=1 (Snipping Tool unico), DoHPolicy=1 (DoH consentito), profilo
+   - UsoSvc (Update Orchestrator) su Manual (Windows Update funzionante), Spooler/vmms/WSLService Automatic (Delayed Start). RustyFiles = file manager predefinito. EdgeCore e System32\Microsoft-Edge-WebView rimossi (~1,25 GB).
+   - Stamp = cattura di Smooth, DoHPolicy=1 (DoH consentito), profilo
      Default ereditato (.wslconfig, .wezterm.lua, .gitconfig, .cargo, menu WezTerm).
-   - CachyWin Control v36 final: 41 check in --verify, profilo energia letto da config.json.
+   - Orbit: profilo energia letto da config.json.

@@ -33,28 +33,15 @@ stessa distanza dal boot (10 e 60 min, KPI uptime del verifier), escludendo il p
 
 ### Shell e compositor
 `dwm.exe` resta: non è rimovibile. **Dalla v40 (decisione del proprietario) la shell è WinRust topbar**, con Explorer di riserva:
-vedi `docs/WINRUST.md`. Supera la scelta della v37 di tenere Explorer.
+vedi `docs/WINRUST.md`. Supera la scelta della v37 di tenere Explorer. **Dalla v42 la barra è Smooth** (`docs/SHELL.md`).
 
 ## 3. App native → alternative
 
-| Funzione | Oggi | Alternativa | Stato |
-|---|---|---|---|
-| Editor di testo semplice | **mancante** (notepad.exe rimosso; fallback Zed) | **Lite XL 2.1.8** (C+Lua, 9 MB privati, 0% CPU a riposo); FerrisPad scartato (CPU a riposo + porta MCP) | **fatto in v39**, config stile blocco note |
-| Editor di codice | Zed (Rust/GPUI) | — | resta |
-| Audio/video | **MPC-HC** 2.8.7 (v38) | — | incluso, 8,7 MB privati in riproduzione |
-| Immagini | Oculante (Rust) + Photo Viewer legacy | — | resta; Photo Viewer legacy da rimuovere (P2) |
-| Terminale | WezTerm (Rust) | — | resta |
-| Task manager | rtaskmgr-win32 (WinRust, v40) | Argus | Argus resta installato |
-| File manager | RustyFiles (Rust) | — | resta; la shell è WinRust topbar (v40) |
-| Ricerca | Everything (+ DigUp) | — | resta |
-| Browser/PDF | Helium | — | resta |
-| Paint / Snipping Tool | capability Microsoft | nessuna alternativa nativa più leggera e matura | restano |
-| Calcolatrice | `calc.exe` presente | — | resta |
+Dalla v42 l'elenco delle app, una per funzione, è in `docs/APPS.md`. Decisioni che restano valide:
 
-Il payload va in `iso/assets/Installers/Apps/` (copiato in `C:\Installers\Apps`). `CachyWin-FileAssoc.ps1 -Install`
-installa ciò che trova (Lite XL, MPC-HC), registra i ProgId in HKLM e unisce le associazioni con quelle di Helium nella policy
-`DefaultAssociationsConfiguration`. Dalla v39 nessun `notepad` viene installato o simulato. `CachyWin-AppConfig.ps1 -Install`
-installa GlazeWM e distribuisce le configurazioni delle app (`iso/assets/windows/appconfig/`).
+- FerrisPad scartato (CPU a riposo e una porta di rete aperta); Lite XL, Everything, 7-Zip e MPC-HC sostituiti nella v42;
+- Paint e Calcolatrice restano: nessuna alternativa nativa più leggera e matura;
+- Photo Viewer legacy da rimuovere (P2).
 
 ## 4. Mappa dei sottosistemi
 
@@ -65,7 +52,7 @@ installa GlazeWM e distribuisce le configurazioni delle app (`iso/assets/windows
 | Task pianificati | 141 → 103 (v38) | rivedere i restanti 103 uno a uno (NGEN .NET, Data Integrity Scan ReFS, Storage Tiers) | P1 |
 | ETW AutoLogger | ≤ 8 attivi (v36) | campionare quali scrivono ancora su disco (`logman query -ets`) | P2 |
 | Driver/minifilter | CldFlt/storqosflt/Ndu off | elenco `fltmc` e driver caricati, con confronto VM vs PC reale | P2 |
-| Shell | WinRust topbar + `cachywin-shell` (v40), Explorer di riserva | E2E da installazione pulita, PC reale, multi-monitor | P0 |
+| Shell | Smooth + `cachywin-shell` (v42), Explorer di riserva | E2E da installazione pulita, PC reale, multi-monitor | P0 |
 | Input (ctfmon, TextInputHost) | resta | necessari per IME, tastiera touch ed emoji | — |
 | Font | 121 MB, hardlink WinSxS | nessuna azione (cancellare non libera nulla) | — |
 | Runtime app (WebView2 122, VCLibs, WindowsAppRuntime) | WebView2 serve a DigUp | aggiornare WebView2 runtime offline (122 è vecchio) oppure DigUp opzionale | P1 |
@@ -235,9 +222,21 @@ Aperto, in ordine:
 4. restic non legge dallo snapshot VSS i file bloccati in esclusiva (li salta e li segnala): ricontrollare con le prossime versioni.
 5. Facoltativo: Veeam Backup & Replication Community Edition su una VM dedicata, se i PC da proteggere aumentano (`docs/BACKUP.md`).
 
-## 8. Backlog prioritizzato
+## 8. Smooth, Orbit e nuove app (v42, sviluppo finito; ISO da costruire)
 
-- **P0** Misura RAM con desktop + GlazeWM attivo · E2E clean install v39 · prova di GlazeWM in una sessione desktop.
+Fatto e provato su VM 9002: `docs/SHELL.md`, `docs/APPS.md`, `docs/SERVICES.md`, `docs/DEV_NAS.md`, `CHANGELOG.md`.
+
+Aperto, in ordine:
+1. **Build, verifica ed E2E da installazione pulita** (normale, golden, netinstall). Prima liberare spazio sull'host: servono ~38 GB per la
+   ISO normale, ce ne sono ~28.
+2. La USB passa da 6,7 a ~8,6 GB: serve una chiavetta da 16 GB. Per restare sotto gli 8 GB, spostare sull'App Store le app più pesanti
+   (Filee con i motori 298 MB, Upscayl 249, Obsidian 239).
+3. PC reale: Upscayl con una GPU, più monitor e Win+P, scala oltre il 100%, anti-cheat.
+4. NAS vero: `--dev-link` su SMB e iSCSI.
+5. Prima pubblicazione degli aggiornamenti su GitHub (credenziali assenti, come nella v41).
+
+## 9. Backlog prioritizzato
+
 - **P1** Revisione dei 103 task rimanenti · WebView2 runtime aggiornato · tempo di boot · verifica che il CLR non si carichi più.
 - **P2** `wslsettings` · servizi rimanenti con test · AutoLogger/minifilter · rimozione Photo Viewer legacy.
 - **P3** SystemApps residue · WDAC audit · Nushell opzionale.

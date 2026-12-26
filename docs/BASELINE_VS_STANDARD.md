@@ -2,7 +2,7 @@
 
 Base di partenza: `en-us_windows_11_iot_enterprise_ltsc_2024_x64_dvd_f6b14814.iso` (build 26100.1742),
 poi micro-win/ReviOS come base debloated. Tutto ciò che segue è **in aggiunta** a quella base ed è
-tracciato nelle versioni v12 → v36.
+tracciato nelle versioni v12 → v42.
 
 ## A. Installazione e boot
 - ISO ibrida UEFI+BIOS con `efisys_noprompt.bin` (zero "premi un tasto"), GRUB chainloader UEFI,
@@ -18,7 +18,7 @@ tracciato nelle versioni v12 → v36.
 ## B. Debloat / OS surface (hive offline + ReviOS 26.10 CLI)
 - Rimossi: Edge, OneDrive, Defender (servizi+residui), Teams, Xbox, Photos, DevHome, YourPhone,
   telemetria/CEIP, AI (Windows Copilot components), Windows Media Player legacy, IE, VBSCRIPT, PowerShell ISE,
-  OCR/Speech/TTS/Handwriting, OneSync, Print Management Console, Wallpapers extended, Notepad (v39: nessun Notepad/Notepad++; testo semplice = Lite XL, codice = Zed), Windows Media Player legacy (v39: feature `MediaPlayback` disattivata, player = MPC-HC),
+  OCR/Speech/TTS/Handwriting, OneSync, Print Management Console, Wallpapers extended, Notepad (v39: nessun Notepad/Notepad++; testo semplice = Blocco note di WinRust, codice = Zed), Windows Media Player legacy (v39: feature `MediaPlayback` disattivata, player = Screenbox),
   16 font CJK (244.8 MB), 12 capability DISM (rc=0), WinSxS AI components, vari task pianificati rumorosi.
 - `SearchHost.exe` rinominato (0 processi), `VBS/Secure System` disattivato ma Hyper-V/WSL2/Docker funzionanti.
 - Per-user services (`CDPUserSvc`, `WpnUserService`, `OneSyncSvc`, …) su Disabled; `SvcHostSplitThresholdInKB=64 GB`
@@ -44,9 +44,12 @@ tracciato nelle versioni v12 → v36.
   già importato (`Sense.Client` è un pacchetto CBS permanente: non rimovibile, `0x800f0825`).
 - v38 task pianificati: 45 task di funzioni rimosse/inutilizzate disattivati (non cancellati) da `CachyWin-MemoryProfile.ps1` (attivi 141 -> 103 su VM 9002); WU/USO, ora, licenze, TPM, certificati, TRIM, WinRE e WWAN/Wi-Fi restano attivi.
 - v38 associazioni file: `CachyWin-FileAssoc.ps1` registra in HKLM testo/codice/immagini/media e unisce le voci di Helium in `C:\ProgramData\CachyWin\DefaultAssoc.xml` (policy `DefaultAssociationsConfiguration`); ripara `txtfile` e i verbi Edit di .bat/.cmd/.reg/.inf rimasti puntati a notepad.exe assente.
-- v40 shell: **WinRust topbar** al posto di Explorer per l'utente di setup, tramite `cachywin-shell.exe` in `HKCU\...\Winlogon\Shell` (Explorer resta di riserva); `taskmgr.exe` -> `rtaskmgr-win32`. Dettagli in `docs/WINRUST.md`.
+- v40-v41 shell: **WinRust topbar** al posto di Explorer per l'utente di setup, tramite `cachywin-shell.exe` in `HKCU\...\Winlogon\Shell` (Explorer resta di riserva); `taskmgr.exe` -> `rtaskmgr-win32`. Dettagli in `docs/WINRUST.md`.
 - v40 disco: LZX sulle cartelle statiche delle app (`CachyWin-DiskCompact.ps1`); WinSxS e `Windows\` esclusi (install pulita: C: 11,95 → 10,01 GB, +205 MB LZX su 15/15 cartelle).
-- v39 app preconfigurate: `CachyWin-AppConfig.ps1` (policy Helium Memory Saver massimo + zen/tab verticali, Zed, WezTerm, Lite XL, GlazeWM) per l'utente di setup e `C:\Users\Default`; **GlazeWM** (tiling WM Rust) avviato a ogni logon; **Lite XL** editor di testo per tutti i giorni.
+- **v42 shell: Smooth 0.5.0** con `cachywin-shell` 0.4.1, senza Explorer; Explorer pronto come riserva (`docs/SHELL.md`). `taskmgr.exe` -> Argus.
+- v42 servizi: altri cinque spenti (`docs/SERVICES.md`). Strumento di cattura di Windows rimosso.
+- v42 aspetto: cinque temi e cinque sfondi (`CachyWin-Theme.ps1`), predefinito "Fluent Dark + vetro"; il tema decide anche la trasparenza.
+- v39 app preconfigurate: `CachyWin-AppConfig.ps1` (policy Helium Memory Saver massimo + zen/tab verticali, Zed, WezTerm, GlazeWM) per l'utente di setup e `C:\Users\Default`; **GlazeWM** (tiling WM Rust) avviato a ogni logon.
 - `CachyWin-Optimizer.exe` (v38: **Rust**, exe 0,2 MB, ~1 MB privati invece dei ~15 MB della build .NET; sorgente `control/cachywin-optimizer`, il `.cs` resta come ripiego): AC=Ultimate Performance + timer 0.5 ms + SmartTrim
   (EmptyWorkingSet app in background) + EcoQoS; DC=Bilanciato e timer rilasciato.
 - `SeLockMemoryPrivilege` concesso (large pages 2 MB); `StorNVMe` IdlePowerMode=0, IoLatencyCap=0,
@@ -63,9 +66,11 @@ tracciato nelle versioni v12 → v36.
 
 ## D. App e toolchain (100% offline nella ISO)
 - Browser: Helium (default http/https/pdf via UserChoice+GPO), Edge assente.
-- Rust/GPUI: **CachyWin Control** (v39 / 0.39.2, Rust + GPUI 0.2.2, 4 tab, toggle, verify CLI, manutenzione),
+- Rust/GPUI: **Orbit** (ex CachyWin Control, 0.43.0, Rust + GPUI 0.2.2, dieci pagine, verify CLI),
   **Argus** (task manager, sostituisce Taskmgr via IFEO), **RustyFiles**, **DigUp**, **Zed** (editor default),
-  **WezTerm**, **Oculante**, **Everything** (ricerca), 7-Zip, Git, Node.js, Python 3.14, QEMU-GA.
+  **WezTerm**, **Oculante**, Git, Node.js, Python 3.14, QEMU-GA.
+- v42, dal catalogo offline (`docs/APPS.md`): Smooth, Starship, Screenbox, NanaZip, FluentWeather, PDFgear, LosslessCut, LocalSend, Upscayl, Filee,
+  Text Grab, Krokiet, FluentCleaner, RustDesk, UniGetUI, Obsidian, Syncthing. Tolti Lite XL, Everything, 7-Zip, MPC-HC.
 - Rust Dev Pack in `C:\Program Files\CachyWin\bin` + PATH: uv, uvx, sccache, rg, fd, bat, eza, biome, npiperelay.
 - WSL2/Docker: feature Hyper-V/Containers/VirtualMachinePlatform/WSL pre-abilitate, script `Setup-WSL2-Docker.sh`,
   `wsl.conf.template`, `.wslconfig` dinamico (memoria = 50% RAM), Dev Drive ReFS opzionale, large pages.
@@ -77,7 +82,7 @@ tracciato nelle versioni v12 → v36.
 - Dashboard GPUI: esito ultimo task settimanale + drift + prossima esecuzione + self-heal.
 - v41: updater firmato dei componenti CachyWin (`docs/UPDATES.md`), task settimanale `CachyWin-UpdateCheck`; backup a richiesta con
   Veeam Agent Free e restic/Backrest (`docs/BACKUP.md`), non inclusi nella ISO; icone del desktop disegnate da `cachywin-shell` e
-  collegamenti Web (`docs/WINRUST.md`).
+  collegamenti Web (`docs/SHELL.md`).
 
 ## F. Metriche verificate (VM 9002, 4 GB RAM, 40 GB disco)
 

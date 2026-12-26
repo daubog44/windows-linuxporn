@@ -3,6 +3,45 @@
 Documentazione tecnica completa delle modifiche, degli script, delle chiavi di registro e dei benchmark verificati end-to-end in ambiente Proxmox/KVM (VM `9002`, installazione 100% offline con `link_down=1` e zero interazioni manuali).
 
 ---
+## v42 (in sviluppo, 2026-12-26) - Smooth al posto della barra WinRust, Orbit, 19 pacchetti offline, temi
+
+Sviluppo finito e provato su VM 9002 copiando i file su una v41 installata. **ISO non ancora costruita, E2E da installazione pulita non
+eseguita.** Orbit **0.43.0**, cachywin-shell **0.4.1**, Smooth **0.5.0**.
+
+**Barra e scrivania** (`docs/SHELL.md`)
+- **Smooth** è la barra, con Start, Alt+Tab, impostazioni rapide, appunti e cattura dello schermo. `cachywin-shell` tiene la sessione senza
+  Explorer: sfondo, icone, Win+E/D/I/P, Win+Ctrl+T, Win+Maiusc+T. Tre modi con `CachyWin-Smooth.ps1`: `hybrid`, `explore`, `rollback`.
+- Win+P ha un menu proprio (il pannello di Windows non compare senza Explorer). Una finestra fissata in primo piano ci resta anche con GlazeWM.
+- **Starship** solo in WezTerm: il primo prompt passa da 1105 a 1495 ms. Altrove con `CACHYWIN_STARSHIP=1`.
+
+**Orbit** (ex CachyWin Control): dieci pagine, 19 ottimizzazioni con stato e annullamento, avvii automatici e servizi, App Store, backup, temi,
+scorciatoie con ricerca, PC sveglio, cartella Dev su un altro disco o NAS, rapporto diagnostico. Riga di comando: tutte le opzioni precedenti
+più `--tweaks`, `--tweak`, `--undo`, `--awake`, `--awake-stop`, `--dev-link`. `cachywin-control.exe` resta come copia identica.
+
+**App** (`docs/APPS.md`)
+- 19 pacchetti offline dal catalogo, ognuno con SHA-256: Smooth, Starship, RustyFiles 1.3.4, Screenbox, NanaZip, FluentWeather, PDFgear,
+  LosslessCut, LocalSend, Upscayl, Filee con i motori, Text Grab con OCR italiano, Krokiet, FluentCleaner, RustDesk, UniGetUI, Obsidian,
+  Syncthing, Windows App Runtime.
+- Tolti Lite XL, Everything, 7-Zip, MPC-HC, Strumento di cattura. WinRust: otto componenti; il suo Blocco note apre i file di testo.
+- App predefinite impostate come le vuole Windows: 130 associazioni.
+- FluentInfo non incluso: esiste solo nel Microsoft Store.
+
+**Sistema**
+- Cinque servizi spenti in più (`docs/SERVICES.md`). Il tema decide la trasparenza. `Desktop\Dev` è un collegamento a `%USERPROFILE%\Dev`.
+- Corretto: un lettore CD o di schede vuoto non è più scambiato per una lettera fantasma (sui PC reali dava FAIL e la lettera veniva tolta).
+- `CachyWin-AppConfig.ps1` rinnova i modelli delle versioni precedenti che l'utente non ha mai modificato.
+- Updater: indice con Orbit e temi; passaggio dalla v41 provato (`docs/UPDATES.md`).
+
+**Build**: `scripts/fetch-apps.sh` scarica e verifica le app nella cache dell'host; `build-v36.sh` calcola la FAT32 sui file veri (~8,6 GB,
+**chiavetta da 16 GB**) e si ferma prima di iniziare se manca spazio; `verify-v36.sh`, `e2e-test.sh`, golden e netinstall aggiornati.
+
+**Misure su VM 9002** (4 GB, a 10 minuti dall'avvio): RAM 926 MB e 60 processi con tutte le app installate (v41: 932 MB, 62). `orbit --verify`
+**PASS=71 WARN=0 FAIL=0**. Manutenzione ok, deriva 0, 421 s la prima volta perché comprime le nuove app (2,1 GB recuperati). Self-heal ok, 15/15.
+Test Rust: Orbit 21/21, cachywin-shell 16/16. Prova a secco di payload, FAT32 e layer ISO9660 sull'host riuscita: 27 file su 27.
+
+**Non provato**: Upscayl (serve una GPU con Vulkan), Pandoc dentro Filee, PC reale, più monitor, NAS vero.
+
+---
 ## v41 (2026-12-26) - Updater firmato, backup a due livelli, icone sul desktop, audit delle app
 
 Rilasciata: ISO normale universale, golden VM-optimized e netinstall, con l'helper di licenza offline del proprietario

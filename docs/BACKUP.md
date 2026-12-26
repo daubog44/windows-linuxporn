@@ -10,7 +10,7 @@ Due livelli, perche' rispondono a due guasti diversi:
 | Frequenza consigliata | settimanale | giornaliera (12:30, o appena il PC e' acceso) |
 | Ripristina Windows da zero | si' | **no** |
 
-Nessuno dei due e' nella ISO: si installano a richiesta da CachyWin Control, pagina **Backup & App Store** (URL ufficiali, SHA256
+Nessuno dei due e' nella ISO: si installano a richiesta da Orbit, pagina **Backup e ripristino** (URL ufficiali, SHA256
 verificato, nessun account). Finche' non si configurano, `--verify` li segnala come "non configurato", senza errore.
 
 ## Preparazione
@@ -40,7 +40,7 @@ Backrest e' l'interfaccia web di restic: cronologia, ripristino dei file, piani,
 in Backrest (cartelle, esclusioni, conservazione, repository) vale quindi anche per il task, tranne l'orario, che sta nel task.
 
 - **Backrest Backup** (desktop e Start): accende il server, apre `http://127.0.0.1:9898/` nel browser.
-- Si spegne **da solo dopo 15 minuti** senza richieste (la pagina lasciata aperta non conta) oppure con **Backrest Stop** (Start o CachyWin Control).
+- Si spegne **da solo dopo 15 minuti** senza richieste (la pagina lasciata aperta non conta) oppure con **Backrest Stop** (Start o Orbit).
 - **Non si spegne mai durante un backup, un ripristino, un prune o un check**, nemmeno con il browser chiuso o dopo Backrest Stop: aspetta la
   fine, poi il conto riparte. Controlla sia i processi figli di Backrest sia le operazioni in corso nella sua API.
 - Gira senza privilegi elevati e risponde solo a questo PC. Diario: `%LOCALAPPDATA%\CachyWin\backrest-ui.log`.
@@ -53,7 +53,7 @@ in Backrest (cartelle, esclusioni, conservazione, repository) vale quindi anche 
 
 Misure su VM 9002 (4 GB, 2026-12-26), memoria come working set / privata:
 
-| Situazione | Backrest | Sorvegliante (`cachywin-control`) | restic |
+| Situazione | Backrest | Sorvegliante (`orbit`) | restic |
 |---|---|---|---|
 | A riposo (Backrest spento) | 0 processi | 0 processi | 0 processi |
 | Acceso, pagina ferma | 27 / 10-13 MB, CPU 0,16% in tutto | 19 / 1-2 MB | - |

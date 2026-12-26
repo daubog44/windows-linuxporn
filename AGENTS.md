@@ -7,10 +7,10 @@ MicroWin/ReviOS 26.10 base layers, then all CachyWin v12â†’v36 changes).
 ## Mandatory rules for every agent / every release
 
 1. **Every update MUST update the GPUI app too.**
-   - The control center lives in `control/cachywin-control` (Rust + GPUI 0.2.2, binary `cachywin-control.exe`).
+   - The control center lives in `control/cachywin-control` (**Orbit**, Rust + GPUI 0.2.2, binary `orbit.exe`; `cachywin-control.exe` is an identical compatibility copy).
    - Any new feature, policy, task or status must be reflected in `src/audit.rs` (checks / metrics),
      `src/main.rs` (UI/CLI) and the version string/title.
-   - Rebuild `cachywin-control.exe`, replace `iso/assets/tools/cachywin-control.exe` and bump
+   - Rebuild `orbit.exe`, replace `iso/assets/tools/orbit.exe` and `iso/assets/tools/cachywin-control.exe` (same file) and bump
      `Cargo.toml` version. Never ship an ISO with a stale verifier binary.
    - The Dashboard MUST keep showing the **last weekly maintenance task result**
      (`C:\ProgramData\CachyWin\maintenance-last.json`), drift additions, next run time and last self-heal.
@@ -28,7 +28,7 @@ MicroWin/ReviOS 26.10 base layers, then all CachyWin v12â†’v36 changes).
    - **Universal ISO:** must work on real PCs and VMs alike (hardware-agnostic, no tweaks that only make
      sense on VM 9002 / the lab, no machine-specific hardcoding, no dependency on a particular disk/CPU/NIC).
      Regressions on physical hardware are release blockers.
-4. **Update the verification suite** (`iso/verify-v36.sh`, `cachywin-control --verify`, `scripts/e2e-test.sh`)
+4. **Update the verification suite** (`iso/verify-v36.sh`, `orbit --verify`, `scripts/e2e-test.sh`)
    for every new feature. A release is valid only if a clean offline install passes `--verify` with FAIL=0
    and maintenance/self-heal tasks run and write their JSON state.
 5. **Release pipeline:** run `scripts/release.sh <version>` (on Proxmox) â€” it syncs the repo, builds ISO,
@@ -61,7 +61,7 @@ MicroWin/ReviOS 26.10 base layers, then all CachyWin v12â†’v36 changes).
 
 - `iso/` â€” ISO build/verify scripts (`build-v36.sh`, `verify-v36.sh`) + payload (`assets/`).
   `iso/assets/` maps directly to `sources/$OEM$/$1/...` on the ISO: `windows/` â†’ `Program Files/CachyWin/`,
-  `V36-AutoSetup.ps1` â†’ `Windows/Setup/Scripts/V30-AutoSetup.ps1`, `tools/cachywin-control.exe`.
+  `V36-AutoSetup.ps1` â†’ `Windows/Setup/Scripts/V30-AutoSetup.ps1`, `tools/orbit.exe`.
 - `control/cachywin-control/` â€” Rust + GPUI control center & CLI verifier (`--verify [--json --out f]`).
 - `golden/` â€” golden image capture/build automation.
 - `scripts/` â€” release, sync, e2e test helpers.
