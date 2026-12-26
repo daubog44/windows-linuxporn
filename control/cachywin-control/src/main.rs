@@ -2,6 +2,8 @@
 
 mod actions;
 mod audit;
+mod backup;
+mod update;
 
 use actions::{read_toggle_states, ToggleStates};
 use audit::{run_full_audit, AuditReport, CheckStatus};
@@ -16,6 +18,8 @@ enum Tab {
     Toggles,
     DevWsl,
     HardwareUefi,
+    Updates,
+    BackupStore,
 }
 
 struct ControlApp {
@@ -24,6 +28,11 @@ struct ControlApp {
     toggles: ToggleStates,
     status_msg: String,
     status_err: bool,
+    /// Operazione in corso in background (un solo lavoro lungo alla volta).
+    busy: bool,
+    updates: update::State,
+    update_cfg: update::Config,
+    catalog: Vec<backup::CatalogItem>,
 }
 
 impl ControlApp {
@@ -32,14 +41,25 @@ impl ControlApp {
             tab: Tab::Dashboard,
             report: run_full_audit(),
             toggles: read_toggle_states(),
-            status_msg: "Audit iniziale completato â€” tutte le verifiche eseguite in locale.".into(),
+            status_msg: "Audit iniziale completato — tutte le verifiche eseguite in locale.".into(),
             status_err: false,
+            busy: false,
+            updates: update::load_state(&update::Env::system()),
+            update_cfg: update::load_config(&update::Env::system()),
+            catalog: backup::catalog(),
         }
     }
 
     fn refresh(&mut self) {
         self.report = run_full_audit();
         self.toggles = read_toggle_states();
+        self.reload_updates();
+    }
+
+    fn reload_updates(&mut self) {
+        self.updates = update::load_state(&update::Env::system());
+        self.update_cfg = update::load_config(&update::Env::system());
+        self.catalog = backup::catalog();
     }
 
     fn apply_action(&mut self, res: Result<String, String>) {
@@ -117,6 +137,194 @@ impl ControlApp {
                 cx.notify();
             }))
             .child(label.to_string())
+    }
+
+    /// Come `action_btn`, ma il lavoro gira fuori dal thread della finestra (download, installazioni).
+    fn job_btn(
+        &self,
+        id: impl Into<gpui::ElementId>,
+        label: &str,
+        active: bool,
+        started: &str,
+        cx: &mut Context<Self>,
+        job: impl Fn() -> Result<String, String> + Clone + Send + 'static,
+    ) -> gpui::AnyElement {
+        let started = started.to_string();
+        let on = active && !self.busy;
+        div()
+            .id(id)
+            .px_2p5()
+            .py_1()
+            .rounded_sm()
+            .cursor_pointer()
+            .bg(if on { rgb(0x0f766e) } else { rgb(0x232a36) })
+            .border_1()
+            .border_color(if on { rgb(0x2dd4bf) } else { rgb(0x364152) })
+            .text_xs()
+            .text_color(if self.busy { rgb(0x64748b) } else { rgb(0xf0fdfa) })
+            .on_click(cx.listener(move |this, _ev, _w, cx| {
+                if this.busy {
+                    return;
+                }
+                this.busy = true;
+                this.status_msg = started.clone();
+                this.status_err = false;
+                cx.notify();
+                let job = job.clone();
+                cx.spawn(async move |this, cx| {
+                    let res = cx.background_executor().spawn(async move { job() }).await;
+                    let _ = this.update(cx, |this, cx| {
+                        this.busy = false;
+                        this.status_err = res.is_err();
+                        this.status_msg = res.unwrap_or_else(|e| e);
+                        this.reload_updates();
+                        cx.notify();
+                    });
+                })
+                .detach();
+            }))
+            .child(label.to_string())
+            .into_any_element()
+    }
+
+    fn render_updates(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        let admin = self.report.metrics.is_admin;
+        let ck = self.updates.last_check.clone().unwrap_or_default();
+        let pending = ck.pending();
+        let last_apply = self.updates.last_apply.clone();
+        let can_undo = last_apply.as_ref().is_some_and(|t| matches!(t.status.as_str(), "ok" | "applying"));
+        let next_channel = if self.update_cfg.channel == "stable" { "beta" } else { "stable" };
+        let auto = self.update_cfg.auto_apply;
+        // prima del primo controllo: i componenti installati, senza una versione disponibile da confrontare
+        let rows: Vec<update::Row> = if ck.components.is_empty() {
+            update::installed(&update::Env::system(), &self.updates)
+                .into_values()
+                .map(|c| update::Row { name: c.id.clone(), id: c.id, current: c.version, available: "-".into(), size: 0, status: String::new() })
+                .collect()
+        } else {
+            ck.components.clone()
+        };
+        let list = rows.into_iter().enumerate().map(|(i, r)| {
+            let (color, txt) = match r.status.as_str() {
+                "up-to-date" => (0x34d399, "Aggiornato"),
+                "update" => (0xfbbf24, "Aggiornamento disponibile"),
+                "modified" => (0xf87171, "File modificati (usa Ripara)"),
+                "newer" => (0x38bdf8, "Piu' recente del canale"),
+                "blocked" => (0xf87171, "Richiede un CachyWin Control piu' nuovo"),
+                "unsupported" => (0x94a3b8, "Aggiornamento manuale"),
+                _ => (0x94a3b8, "Non ancora controllato"),
+            };
+            div()
+                .id(("upd-row", i))
+                .flex()
+                .items_center()
+                .justify_between()
+                .px_3()
+                .py_2()
+                .rounded_sm()
+                .bg(if i % 2 == 0 { rgb(0x151922) } else { rgb(0x181c26) })
+                .child(div().w(px(340.)).text_sm().text_color(rgb(0xe2e8f0)).child(r.name))
+                .child(div().w(px(150.)).text_xs().text_color(rgb(0x94a3b8)).child(format!("Installata: {}", r.current)))
+                .child(div().w(px(150.)).text_xs().text_color(rgb(0xdbeafe)).child(format!("Disponibile: {}", r.available)))
+                .child(div().w(px(240.)).text_xs().text_color(rgb(color)).child(txt))
+        });
+        let check_txt = if ck.at.is_empty() {
+            "Ultimo controllo: mai".to_string()
+        } else if ck.ok {
+            format!("Ultimo controllo: {} — versione {} del {}, {} aggiornamenti", ck.at.replace('T', " "), ck.version, ck.released_at, pending)
+        } else {
+            format!("Ultimo controllo: {} non riuscito — {}", ck.at.replace('T', " "), ck.error)
+        };
+        let apply_txt = match &last_apply {
+            None => "Ultima applicazione: mai".to_string(),
+            Some(t) => format!("Ultima applicazione: {} {} [{}] {}", t.finished_at.replace('T', " "), t.status, t.components.join(", "), t.error),
+        };
+        div()
+            .flex()
+            .flex_col()
+            .flex_1()
+            .min_h_0()
+            .gap_3()
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap_1()
+                    .p_3()
+                    .rounded_md()
+                    .bg(rgb(0x181c24))
+                    .border_1()
+                    .border_color(rgb(0x283040))
+                    .child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .justify_between()
+                            .child(div().text_sm().font_weight(gpui::FontWeight::BOLD).text_color(rgb(0x2dd4bf)).child(format!("Aggiornamenti CachyWin — canale {}", self.update_cfg.channel)))
+                            .child(
+                                div()
+                                    .flex()
+                                    .gap_2()
+                                    .child(self.job_btn("upd-check", "Controlla", true, "Controllo aggiornamenti in corso...", cx, || job_check()))
+                                    .child(self.job_btn("upd-apply", "Applica", admin && pending > 0, "Download, verifica e applicazione in corso...", cx, || job_apply(false)))
+                                    .child(self.job_btn("upd-repair", "Ripara", false, "Verifica e ripristino dei file modificati...", cx, || job_apply(true)))
+                                    .when(can_undo, |el| el.child(self.job_btn("upd-undo", "Annulla ultimo", false, "Ripristino dei file precedenti...", cx, || job_rollback()))),
+                            ),
+                    )
+                    .child(div().text_xs().text_color(if ck.error.is_empty() { rgb(0x94a3b8) } else { rgb(0xfca5a5) }).child(check_txt))
+                    .child(div().text_xs().text_color(rgb(0x94a3b8)).child(apply_txt))
+                    .when(!ck.notes.is_empty(), |el| el.child(div().text_xs().text_color(rgb(0xcbd5e1)).child(format!("Novita': {}", ck.notes))))
+                    .when(!admin, |el| el.child(div().text_xs().text_color(rgb(0xfbbf24)).child("Per applicare o annullare serve 'Riavvia come Admin'."))),
+            )
+            .child(div().id("upd-scroll").flex().flex_col().flex_1().min_h_0().overflow_y_scroll().gap_1().children(list))
+            .child(self.toggle_row(
+                "Applicazione automatica",
+                "Il controllo e' settimanale. Di norma si applica a mano; attivandola lo fa il controllo settimanale.",
+                if auto { "Attiva" } else { "Solo controllo" },
+                vec![
+                    self.job_btn("upd-auto", if auto { "Disattiva" } else { "Attiva" }, false, "Salvataggio...", cx, move || job_config(|c| c.auto_apply = !auto)),
+                    self.job_btn("upd-chan", if next_channel == "beta" { "Passa a beta" } else { "Passa a stable" }, false, "Salvataggio...", cx, move || job_config(|c| c.channel = next_channel.to_string())),
+                ],
+            ))
+    }
+
+    fn render_backup(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        let b = &self.report.backup;
+        let level = |title: &str, l: &backup::Level, desc: &str, btns: Vec<gpui::AnyElement>| {
+            self.toggle_row(&format!("{title}: {}", l.summary()), desc, l.badge(), btns).into_any_element()
+        };
+        let levels = [
+            level("Livello 1, immagine di sistema", &b.image, "Tutto il PC, ripristinabile da zero con la chiavetta di ripristino (Veeam Agent Free).", vec![
+                self.job_btn("bk-img", "Configura", true, "Procedura guidata aperta.", cx, || backup::open_guided("-SetupImage")),
+                self.job_btn("bk-img-run", "Esegui ora", false, "Backup immagine in corso (puo' durare molto)...", cx, || backup::run("-RunImage")),
+                self.job_btn("bk-media", "Crea ISO di ripristino", false, "Creazione dell'ISO di ripristino...", cx, || backup::run("-RecoveryMedia")),
+            ]),
+            level("Livello 2, file e documenti", &b.files, "Versioni cifrate dei tuoi file su NAS, USB o cloud (Kopia).", vec![
+                self.job_btn("bk-files", "Configura", true, "Procedura guidata aperta.", cx, || backup::open_guided("-SetupFiles")),
+                self.job_btn("bk-files-run", "Esegui ora", false, "Backup dei file in corso...", cx, || backup::run("-RunFiles")),
+            ]),
+        ];
+        let items = self.catalog.iter().enumerate().map(|(i, c)| {
+            let (id, id2) = (c.id.clone(), c.id.clone());
+            let state = if c.installed { "Installato" } else if c.doc_only { "Solo documentazione" } else { "Non installato" };
+            let mut btns = Vec::new();
+            if !c.installed && !c.doc_only {
+                btns.push(self.job_btn(("st-inst", i), "Installa", c.primary, "Download, verifica SHA256 e installazione...", cx, move || backup::store("-Install", &id)));
+            }
+            btns.push(self.job_btn(("st-web", i), "Sito", false, "Apertura del sito ufficiale...", cx, move || backup::store("-Open", &id2)));
+            self.toggle_row(&format!("{} {} — {}", c.name, c.version, c.license), &c.description, state, btns).into_any_element()
+        });
+        div()
+            .id("backup-scroll")
+            .flex()
+            .flex_col()
+            .flex_1()
+            .min_h_0()
+            .overflow_y_scroll()
+            .gap_2()
+            .children(levels)
+            .child(div().pt_2().text_sm().font_weight(gpui::FontWeight::BOLD).text_color(rgb(0x2dd4bf)).child("App Store CachyWin (a richiesta, URL ufficiali e hash verificati)"))
+            .children(items)
     }
 
     fn render_dashboard(&self, cx: &mut Context<Self>) -> impl IntoElement {
@@ -198,7 +406,7 @@ impl ControlApp {
                                     .flex()
                                     .items_center()
                                     .gap_2()
-                                    .child(div().text_sm().font_weight(gpui::FontWeight::BOLD).text_color(rgb(0x2dd4bf)).child("Manutenzione Zero-Touch & Self-Healing (v40)"))
+                                    .child(div().text_sm().font_weight(gpui::FontWeight::BOLD).text_color(rgb(0x2dd4bf)).child("Manutenzione Zero-Touch & Self-Healing (v41)"))
                                     .child(div().px_2().py_0p5().rounded_sm().bg(rgb(0x0f172a)).text_xs().text_color(rgb(st_color)).child(format!("Ultimo task: {} ({})", mt.status, mt.last_run))),
                             )
                             .child(
@@ -232,9 +440,34 @@ impl ControlApp {
                         div()
                             .text_xs()
                             .text_color(rgb(0x64748b))
-                            .child(format!("Self-Healing Windows Update (Event 19/43): ultimo {} â€” servizi ripristinati {}", mt.selfheal_last, mt.selfheal_restored)),
+                            .child(format!("Self-Healing Windows Update (Event 19/43): ultimo {} — servizi ripristinati {}", mt.selfheal_last, mt.selfheal_restored)),
                     )
-            })            .child(
+            })
+            .child({
+                let u = &self.report.updates;
+                let b = &self.report.backup;
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap_1()
+                    .px_3()
+                    .py_2()
+                    .rounded_md()
+                    .bg(rgb(0x181c24))
+                    .border_1()
+                    .border_color(rgb(0x283040))
+                    .text_xs()
+                    .child(
+                        div()
+                            .flex()
+                            .gap_4()
+                            .child(div().text_color(rgb(if u.pending > 0 { 0xfbbf24 } else { 0x34d399 })).child(format!("Aggiornamenti: {} disponibili", u.pending)))
+                            .child(div().text_color(rgb(0x94a3b8)).child(format!("Ultimo controllo: {}", u.last_check)))
+                            .child(div().text_color(rgb(0x94a3b8)).child(format!("Ultima applicazione: {}", u.last_apply))),
+                    )
+                    .child(div().text_color(rgb(if b.needs_attention() { 0xfbbf24 } else { 0x94a3b8 })).child(format!("Backup: immagine {} | file {}", b.image.summary(), b.files.summary())))
+            })
+            .child(
                 div()
                     .flex()
                     .items_center()
@@ -334,7 +567,7 @@ impl ControlApp {
             ))
             .child(self.toggle_row(
                 "Bluetooth (bthserv)",
-                "Su Manual occupa 0 MB finchÃ© non colleghi auricolari, controller o periferiche BT.",
+                "Su Manual occupa 0 MB finché non colleghi auricolari, controller o periferiche BT.",
                 &t.bluetooth,
                 vec![
                     self.action_btn("bt-man", "Manual", t.bluetooth == "Manual", cx, |s| { let r = actions::toggle_service("bthserv", "manual"); s.apply_action(r); }).into_any_element(),
@@ -399,7 +632,7 @@ impl ControlApp {
             ))
             .child(self.toggle_row(
                 "Compositor DWM: Trasparenze & MPO",
-                "Trasparenze OFF riducono VRAM/RAM DWM; MPO OFF puÃ² eliminare stutter su alcune GPU (richiede riavvio).",
+                "Trasparenze OFF riducono VRAM/RAM DWM; MPO OFF può eliminare stutter su alcune GPU (richiede riavvio).",
                 if t.mpo_disabled { "MPO Off" } else { "MPO On" },
                 vec![
                     self.action_btn("tr-off", "Trasparenze OFF", t.transparency_off, cx, |s| { let next = !s.toggles.transparency_off; let r = actions::toggle_transparency(next); s.apply_action(r); }).into_any_element(),
@@ -453,9 +686,9 @@ impl ControlApp {
                     .flex_col()
                     .gap_1p5()
                     .child(div().text_sm().font_weight(gpui::FontWeight::SEMIBOLD).text_color(rgb(0x2dd4bf)).child("Toolchain Rust & Dev CLI Preinstallata Offline"))
-                    .child(div().text_xs().text_color(rgb(0xcbd5e1)).child("â€¢ App GUI Rust: Argus (Task Manager), RustyFiles (File Manager), DigUp (Ricerca Semantica), WezTerm (Terminale GPU), Zed (IDE), Oculante (Immagini)."))
-                    .child(div().text_xs().text_color(rgb(0xcbd5e1)).child("â€¢ Rust CLI Power Pack su PATH: uv + uvx (Python 10-50x), sccache (cache build), rg (ripgrep), fd, bat, eza, biome (ESLint+Prettier), npiperelay."))
-                    .child(div().text_xs().text_color(rgb(0x94a3b8)).child("â€¢ Snippet Cargo (lld-link + sccache) e .wslconfig dinamico (autoMemoryReclaim=gradual, sparseVhd=true) in Desktop\\Dev.")),
+                    .child(div().text_xs().text_color(rgb(0xcbd5e1)).child("• App GUI Rust: Argus (Task Manager), RustyFiles (File Manager), DigUp (Ricerca Semantica), WezTerm (Terminale GPU), Zed (IDE), Oculante (Immagini)."))
+                    .child(div().text_xs().text_color(rgb(0xcbd5e1)).child("• Rust CLI Power Pack su PATH: uv + uvx (Python 10-50x), sccache (cache build), rg (ripgrep), fd, bat, eza, biome (ESLint+Prettier), npiperelay."))
+                    .child(div().text_xs().text_color(rgb(0x94a3b8)).child("• Snippet Cargo (lld-link + sccache) e .wslconfig dinamico (autoMemoryReclaim=gradual, sparseVhd=true) in Desktop\\Dev.")),
             )
     }
 
@@ -514,6 +747,8 @@ impl Render for ControlApp {
             Tab::Toggles => self.render_toggles(cx).into_any_element(),
             Tab::DevWsl => self.render_dev_wsl(cx).into_any_element(),
             Tab::HardwareUefi => self.render_hardware().into_any_element(),
+            Tab::Updates => self.render_updates(cx).into_any_element(),
+            Tab::BackupStore => self.render_backup(cx).into_any_element(),
         };
 
         div()
@@ -539,7 +774,7 @@ impl Render for ControlApp {
                                     .flex()
                                     .items_center()
                                     .gap_3()
-                                    .child(div().text_lg().font_weight(gpui::FontWeight::BOLD).text_color(rgb(0x2dd4bf)).child("CachyWin Control Center v40"))
+                                    .child(div().text_lg().font_weight(gpui::FontWeight::BOLD).text_color(rgb(0x2dd4bf)).child("CachyWin Control Center v41"))
                                     .child(div().px_2().py_0p5().rounded_sm().bg(rgb(0x1e293b)).text_xs().text_color(rgb(0x94a3b8)).child("Rust + GPUI")),
                             )
                             .child(
@@ -565,6 +800,8 @@ impl Render for ControlApp {
                             .items_center()
                             .gap_2()
                             .child(self.tab_button("tab-dash", "Dashboard & Verifica", Tab::Dashboard, cx))
+                            .child(self.tab_button("tab-upd", "Aggiornamenti", Tab::Updates, cx))
+                            .child(self.tab_button("tab-bak", "Backup & App Store", Tab::BackupStore, cx))
                             .child(self.tab_button("tab-tog", "Toggle Servizi & OS", Tab::Toggles, cx))
                             .child(self.tab_button("tab-dev", "Dev, WSL2 & ReFS", Tab::DevWsl, cx))
                             .child(self.tab_button("tab-hw", "Hardware & UEFI BIOS", Tab::HardwareUefi, cx)),
@@ -586,6 +823,111 @@ impl Render for ControlApp {
     }
 }
 
+fn job_check() -> Result<String, String> {
+    let env = update::Env::system();
+    let c = update::check(&env, &update::load_config(&env));
+    if !c.ok {
+        return Err(format!("Controllo non riuscito: {}", c.error));
+    }
+    Ok(match c.pending() {
+        0 => format!("Tutto aggiornato ({} {}).", c.channel, c.version),
+        n => format!("{n} aggiornamenti disponibili (versione {}).", c.version),
+    })
+}
+
+fn job_apply(repair: bool) -> Result<String, String> {
+    let env = update::Env::system();
+    let t = update::apply(&env, &update::load_config(&env), &update::ApplyOptions { dry_run: false, repair })?;
+    if t.status == "up-to-date" {
+        return Ok("Niente da applicare.".into());
+    }
+    let restart = if t.components.iter().any(|c| c.starts_with("cachywin-control ")) { " Chiudere e riaprire CachyWin Control per usare la nuova versione." } else { "" };
+    let shell = if t.components.iter().any(|c| c.starts_with("cachywin-shell ")) { " La nuova shell parte al prossimo accesso." } else { "" };
+    Ok(format!("Applicati: {}.{restart}{shell}", t.components.join(", ")))
+}
+
+fn job_rollback() -> Result<String, String> {
+    update::rollback(&update::Env::system()).map(|t| format!("Annullato: {}. File precedenti ripristinati.", t.components.join(", ")))
+}
+
+fn job_config(f: impl Fn(&mut update::Config)) -> Result<String, String> {
+    let env = update::Env::system();
+    let mut c = update::load_config(&env);
+    f(&mut c);
+    update::save_config(&env, &c).map(|_| format!("Canale {}, applicazione automatica {}.", c.channel, if c.auto_apply { "attiva" } else { "disattivata" }))
+}
+
+/// --check-updates | --apply-updates [--dry-run] [--repair] | --rollback-updates | --set-updates | --install-update-task
+/// Opzioni comuni: --channel stable|beta, --source URL|cartella (solo per questa esecuzione; con --set-updates si salva),
+/// --json, --out file. Uscita: 0 ok, 1 errore, 2 uso errato, 10 aggiornamenti disponibili (solo --check-updates).
+fn update_cli(args: &[String]) -> Option<(i32, String)> {
+    let has = |n: &str| args.iter().any(|a| a == n);
+    let val = |n: &str| args.windows(2).find(|w| w[0] == n).map(|w| w[1].clone());
+    let env = update::Env::system();
+    let mut cfg = update::load_config(&env);
+    if let Some(c) = val("--channel") {
+        if c != "stable" && c != "beta" {
+            return Some((2, format!("Canale '{c}' sconosciuto: stable o beta")));
+        }
+        cfg.channel = c;
+    }
+    if let Some(s) = val("--source") {
+        cfg.source = if s == "default" { String::new() } else { s };
+    }
+    let tx_out = |r: Result<update::Transaction, String>| match r {
+        Ok(t) if has("--json") => (0, serde_json::to_string_pretty(&t).unwrap_or_default()),
+        Ok(t) => (0, format!("{} versione {}: {}", t.status, t.version, if t.components.is_empty() { "nessun componente".into() } else { t.components.join(", ") })),
+        Err(e) if has("--json") => (1, serde_json::json!({ "status": "error", "error": e }).to_string()),
+        Err(e) => (1, format!("ERRORE: {e}")),
+    };
+    if has("--check-updates") {
+        let c = update::check(&env, &cfg);
+        let pending = c.pending();
+        if has("--scheduled") && cfg.auto_apply && pending > 0 {
+            return Some(tx_out(update::apply(&env, &cfg, &update::ApplyOptions { dry_run: false, repair: false })));
+        }
+        let text = if has("--json") {
+            serde_json::to_string_pretty(&c).unwrap_or_default()
+        } else if !c.ok {
+            format!("ERRORE: {}", c.error)
+        } else {
+            let mut s = format!("Canale {} versione {} ({}): {} aggiornamenti\n", c.channel, c.version, c.released_at, pending);
+            for r in &c.components {
+                s.push_str(&format!("  {:<20} {:<12} -> {:<12} {}\n", r.id, r.current, r.available, r.status));
+            }
+            s
+        };
+        // il task pianificato non deve risultare "fallito" solo perche' ci sono novita' o manca la rete
+        let code = if has("--scheduled") { 0 } else if !c.ok { 1 } else if pending > 0 { 10 } else { 0 };
+        return Some((code, text));
+    }
+    if has("--apply-updates") {
+        return Some(tx_out(update::apply(&env, &cfg, &update::ApplyOptions { dry_run: has("--dry-run"), repair: has("--repair") })));
+    }
+    if has("--rollback-updates") {
+        return Some(tx_out(update::rollback(&env)));
+    }
+    if has("--set-updates") {
+        match val("--auto-apply").as_deref() {
+            Some("on") => cfg.auto_apply = true,
+            Some("off") => cfg.auto_apply = false,
+            Some(_) => return Some((2, "--auto-apply on|off".into())),
+            None => {}
+        }
+        return Some(match update::save_config(&env, &cfg) {
+            Ok(()) => (0, serde_json::to_string_pretty(&cfg).unwrap_or_default()),
+            Err(e) => (1, format!("ERRORE: {e}")),
+        });
+    }
+    if has("--install-update-task") {
+        return Some(match update::install_task() {
+            Ok(m) => (0, m),
+            Err(e) => (1, format!("ERRORE: {e}")),
+        });
+    }
+    None
+}
+
 fn handle_cli() -> Option<i32> {
     let args: Vec<String> = std::env::args().collect();
     if args.len() <= 1 {
@@ -603,6 +945,14 @@ fn handle_cli() -> Option<i32> {
         .find(|w| w[0] == "--out")
         .map(|w| w[1].clone());
 
+    if let Some((code, text)) = update_cli(&args) {
+        if let Some(path) = &out_file {
+            let _ = std::fs::write(path, &text);
+        }
+        println!("{text}");
+        return Some(code);
+    }
+
     if args.iter().any(|a| a == "--verify") {
         let rep = run_full_audit();
         let eff_fail = if ignore_user {
@@ -617,7 +967,7 @@ fn handle_cli() -> Option<i32> {
             serde_json::to_string_pretty(&rep).unwrap_or_default()
         } else {
             let mut s = format!(
-                "CachyWin v40 Audit: PASS={} WARN={} FAIL={}{} | RAM={}/{}MB (uptime {} min) Procs={} Svcs={} C={}GB (netti {}GB, pagefile/swap {}GB)\n",
+                "CachyWin v41 Audit: PASS={} WARN={} FAIL={}{} | RAM={}/{}MB (uptime {} min) Procs={} Svcs={} C={}GB (netti {}GB, pagefile/swap {}GB)\n",
                 rep.pass_count,
                 rep.warn_count,
                 rep.fail_count,
@@ -641,6 +991,10 @@ fn handle_cli() -> Option<i32> {
                 rep.maintenance.selfheal_task,
                 rep.maintenance.selfheal_last,
                 rep.maintenance.selfheal_restored
+            ));
+            s.push_str(&format!(
+                "Aggiornamenti: {} disponibili | ultimo controllo {} | ultima applicazione {}\nBackup: immagine {} | file {}\n",
+                rep.updates.pending, rep.updates.last_check, rep.updates.last_apply, rep.backup.image.summary(), rep.backup.files.summary()
             ));
             for c in &rep.checks {
                 let tag = match c.status {

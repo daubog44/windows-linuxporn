@@ -47,6 +47,22 @@ check() {
   for f in glazewm-config.yaml zed-settings.json wezterm.lua litexl-init.lua helium-initial_preferences.json everything.ini powershell-profile.ps1; do test -s "$C/appconfig/$f"; done
   ls "$R/sources/\$OEM\$/\$1/Installers/Apps/"standalone-glazewm-*-x64.msi >/dev/null
   ls "$R/sources/\$OEM\$/\$1/Installers/Apps/"lite-xl-*-windows-x86_64.zip >/dev/null
+  # v41: updater index (every listed file present with its hash), app store, backup, update task, no OEM path in the index
+  python3 - "$C" <<'PY'
+import hashlib, json, os, sys
+c = sys.argv[1]; bad = 0; n = 0
+for comp in json.load(open(os.path.join(c, "components.json")))["components"]:
+    for f in comp["files"]:
+        n += 1
+        p = os.path.join(c, *f["path"].split("\\"))
+        if "oem" in f["path"].lower() or not os.path.isfile(p) or hashlib.sha256(open(p, "rb").read()).hexdigest() != f["sha256"]:
+            print("components.json:", comp["id"], f["path"]); bad += 1
+sys.exit(1 if bad or not n else 0)
+PY
+  for f in CachyWin-AppStore.ps1 CachyWin-Backup.ps1 appstore-catalog.json components.json; do cmp "$A/windows/$f" "$C/$f"; done
+  grep -q -- '--install-update-task' "$S/V36-PostBootFinalize.ps1"
+  grep -q -- '--install-update-task' "$C/CachyWin-SelfHeal.ps1"
+  grep -q 'CachyWin-Backup.ps1' "$C/CachyWin-Maintenance.ps1"
   # v40: LZX on static app folders
   cmp "$A/windows/CachyWin-DiskCompact.ps1" "$C/CachyWin-DiskCompact.ps1"
   grep -q 'CachyWin-DiskCompact.ps1' "$S/V36-PostBootFinalize.ps1"

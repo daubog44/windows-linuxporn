@@ -75,6 +75,8 @@ pub struct AuditReport {
     pub fail_count: usize,
     pub metrics: SystemMetrics,
     pub maintenance: MaintenanceInfo,
+    pub updates: crate::update::Summary,
+    pub backup: crate::backup::BackupInfo,
     pub checks: Vec<CheckItem>,
     pub residuals_found: Vec<String>,
     pub uefi_summary: Vec<(String, String)>,
@@ -107,9 +109,22 @@ fn reg_str(root: HKEY, path: &str, name: &str) -> Option<String> {
     sub.get_value::<String, _>(name).ok()
 }
 
+/// Token elevato. (`net session`, usato prima, dipende dal servizio Server, qui su richiesta.)
 pub fn check_is_admin() -> bool {
-    let out = run_silent("net.exe", &["session"]);
-    !out.is_empty() && !out.to_ascii_lowercase().contains("access is denied") && !out.to_ascii_lowercase().contains("accesso negato") && !out.contains("5")
+    use windows_sys::Win32::Foundation::{CloseHandle, HANDLE};
+    use windows_sys::Win32::Security::{GetTokenInformation, TokenElevation, TOKEN_ELEVATION, TOKEN_QUERY};
+    use windows_sys::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
+    unsafe {
+        let mut token: HANDLE = std::mem::zeroed();
+        if OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token) == 0 {
+            return false;
+        }
+        let mut e = TOKEN_ELEVATION { TokenIsElevated: 0 };
+        let mut n = 0u32;
+        let ok = GetTokenInformation(token, TokenElevation, (&mut e as *mut TOKEN_ELEVATION).cast(), std::mem::size_of::<TOKEN_ELEVATION>() as u32, &mut n);
+        CloseHandle(token);
+        ok != 0 && e.TokenIsElevated != 0
+    }
 }
 
 pub fn query_memory_and_power() -> (u64, u64, u64, bool) {
@@ -620,7 +635,7 @@ foreach ($s in 'HvHost','vmms','vmcompute','HNS','WSLService','sshd','Everything
 
     let bbr2 = get_b("bbr2");
     let lb = get_b("loopback");
-    add_check(&mut checks, "Storage & Rete", "TCP BBR2 & Segment Coalescing", "bbr2=True, RSC=disabled ", format!("BBR2={} RSC-off= {}", bbr2, lb), bbr2 && lb, true);
+    add_check(&mut checks, "Storage & Rete", "TCP CUBIC & Segment Coalescing", "CUBIC (BBR2 blocca localhost su 24H2), RSC=disabled", format!("Congestione={} RSC-off={}", if bbr2 { "BBR2" } else { "CUBIC" }, lb), !bbr2 && lb, true);
 
     let afd_s = reg_dword(HKEY_LOCAL_MACHINE, r"SYSTEM\CurrentControlSet\Services\AFD\Parameters", "FastSendDatagramThreshold").unwrap_or(0);
     add_check(&mut checks, "Storage & Rete", "AFD UDP FastSendDatagramThreshold", "65536", format!("{}", afd_s), afd_s == 65536, false);
@@ -729,6 +744,18 @@ foreach ($s in 'HvHost','vmms','vmcompute','HNS','WSLService','sshd','Everything
     let pol_ok = wu_drv == 1 && wu_trv == 1 && wu_prod == "Windows 11" && wu_info == "24H2" && wu_noauto == 0 && edge_inst == 0 && edge_upd == 0 && dis_sr == 1;
     add_check(&mut checks, "Manutenzione & Self-Healing", "Policy WU lock / EdgeUpdate / SystemRestore", "ExcludeDrivers=1, 24H2, SR=off", format!("WUDrv={} TRV={} {}/{} NoAuto={} Edge={}/{} DisableSR={}", wu_drv, wu_trv, wu_prod, wu_info, wu_noauto, edge_inst, edge_upd, dis_sr), pol_ok, false);
 
+    // v41: updater (indice componenti, task, ultimo esito) e backup a due livelli
+    let env = crate::update::Env::system();
+    let updates = crate::update::summary(&env);
+    let running = env!("CARGO_PKG_VERSION");
+    add_check(&mut checks, "Aggiornamenti & Backup", "Updater: componenti installati e integri", "indice presente, file originali", format!("componenti={} modificati={} control={} (in uso {})", updates.indexed, if updates.altered.is_empty() { "nessuno".to_string() } else { updates.altered.join(",") }, updates.control_version, running), updates.indexed > 0 && updates.altered.is_empty(), updates.indexed > 0);
+    let (upd_task, upd_next) = task_query(crate::update::TASK);
+    add_check(&mut checks, "Aggiornamenti & Backup", "Task CachyWin-UpdateCheck", "Registrato", if upd_task { format!("Registrato (prossimo {upd_next})") } else { "Assente".into() }, upd_task, false);
+    add_check(&mut checks, "Aggiornamenti & Backup", "Ultimo controllo/applicazione aggiornamenti", "nessuna applicazione fallita o interrotta", format!("controllo={} disponibili={} applicazione={}", updates.last_check, updates.pending, updates.last_apply), updates.healthy, true);
+    // Il backup e' a richiesta: non averlo non e' un difetto dell'ISO, averlo fermo o fallito si'
+    let backup = crate::backup::read_info();
+    add_check(&mut checks, "Aggiornamenti & Backup", "Backup (immagine / file)", "se configurato: ultimo esito ok e recente", format!("immagine: {} | file: {}", backup.image.summary(), backup.files.summary()), !backup.needs_attention(), true);
+
     let power_scheme = run_silent("powercfg.exe", &["/getactivescheme"]);
     let scheme_short = if power_scheme.contains("Ultimate") {
         "Ultimate Performance".to_string()
@@ -790,6 +817,8 @@ foreach ($s in 'HvHost','vmms','vmcompute','HNS','WSLService','sshd','Everything
             is_admin: admin_now,
         },
         maintenance,
+        updates,
+        backup,
         checks,
         residuals_found,
         uefi_summary,

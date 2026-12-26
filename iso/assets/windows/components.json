@@ -1,0 +1,166 @@
+{
+ "components": [
+  {
+   "id": "cachywin-control",
+   "version": "0.41.0",
+   "files": [
+    {
+     "path": "cachywin-control.exe",
+     "sha256": "821af419059995ca3bf7fd114081108dfa0168c3cced99032d1d04917d4e00ee"
+    }
+   ]
+  },
+  {
+   "id": "cachywin-shell",
+   "version": "0.1.5",
+   "files": [
+    {
+     "path": "cachywin-shell.exe",
+     "sha256": "be7bc93a63a5c7b2b84ac89169d2679c5a2ed237ca980daf6a8266efdd036d78"
+    }
+   ]
+  },
+  {
+   "id": "cachywin-optimizer",
+   "version": "0.38.0",
+   "files": [
+    {
+     "path": "CachyWin-Optimizer.exe",
+     "sha256": "73d012c503f6fd215134310ba0d00257bc90ce04e51292d91b17620c80eaad87"
+    }
+   ]
+  },
+  {
+   "id": "scripts",
+   "version": "0.41.0",
+   "files": [
+    {
+     "path": "CachyWin-AppConfig.ps1",
+     "sha256": "43316388bb7b2d9ff512aa243154d8ca8d0616d8daf90219fd09d8a9e58abf56"
+    },
+    {
+     "path": "CachyWin-AppStore.ps1",
+     "sha256": "125d7488b2f032586d61a379c8e0a85b7cbcb0a4efcfecb828093f767dd2bc9a"
+    },
+    {
+     "path": "CachyWin-Backup.ps1",
+     "sha256": "3d3442de6565ebb13d0ba87939a091edbec252b7f448d3299e4477f97101b4aa"
+    },
+    {
+     "path": "CachyWin-DiskCompact.ps1",
+     "sha256": "4dae3efd3f86a841af01420d19187a27d7087a1ea9e344381269bd214b90bbc1"
+    },
+    {
+     "path": "CachyWin-FileAssoc.ps1",
+     "sha256": "05f83cf16c607dc94be745c33cdd76e9252bfe1e5a67786537d55988bbbb68e1"
+    },
+    {
+     "path": "CachyWin-Maintenance.ps1",
+     "sha256": "36b6b21b7781d85bdba0f1c9bb6dbb962b96826f6b6a1f589b5ff1ba3da86a75"
+    },
+    {
+     "path": "CachyWin-MemoryProfile.ps1",
+     "sha256": "8a304fb6d2ddff148830fe6645aa07f1b366bf203bfd550843b815bc6d010023"
+    },
+    {
+     "path": "CachyWin-SelfHeal.ps1",
+     "sha256": "d076c5218cf684bb16fbd32f97b9166d9d73f72863c27bfa4f18cdb0cbb3e0d1"
+    },
+    {
+     "path": "CachyWin-WinRust.ps1",
+     "sha256": "3cbd9c978ab2f6be5575a436d858632fe53b71d30306737b2433bf9ee9f6ee96"
+    },
+    {
+     "path": "Check-Hardware-UEFI.ps1",
+     "sha256": "40423d493f56acb06572b83c2815d9e57c7ac628885f79b62c40a98891e92c21"
+    },
+    {
+     "path": "Enable-IrqTuning.ps1",
+     "sha256": "62938df9ff7fa67154563a29864427aaa3a538e18b217204417513aaae2854d7"
+    },
+    {
+     "path": "Enable-MsiMode.ps1",
+     "sha256": "95f3608528df6f03063e54831b1403e5f84b247a5d8beface1b491b55e52fbd3"
+    },
+    {
+     "path": "Lock-AutoLogger.ps1",
+     "sha256": "5205374abe4fde5c11cd223fcc906dd18e392f8162204039ce7648653f9fbe6b"
+    },
+    {
+     "path": "Setup-WSL2-Docker.sh",
+     "sha256": "f10f7d024e3e0f7c79586c1bd273c16d31450ea189adedf8fc5b96e2baba0907"
+    },
+    {
+     "path": "Toggle-MPO.ps1",
+     "sha256": "f4c834cced48819510eea0a274bf9203a797f2b54ad50290b0babf72f33e61ff"
+    },
+    {
+     "path": "Toggle-Printer.ps1",
+     "sha256": "697a28c00adc0d423f06659b999e7f7d7445beb8ebe65a0619a7a0f29c42e83f"
+    },
+    {
+     "path": "Tune-NetworkHardware.ps1",
+     "sha256": "d0a6a9751f26e05d7479ed1b75ecea045d14ccd2c6258a8e8bfce416f5e95ace"
+    },
+    {
+     "path": "Tune-NvidiaGpu.ps1",
+     "sha256": "f411398c6dca3b8263d8544922f804c7f461c399b48a935b0405fa364c40ea48"
+    }
+   ]
+  },
+  {
+   "id": "appconfig",
+   "version": "0.41.0",
+   "files": [
+    {
+     "path": "appconfig\\everything.ini",
+     "sha256": "000fb43f8b5e57105eb3c1e6cbb95f60fdbdf4327a70fc9a7edcebfd70d41f7a"
+    },
+    {
+     "path": "appconfig\\glazewm-config.yaml",
+     "sha256": "5239395a01b699791b4257cfea6175c8f17e24636ed462dd8c1615e0fcfa015d"
+    },
+    {
+     "path": "appconfig\\helium-initial_preferences.json",
+     "sha256": "b47a496e866685116dd86030a993a688c4a7c8dc2432011cdef7f4a4f174d0ef"
+    },
+    {
+     "path": "appconfig\\litexl-init.lua",
+     "sha256": "c18c6f1585cf0531db5e3d5ec71a1aeb13d22654aeac4124efc9e191a3f16a53"
+    },
+    {
+     "path": "appconfig\\powershell-profile.ps1",
+     "sha256": "4ee9e484049820c48c7aa196a7c388ee802a4447e9e4176923bc181e6c77df71"
+    },
+    {
+     "path": "appconfig\\wezterm.lua",
+     "sha256": "1c9be7aa6a8bbd0b7fed2cdf7f64c00ee042c5ebc4079ac488dd5e31503b89be"
+    },
+    {
+     "path": "appconfig\\zed-settings.json",
+     "sha256": "d2eb4bba39fae5a278ae50504a45cf086acb25a3ad024351dfb54dcb0b21b3a3"
+    }
+   ]
+  },
+  {
+   "id": "policy",
+   "version": "0.41.0",
+   "files": [
+    {
+     "path": "cachywin_lgpo.txt",
+     "sha256": "b98b708b06ae1d61b96552b347adf435ce9bc473739694047a08377a369fd65d"
+    }
+   ]
+  },
+  {
+   "id": "appstore-catalog",
+   "version": "0.41.0",
+   "files": [
+    {
+     "path": "appstore-catalog.json",
+     "sha256": "a31c6c8b55867d039dc07d547cce293291cdf8dfee0bf4b8a4f7f2b818b286d5"
+    }
+   ]
+  }
+ ]
+}

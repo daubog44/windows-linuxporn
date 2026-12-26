@@ -290,6 +290,12 @@ qgaps '$j=Get-Content C:\ProgramData\CachyWin\appconfig-last.json -Raw | Convert
 echo "=== v40 WinRust shell + LZX ==="
 qgaps '$j=Get-Content C:\ProgramData\CachyWin\winrust-last.json -Raw | ConvertFrom-Json; "winrust rc=$($j.rc) installer=$($j.installer) components=$(@($j.components).Count)/5 shell=$($j.shell) autoUpdateOff=$($j.autoUpdateOff) notes=$($j.notes -join ";")"; "bar=$(@(Get-Process topbar -EA 0).Count) guard=$(@(Get-Process cachywin-shell -EA 0).Count) explorer=$(@(Get-Process explorer -EA 0).Count)"; $d=Get-Content C:\ProgramData\CachyWin\diskcompact-last.json -Raw | ConvertFrom-Json; "lzx $($d.mode) $($d.done)/$($d.folders) gainedMB=$($d.gainedMB) sec=$($d.durationSec)"'
 
+echo "=== v41 updater (offline check, dry-run, apply + rollback from a signed test folder are in docs/UPDATES.md) ==="
+UPD=$(qgaps '$o="$env:TEMP\cwupd.txt"; $t=[bool](Get-ScheduledTask -TaskName "CachyWin-UpdateCheck" -EA 0); $p=Start-Process "C:\Program Files\CachyWin\cachywin-control.exe" -ArgumentList "--check-updates","--scheduled","--json","--out",$o -PassThru; $null=$p.Handle; $x=$p.WaitForExit(180000); $j=Get-Content $o -Raw -EA 0 | ConvertFrom-Json; $n=@((Get-Content "C:\Program Files\CachyWin\components.json" -Raw -EA 0 | ConvertFrom-Json).components).Count; "TASK=$t RC=$($p.ExitCode) INDEX=$n CHECKOK=$($j.ok) STATE=$(Test-Path C:\ProgramData\CachyWin\updates\updates-last.json) ERR=$($j.error)"')
+echo "  updater: $UPD"
+if echo "$UPD" | grep -qE 'TASK=True RC=0 INDEX=[1-9][0-9]* .*STATE=True'; then record "updater" PASS "$UPD"; else record "updater" FAIL "$UPD"; fi
+qgaps '& powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\Program Files\CachyWin\CachyWin-Backup.ps1" -Status | Out-Null; "backup-last=" + (Test-Path C:\ProgramData\CachyWin\backup-last.json); & powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\Program Files\CachyWin\CachyWin-AppStore.ps1" -List | Out-String'
+
 echo "=== Screendump ==="
 qm sendkey 9002 shift >/dev/null 2>&1 || true
 sleep 3

@@ -1,5 +1,5 @@
 # build artifacts / local scratch
-control/cachywin-control/target/
+control/cachywin-control/target*/
 control/cachywin-optimizer/target/
 *.log
 !archive/**/*.log

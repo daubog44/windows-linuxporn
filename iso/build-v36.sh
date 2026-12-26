@@ -25,11 +25,13 @@ echo "=== [0/5] Payload & syntax sanity ==="
 for f in "$A/V36-AutoSetup.ps1" "$A/V36-PostBootFinalize.ps1" "$A/windows/CachyWin-Maintenance.ps1" "$A/windows/CachyWin-SelfHeal.ps1" \
          "$A/windows/CachyWin-MemoryProfile.ps1" "$A/windows/Tune-NetworkHardware.ps1" "$A/windows/Lock-AutoLogger.ps1" "$A/README-CachyWin-v36.txt" \
          "$A/CHANGELOG.md" "$A/tools/cachywin-control.exe" "$A/tools/CachyWin-Optimizer.exe" "$A/windows/CachyWin-FileAssoc.ps1" "$A/windows/CachyWin-AppConfig.ps1" \
-         "$A/windows/CachyWin-WinRust.ps1" "$A/windows/CachyWin-DiskCompact.ps1" "$A/tools/cachywin-shell.exe" "$A/Installers/Apps/WinRust-0.8.9.exe" "$A/windows/appconfig/glazewm-config.yaml" "$A/windows/appconfig/zed-settings.json" "$A/windows/appconfig/wezterm.lua" \
+         "$A/windows/CachyWin-WinRust.ps1" "$A/windows/CachyWin-DiskCompact.ps1" "$A/windows/CachyWin-AppStore.ps1" "$A/windows/CachyWin-Backup.ps1" "$A/windows/appstore-catalog.json" "$A/windows/components.json" "$A/tools/cachywin-shell.exe" "$A/Installers/Apps/WinRust-0.8.9.exe" "$A/windows/appconfig/glazewm-config.yaml" "$A/windows/appconfig/zed-settings.json" "$A/windows/appconfig/wezterm.lua" \
          "$A/windows/appconfig/litexl-init.lua" "$A/windows/appconfig/helium-initial_preferences.json" "$A/windows/appconfig/everything.ini" "$A/windows/appconfig/powershell-profile.ps1"; do
   test -s "$f" || { echo "MISSING $f"; exit 1; }
 done
 sed -i 's/\r$//' "$A"/*.ps1 "$A/windows/"*.ps1 "$A/windows/"*.sh "$A"/*.txt "$A/CHANGELOG.md" 2>/dev/null || true
+# v41: components.json (indice dell'updater) deve descrivere esattamente i file spediti
+bash "$REPO/scripts/update-publish.sh" index --check
 if command -v pwsh >/dev/null 2>&1; then
   for p in "$A/V36-AutoSetup.ps1" "$A/V36-PostBootFinalize.ps1" "$A/windows/CachyWin-Maintenance.ps1" "$A/windows/CachyWin-SelfHeal.ps1" "$A/windows/CachyWin-MemoryProfile.ps1" "$A/windows/CachyWin-FileAssoc.ps1" "$A/windows/CachyWin-AppConfig.ps1"; do
     pwsh -NoProfile -Command "\$e=\$null; [void][System.Management.Automation.Language.Parser]::ParseFile('$p',[ref]\$null,[ref]\$e); if(\$e.Count){ \$e | ForEach-Object { Write-Host \$_ }; exit 1 }" && echo "SYNTAX_OK $(basename "$p")"
@@ -62,7 +64,8 @@ apply_payload() {  # $1 = root that contains sources/
   cp -f "$A/V36-PostBootFinalize.ps1"     "$S/V36-PostBootFinalize.ps1"
   for f in CachyWin-Maintenance.ps1 CachyWin-SelfHeal.ps1 CachyWin-MemoryProfile.ps1 Tune-NetworkHardware.ps1 Tune-NvidiaGpu.ps1 \
            Lock-AutoLogger.ps1 Enable-IrqTuning.ps1 Enable-MsiMode.ps1 Toggle-MPO.ps1 Toggle-Printer.ps1 \
-           Check-Hardware-UEFI.ps1 Setup-WSL2-Docker.sh CachyWin-Optimizer.cs cachywin_lgpo.txt CachyWin-FileAssoc.ps1 CachyWin-AppConfig.ps1 CachyWin-WinRust.ps1 CachyWin-DiskCompact.ps1; do
+           Check-Hardware-UEFI.ps1 Setup-WSL2-Docker.sh CachyWin-Optimizer.cs cachywin_lgpo.txt CachyWin-FileAssoc.ps1 CachyWin-AppConfig.ps1 CachyWin-WinRust.ps1 CachyWin-DiskCompact.ps1 \
+           CachyWin-AppStore.ps1 CachyWin-Backup.ps1 appstore-catalog.json components.json; do
     cp -f "$A/windows/$f" "$C/$f"
   done
   # v38: Rust CachyWin-Optimizer (prebuilt from control/cachywin-optimizer); AutoSetup compiles the .cs only if missing
