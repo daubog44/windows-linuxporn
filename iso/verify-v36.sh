@@ -62,7 +62,7 @@ check() {
   grep -q 'CachyWin-Smooth.ps1' "$S/V30-AutoSetup.ps1"
   grep -q 'CachyWin-Theme.ps1' "$S/V30-AutoSetup.ps1"
   grep -q "CachyWin-AppStore.ps1" "$S/V30-AutoSetup.ps1"
-  if grep -rqs 'CachyWin Control' "$S"/V3*.ps1 "$C"/*.ps1; then echo "Old name 'CachyWin Control' still in the payload"; exit 1; fi
+  if grep -rs 'CachyWin Control' "$S"/V3*.ps1 "$C"/*.ps1 | grep -v 'CachyWin Control.lnk'; then echo "Old name 'CachyWin Control' still in the payload"; exit 1; fi
   # v41: updater index (every listed file present with its hash), app store, backup, update task, no OEM path in the index
   python3 - "$C" <<'PY'
 import hashlib, json, os, sys

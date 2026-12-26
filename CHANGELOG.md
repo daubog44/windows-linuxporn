@@ -30,6 +30,7 @@ più `--tweaks`, `--tweak`, `--undo`, `--awake`, `--awake-stop`, `--dev-link`. `
 - Cinque servizi spenti in più (`docs/SERVICES.md`). Il tema decide la trasparenza. `Desktop\Dev` è un collegamento a `%USERPROFILE%\Dev`.
 - Corretto: un lettore CD o di schede vuoto non è più scambiato per una lettera fantasma (sui PC reali dava FAIL e la lettera veniva tolta).
 - `CachyWin-AppConfig.ps1` rinnova i modelli delle versioni precedenti che l'utente non ha mai modificato.
+- Le app sostituite vengono tolte anche da un WIM golden catturato prima o da una v41 aggiornata (`CachyWin-AppStore.ps1 -Setup`).
 - Updater: indice con Orbit e temi; passaggio dalla v41 provato (`docs/UPDATES.md`).
 
 **Build**: `scripts/fetch-apps.sh` scarica e verifica le app nella cache dell'host; `build-v36.sh` calcola la FAT32 sui file veri (~8,6 GB,

@@ -147,6 +147,36 @@ function Install-App($a) {
   } finally { Remove-Item $dir -Recurse -Force -EA SilentlyContinue }
 }
 
+# v42: app sostituite, presenti in un'immagine golden catturata prima o in un PC aggiornato dalla v41
+function Remove-Replaced {
+  $gone = @()
+  $keys = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*'
+  foreach ($a in @(@{ n = '7-Zip'; d = '7-Zip' }, @{ n = 'Everything'; d = 'Everything' }, @{ n = 'MPC-HC'; d = 'MPC-HC' }, @{ n = 'Lite XL'; d = 'LiteXL' })) {
+    $dir = Join-Path $env:ProgramFiles $a.d
+    $reg = @(Get-ItemProperty $keys -EA SilentlyContinue | Where-Object { $_.DisplayName -match "^$([regex]::Escape($a.n))( |$)" })
+    if (-not (Test-Path $dir) -and -not $reg) { continue }
+    Get-Process | Where-Object { $q = $_.Path; $q -and $q.StartsWith("$dir\", 'OrdinalIgnoreCase') } | Stop-Process -Force -EA SilentlyContinue
+    foreach ($r in $reg) {
+      # solo i pacchetti MSI si disinstallano in silenzio: l'uninstaller di MPC-HC resta in attesa di una risposta
+      if ($r.PSChildName -match '^\{[0-9A-Fa-f-]{36}\}$' -and $r.WindowsInstaller -eq 1) {
+        $p = Start-Process msiexec.exe -ArgumentList "/x $($r.PSChildName) /qn /norestart" -PassThru -WindowStyle Hidden; $null = $p.Handle
+        $null = $p.WaitForExit(300000)
+      } else { Remove-Item $r.PSPath -Recurse -Force -EA SilentlyContinue }
+    }
+    if ($a.n -eq 'Everything' -and (Get-Service Everything -EA SilentlyContinue)) { Stop-Service Everything -Force -EA SilentlyContinue; & sc.exe delete Everything | Out-Null }
+    Remove-Item $dir -Recurse -Force -EA SilentlyContinue
+    foreach ($f in 'CommonPrograms', 'CommonDesktopDirectory', 'Programs', 'DesktopDirectory') {
+      $m = [Environment]::GetFolderPath($f); if (-not $m) { continue }
+      Get-ChildItem $m -EA SilentlyContinue | Where-Object { $_.Name -match "^$([regex]::Escape($a.n))( x64)?(\.lnk)?$" -and ($_.PSIsContainer -eq $false -or $f -like '*Programs') } |
+        Remove-Item -Recurse -Force -EA SilentlyContinue
+    }
+    $gone += $a.n + $(if (Test-Path $dir) { ' (cartella rimasta)' })
+  }
+  # il nome di Orbit fino alla v41
+  foreach ($f in 'CommonPrograms', 'CommonDesktopDirectory', 'Programs', 'DesktopDirectory') { $m = [Environment]::GetFolderPath($f); if ($m) { Remove-Item (Join-Path $m 'CachyWin Control.lnk') -Force -EA SilentlyContinue } }
+  if ($gone) { "Sostituite e tolte: $($gone -join ', ')" }
+}
+
 try {
   if ($Open) { $u = (Get-App $Open).homepage; if ($u -notlike 'https://*') { throw 'indirizzo non valido' }; Start-Process $u; "Aperto $u"; exit 0 }
   if ($Remove) {
@@ -192,6 +222,7 @@ try {
     function Get-Auto { foreach ($r in $runs) { foreach ($n in @((Get-Item $r -EA SilentlyContinue).Property)) { if ($n) { "$r|$n" } } } }
     function Get-Icons { Get-ChildItem $desks -Filter *.lnk -EA SilentlyContinue | ForEach-Object FullName }
     $auto = @(Get-Auto); $icons = @(Get-Icons); $done = @()
+    if ($Setup) { Remove-Replaced }
     foreach ($a in $apps | Where-Object { if ($Setup) { $_.builtin } else { -not $_.docOnly -and (Test-Installed $_) -and -not (Test-Current $_) } }) {
       $t = Get-Date; $err = ''
       if (-not (Test-Current $a) -or -not (Test-Installed $a)) {
