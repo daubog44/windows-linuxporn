@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-26",
+  "updatedAt": "2026-12-27",
   "apps": [
     {
       "id": "smooth",
@@ -494,7 +494,7 @@
       "category": "strumenti",
       "license": "MIT",
       "builtin": true,
-      "description": "Interfaccia per winget, pip, npm, cargo e altri. Si apre solo a richiesta.",
+      "description": "Il negozio dei programmi: cerca, installa e aggiorna da winget, Scoop, pip, npm, cargo. Si apre solo a richiesta.",
       "homepage": "https://github.com/Devolutions/UniGetUI",
       "url": "https://github.com/Devolutions/UniGetUI/releases/download/v2027.1.0/UniGetUI.Installer.x64.exe",
       "file": "UniGetUI.Installer.x64.exe",
@@ -583,6 +583,151 @@
       ],
       "detect": [
         "%ProgramFiles%\\Syncthing\\syncthing.exe"
+      ]
+    },
+    {
+      "id": "vulkan-lavapipe",
+      "name": "Mesa lavapipe",
+      "version": "26.3.3",
+      "category": "sistema",
+      "license": "MIT",
+      "builtin": true,
+      "description": "Vulkan calcolato dal processore: si attiva da solo quando nessuna scheda ha Vulkan. Vedi docs/GPU_VULKAN.md.",
+      "homepage": "https://github.com/mmozeiko/build-mesa",
+      "url": "https://github.com/mmozeiko/build-mesa/releases/download/26.3.3/mesa-lavapipe-x64-26.3.3.7z",
+      "file": "mesa-lavapipe-x64-26.3.3.7z",
+      "sha256": "84cc781ee8dffac2caa06d8df2df259db88c4bd23e71d93b8b5af55ecff3954a",
+      "size": 12905653,
+      "install": "archive",
+      "target": "%ProgramFiles%\\Vulkan\\lavapipe",
+      "detect": [
+        "%ProgramFiles%\\Vulkan\\lavapipe\\vulkan_lvp.dll"
+      ]
+    },
+    {
+      "id": "vulkan-runtime",
+      "name": "Vulkan Runtime",
+      "version": "1.4.370.0",
+      "category": "sistema",
+      "license": "Apache-2.0",
+      "builtin": true,
+      "description": "Loader Vulkan di LunarG e vulkaninfo. Il loader si usa solo se il driver video non ne ha messo uno.",
+      "homepage": "https://vulkan.lunarg.com/sdk/home#windows",
+      "url": "https://sdk.lunarg.com/sdk/download/1.4.370.0/windows/vulkan-runtime-components.zip",
+      "file": "vulkan-runtime-components-1.4.370.0.zip",
+      "sha256": "c6da9e9a9cd77302e93fa4d1c5e1bbe7587abad80108d5dbebebe0d9ee9dd82f",
+      "size": 18495760,
+      "install": "zip",
+      "target": "%ProgramFiles%\\Vulkan\\runtime",
+      "files": [
+        {
+          "from": "VulkanRT-X64-1.4.370.0-Components/x64/vulkan-1.dll",
+          "to": "vulkan-1.dll"
+        },
+        {
+          "from": "VulkanRT-X64-1.4.370.0-Components/x64/vulkaninfo.exe",
+          "to": "vulkaninfo.exe"
+        },
+        {
+          "from": "VulkanRT-X64-1.4.370.0-Components/VulkanRT-License.txt",
+          "to": "LICENSE.txt"
+        }
+      ],
+      "detect": [
+        "%ProgramFiles%\\Vulkan\\runtime\\vulkan-1.dll"
+      ]
+    },
+    {
+      "id": "gh",
+      "name": "GitHub CLI",
+      "version": "2.108.0",
+      "category": "sviluppo",
+      "license": "MIT",
+      "builtin": true,
+      "description": "GitHub da riga di comando (gh). Per usarlo: gh auth login.",
+      "homepage": "https://cli.github.com/",
+      "url": "https://github.com/cli/cli/releases/download/v2.108.0/gh_2.108.0_windows_amd64.zip",
+      "file": "gh_2.108.0_windows_amd64.zip",
+      "sha256": "fbf16c540c4c167fd0b55da15e52cd62ee47a36bdb54e3092583699eff301ef7",
+      "size": 15420133,
+      "install": "zip",
+      "target": "%ProgramFiles%\\GitHub CLI",
+      "files": [
+        {
+          "from": "bin/gh.exe",
+          "to": "gh.exe"
+        },
+        {
+          "from": "LICENSE",
+          "to": "LICENSE"
+        }
+      ],
+      "path": "%ProgramFiles%\\GitHub CLI",
+      "detect": [
+        "%ProgramFiles%\\GitHub CLI\\gh.exe"
+      ]
+    },
+    {
+      "id": "rtk",
+      "name": "RTK",
+      "version": "1.4.0",
+      "category": "sviluppo",
+      "license": "Apache-2.0",
+      "builtin": true,
+      "description": "Accorcia l'output dei comandi letto da Claude Code: meno token a parita' di risultato.",
+      "homepage": "https://github.com/rtk-ai/rtk",
+      "url": "https://github.com/rtk-ai/rtk/releases/download/v1.4.0/rtk-oss-x86_64-pc-windows-msvc.zip",
+      "file": "rtk-oss-x86_64-pc-windows-msvc.zip",
+      "sha256": "21b784caca5ade58b7db59ef91cd57d6ba453fe16f4416d47351526b0f65ae37",
+      "size": 6153146,
+      "install": "zip",
+      "target": "%ProgramFiles%\\RTK",
+      "files": [
+        {
+          "from": "rtk.exe",
+          "to": "rtk.exe"
+        },
+        {
+          "from": "LICENSE",
+          "to": "LICENSE"
+        }
+      ],
+      "path": "%ProgramFiles%\\RTK",
+      "detect": [
+        "%ProgramFiles%\\RTK\\rtk.exe"
+      ]
+    },
+    {
+      "id": "claude-code",
+      "name": "Claude Code",
+      "version": "2.1.358",
+      "category": "sviluppo",
+      "license": "Proprietario (Anthropic)",
+      "builtin": true,
+      "description": "L'assistente di Anthropic nel terminale. Serve un account, da collegare al primo avvio. Vedi docs/CLAUDE_CODE.md.",
+      "homepage": "https://claude.com/claude-code",
+      "url": "https://downloads.claude.ai/claude-code-releases/2.1.358/win32-x64/claude.exe",
+      "file": "claude-2.1.358.exe",
+      "sha256": "3aa9da6362ba934b2fd096415918aab8281aa8c9d0fd03341477de9fbfaf5454",
+      "size": 328540832,
+      "install": "file",
+      "target": "%ProgramFiles%\\ClaudeCode",
+      "files": [
+        {
+          "from": "claude.exe",
+          "to": "claude.exe"
+        }
+      ],
+      "stop": "claude",
+      "path": "%ProgramFiles%\\ClaudeCode",
+      "shortcut": {
+        "name": "Claude Code",
+        "target": "%ProgramFiles%\\CachyWin\\orbit.exe",
+        "args": "--claude",
+        "icon": "%ProgramFiles%\\ClaudeCode\\claude.exe,0"
+      },
+      "detect": [
+        "%ProgramFiles%\\ClaudeCode\\claude.exe"
       ]
     },
     {

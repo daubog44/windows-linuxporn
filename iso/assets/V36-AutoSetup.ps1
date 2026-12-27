@@ -121,7 +121,7 @@ if (Test-Path $heliumExe) {
 }
 
 # ---------------------------------------------------------------------------
-# [3/7] Install DevTools, Rust App Suite, App Store "builtin" apps & Orbit
+# [3/7] Install DevTools, Rust App Suite, catalogue "builtin" apps & Orbit
 # ---------------------------------------------------------------------------
 W "[3/7] Installing DevTools, Rust App Suite, catalog apps, Dev Pack & Orbit..."
 $devDir = 'C:\Installers\DevTools'
@@ -310,7 +310,7 @@ if (Test-Path $wrScript) {
 $smScript = 'C:\Program Files\CachyWin\CachyWin-Smooth.ps1'
 if (Test-Path $smScript) { & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $smScript -Mode hybrid | ForEach-Object { W "  $_" } }
 
-# app predefinite: dopo App Store e WinRust, che portano Screenbox, NanaZip, PDFgear e il Blocco note
+# app predefinite: dopo i programmi del catalogo e WinRust, che portano Screenbox, NanaZip, PDFgear e il Blocco note
 $faScript = 'C:\Program Files\CachyWin\CachyWin-FileAssoc.ps1'
 if (Test-Path $faScript) {
   try {

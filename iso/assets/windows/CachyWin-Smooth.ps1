@@ -27,7 +27,7 @@ function Set-Bar([bool]$on) {
 }
 try {
   if ($Mode -ne 'status') {
-    if ($Mode -ne 'rollback' -and -not (Test-Path $smooth)) { throw 'Smooth non e'' installato (Orbit, App Store)' }
+    if ($Mode -ne 'rollback' -and -not (Test-Path $smooth)) { throw 'Smooth non e'' installato (Orbit, Aggiornamenti, Ripristina)' }
     if ($Mode -eq 'hybrid' -and -not (Test-Path $shell)) { throw 'manca cachywin-shell.exe (Orbit, Aggiornamenti, Ripara)' }
     foreach ($k in $wl, $run) { if (-not (Test-Path $k)) { $null = New-Item $k -Force } }
     if ($Mode -ne 'rollback' -and -not (Test-Path $cfg)) { $null = New-Item -ItemType Directory -Force (Split-Path $cfg); Copy-Item $template $cfg }

@@ -3,7 +3,7 @@
 #   Livello 2, file e documenti (restic + Backrest):    -SetupFiles [-Destination cartella]  -RunFiles  -CheckFiles
 #                                                       -RestoreFiles -To cartella [-Snapshot id]
 #   -Status          aggiorna C:\ProgramData\CachyWin\backup-last.json (letto da Orbit)
-#   -SetupBackrest   collegamenti e task di Backrest (lo chiama l'App Store dopo averlo installato)
+#   -SetupBackrest   collegamenti e task di Backrest (lo chiama CachyWin-AppStore.ps1 dopo averlo installato)
 # Repository, password, cartelle, esclusioni e conservazione stanno solo in %APPDATA%\backrest\config.json, lo stesso file di
 # Backrest: cio' che si cambia nella sua interfaccia vale anche qui. I backup li fa restic.exe dal task giornaliero, quindi
 # Backrest puo' restare spento. -SetupFiles gira nell'account che possiede i file. Senza domande:
@@ -31,7 +31,7 @@ function Get-Excludes {
   'node_modules', '.venv', '__pycache__', '.next', '.turbo', '*.vhdx', '*.tmp', 'Thumbs.db'
 }
 function Confirm-App([string]$id, [string]$name) {
-  if (-not [Environment]::UserInteractive -or -not $Pause) { throw "$name non e' installato (Orbit, Backup & App Store)" }
+  if (-not [Environment]::UserInteractive -or -not $Pause) { throw "$name non e' installato (Orbit, Backup)" }
   if ((Read-Host "$name non e' installato. Scaricarlo e installarlo ora? [S/n]") -match '^[nN]') { throw 'annullato' }
   & "$PSScriptRoot\CachyWin-AppStore.ps1" -Install $id | Out-Host
   if ($LASTEXITCODE -ne 0) { throw "installazione di $name non riuscita" }

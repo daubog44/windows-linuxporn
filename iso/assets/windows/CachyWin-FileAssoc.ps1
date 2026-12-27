@@ -1,5 +1,5 @@
 # CachyWin v42 - app predefinite per tipo di file, per tutti gli utenti (docs/SHORTCUTS.md, docs/APPS.md)
-# Lo chiamano V30-AutoSetup (primo accesso, dopo l'App Store) e CachyWin-Maintenance (ogni settimana).
+# Lo chiamano V30-AutoSetup (primo accesso, dopo i programmi inclusi) e CachyWin-Maintenance (ogni settimana).
 # Esito: C:\ProgramData\CachyWin\fileassoc-last.json (lo legge Orbit).
 #   testo: Blocco note di WinRust    codice: Zed    immagini: Oculante    audio e video: Screenbox
 #   pdf: PDFgear    archivi: NanaZip    web: Helium (le voci di HeliumDefaultAssoc.xml restano)
@@ -49,7 +49,7 @@ if (Test-Path $ocExe) {
   foreach ($e in '.png', '.jpg', '.jpeg', '.bmp', '.gif', '.avif', '.ico', '.tif', '.tiff', '.heic', '.jxl', '.tga', '.qoi') { $map[$e] = 'CachyWin.Image' }
   $res.image = 'Oculante'
 }
-# 5) App Store: il ProgID dei pacchetti dipende solo da pacchetto ed estensione, quindi e' uguale su ogni PC. Qui serve la
+# 5) App in pacchetto MSIX: il ProgID dei pacchetti dipende solo da pacchetto ed estensione, quindi e' uguale su ogni PC. Qui serve la
 # tabella perche' al primo accesso il pacchetto non e' ancora registrato per l'utente (lo e' dall'accesso successivo).
 $prov = @(Get-AppxProvisionedPackage -Online -EA SilentlyContinue | ForEach-Object DisplayName)
 if ($prov -contains '18496Starpine.Screenbox') {

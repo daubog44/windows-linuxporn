@@ -1,6 +1,8 @@
-# CachyWin v42 - App Store: scarica dal sito ufficiale, verifica SHA256 e dimensione, installa in silenzio.
+# CachyWin v43 - programmi inclusi: scarica dal sito ufficiale, verifica SHA256 e dimensione, installa in silenzio.
+# Il negozio per tutto il resto e' UniGetUI: qui ci sono solo i programmi di CachyWin e quelli del backup.
 #   -Setup -From d            primo accesso (AutoSetup), senza rete: tutte le app "builtin" del catalogo; esito in apps-last.json
 #   -Update                   porta alla versione del catalogo le app gia' installate
+#   -Restore                  riscarica e rimette i programmi inclusi che mancano
 #   -List                     catalogo e stato
 #   -Install <id> [-From d]   -From: cartella o condivisione con i file gia' scaricati (uso offline)
 #   -Remove <id>              solo per le app copiate da uno zip (le altre si tolgono da Impostazioni, App)
@@ -8,7 +10,7 @@
 # Catalogo: appstore-catalog.json accanto allo script, aggiornato dall'updater firmato. L'ultima riga e' il riassunto.
 # Tipi: exe, msi, msix, archive (tutto lo zip/7z), zip (solo i file elencati), file (un eseguibile). Le copie vanno in "target"
 # con <id>.version; per gli altri la versione installata da qui e' in C:\ProgramData\CachyWin\apps\<id>.version.
-param([switch]$List, [string]$Install, [string]$Remove, [string]$Open, [string]$From, [switch]$Setup, [switch]$Update)
+param([switch]$List, [string]$Install, [string]$Remove, [string]$Open, [string]$From, [switch]$Setup, [switch]$Update, [switch]$Restore)
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $apps = (Get-Content (Join-Path $PSScriptRoot 'appstore-catalog.json') -Raw -Encoding UTF8 | ConvertFrom-Json).apps
@@ -81,16 +83,34 @@ function Install-Msix($a, [string]$file, [string]$dir) {
     $null = Add-AppxProvisionedPackage @x
   } finally { if ($cert) { $cert.Remove($c); $cert.Close() } }
 }
-# Filee: i motori di conversione dal file verificato, senza rete; sono per utente
+# Filee: i motori di conversione dal file verificato, senza rete. Filee li mette nel profilo di chi installa: si spostano accanto
+# al programma, dove li trova ogni utente (pandoc compreso). Il collegamento nel profilo serve all'elenco dei motori di Filee.
 function Install-Engines($a, [string]$dir) {
   $e = @($a.parts | Where-Object { $_.role -eq 'engine' }); if (-not $e) { return }
   Get-Process Filee -EA SilentlyContinue | Stop-Process -Force
+  $mine = Join-Path $env:LOCALAPPDATA 'Filee\engines'; $all = Join-Path $env:ProgramFiles 'Filee\engines'
   foreach ($n in $e.engine | Select-Object -Unique) {
+    $own = Join-Path $mine $n; $shared = Join-Path $all $n
+    if ((Get-Item $own -EA SilentlyContinue).LinkType) { & cmd.exe /c rmdir "$own" }
     $p = Start-Process (Expand-Path $a.detect[1]) -ArgumentList "engines install $n --from `"$dir\filee-engines\$n`" --quiet" -PassThru -Wait -WindowStyle Hidden
     if ($p.ExitCode -ne 0) { throw "motore $n non installato (codice $($p.ExitCode))" }
+    if (-not (Test-Path $own)) { throw "motore ${n}: cartella non trovata in $mine" }
+    Remove-Item $shared -Recurse -Force -EA SilentlyContinue
+    $null = & robocopy.exe $own $shared /E /MOVE /NFL /NDL /NJH /NJS /R:2 /W:1; if ($LASTEXITCODE -ge 8) { throw "motore $n non copiato (robocopy $LASTEXITCODE)" }
+    Remove-Item $own -Recurse -Force -EA SilentlyContinue
+    $null = New-Item -ItemType Junction -Path $own -Target $shared
   }
 }
-# Cio' che serve intorno all'app: porte nel firewall (solo reti private e di dominio), voce nel menu Start
+# Cartella nel PATH di sistema: si legge e si riscrive senza espandere le variabili
+function Set-MachinePath([string]$dir, [bool]$on) {
+  $k = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey('SYSTEM\CurrentControlSet\Control\Session Manager\Environment', $true)
+  try {
+    $now = "$($k.GetValue('Path', '', 'DoNotExpandEnvironmentNames'))"
+    $l = @($now -split ';' | Where-Object { $_ -and $_.TrimEnd('\') -ne $dir }); if ($on) { $l += $dir }
+    if (($l -join ';') -ne $now) { $k.SetValue('Path', ($l -join ';'), 'ExpandString'); [Environment]::SetEnvironmentVariable('CachyWinPath', $null, 'User') }   # avvisa i programmi aperti
+  } finally { $k.Close() }
+}
+# Cio' che serve intorno all'app: porte nel firewall (solo reti private e di dominio), PATH, voce nel menu Start
 function Complete-App($a) {
   foreach ($f in @($a.firewall)) {
     if (-not $f) { continue }
@@ -99,8 +119,10 @@ function Complete-App($a) {
   }
   if ($a.shortcut) {
     $l = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path ([Environment]::GetFolderPath('CommonPrograms')) "$($a.shortcut.name).lnk"))
-    $l.TargetPath = Expand-Path $a.shortcut.target; $l.WorkingDirectory = '%USERPROFILE%'; $l.Save()
+    $l.TargetPath = Expand-Path $a.shortcut.target; $l.WorkingDirectory = '%USERPROFILE%'
+    if ($a.shortcut.args) { $l.Arguments = $a.shortcut.args }; if ($a.shortcut.icon) { $l.IconLocation = Expand-Path $a.shortcut.icon }; $l.Save()
   }
+  if ($a.path) { Set-MachinePath (Expand-Path $a.path) $true }
   # comando dell'app stessa dopo l'installazione (RustDesk: niente servizio residente finche' non lo si chiede)
   if ($a.post) { $p = Start-Process (Expand-Path $a.detect[0]) -ArgumentList $a.post -PassThru -WindowStyle Hidden; if (-not $p.WaitForExit(30000)) { $p.Kill() } }
   # copie dell'installer che gli updater delle app tengono per se' (~250 MB l'una)
@@ -188,6 +210,7 @@ try {
     $target = Expand-Path $a.target
     if ($a.install -eq 'archive') { Remove-Item $target -Recurse -Force }
     foreach ($f in @($a.firewall)) { if ($f) { Get-NetFirewallRule -DisplayName $f.name -EA SilentlyContinue | Remove-NetFirewallRule } }
+    if ($a.path) { Set-MachinePath (Expand-Path $a.path) $false }
     if ($a.shortcut) { Remove-Item (Join-Path ([Environment]::GetFolderPath('CommonPrograms')) "$($a.shortcut.name).lnk") -Force -EA SilentlyContinue }
     @(@($a.files.to) + @($a.parts.to) | Where-Object { $_ }) + "$($a.id).version" | ForEach-Object { Remove-Item (Join-Path $target $_) -Force -EA SilentlyContinue }
     if (-not (Get-ChildItem $target -Force -EA SilentlyContinue)) { Remove-Item $target -Force -EA SilentlyContinue }
@@ -214,7 +237,7 @@ try {
     }
     throw "l'installer ha restituito il codice $rc"
   }
-  if ($Setup -or $Update) {
+  if ($Setup -or $Update -or $Restore) {
     Assert-Admin
     # gli installer aggiungono avvii automatici e icone sul desktop: si tolgono quelli nuovi
     $runs = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run', 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Run'
@@ -223,7 +246,7 @@ try {
     function Get-Icons { Get-ChildItem $desks -Filter *.lnk -EA SilentlyContinue | ForEach-Object FullName }
     $auto = @(Get-Auto); $icons = @(Get-Icons); $done = @()
     if ($Setup) { Remove-Replaced }
-    foreach ($a in $apps | Where-Object { if ($Setup) { $_.builtin } else { -not $_.docOnly -and (Test-Installed $_) -and -not (Test-Current $_) } }) {
+    foreach ($a in $apps | Where-Object { if ($Setup) { $_.builtin } elseif ($Restore) { $_.builtin -and -not (Test-Installed $_) } else { -not $_.docOnly -and (Test-Installed $_) -and -not (Test-Current $_) } }) {
       $t = Get-Date; $err = ''
       if (-not (Test-Current $a) -or -not (Test-Installed $a)) {
         try {
@@ -241,8 +264,11 @@ try {
     if ($Setup) { Get-Process | Where-Object { $q = $_.Path; $q -and ($dirs | Where-Object { $q.StartsWith($_, 'OrdinalIgnoreCase') }) } | Stop-Process -Force -EA SilentlyContinue }
     $bad = @($done | Where-Object { -not $_.ok })
     New-Item -ItemType Directory -Force $state | Out-Null
-    [ordered]@{ at = (Get-Date).ToString('o'); mode = $(if ($Setup) { 'setup' } else { 'update' }); autostartRemoved = $noAuto; apps = $done } | ConvertTo-Json -Depth 4 | Set-Content "$state\apps-last.json" -Encoding UTF8
+    [ordered]@{ at = (Get-Date).ToString('o'); mode = $(if ($Setup) { 'setup' } elseif ($Restore) { 'restore' } else { 'update' }); autostartRemoved = $noAuto; apps = $done } | ConvertTo-Json -Depth 4 | Set-Content "$state\apps-last.json" -Encoding UTF8
+    # loader e ripiego Vulkan dipendono dalla scheda di questo PC, non dall'immagine
+    if ($Setup -or @($done.id) -like 'vulkan-*') { & powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\CachyWin-GpuVulkan.ps1" -Setup | Select-Object -Last 1 }
     foreach ($b in $bad) { "$($b.id): $($b.error)" }
+    if ($Restore -and -not $done) { 'Non manca nessun programma'; exit 0 }
     "App: $($done.Count - $bad.Count) su $($done.Count) a posto"
     if ($bad) { exit 1 }; exit 0
   }

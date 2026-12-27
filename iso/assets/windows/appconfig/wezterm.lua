@@ -1,4 +1,4 @@
--- CachyWin v42 - WezTerm defaults (%USERPROFILE%\.wezterm.lua, live-reloaded on save)
+-- CachyWin v43 - WezTerm defaults (%USERPROFILE%\.wezterm.lua, live-reloaded on save)
 -- Goals: light on resources, Windows-Terminal-like ergonomics, no clash with GlazeWM (Alt / Alt+Shift)
 -- or with AltGr on European layouts (Ctrl+Alt+letter types @ # [ ] on Italian keyboards).
 local wezterm = require 'wezterm'
@@ -28,10 +28,11 @@ config.cursor_blink_rate = 0
 config.default_cursor_style = 'SteadyBar'
 config.scrollback_lines = 10000
 
--- Shell: Windows PowerShell; launcher (Ctrl+Shift+L or right-click "+") also offers cmd and WSL
+-- Shell: Windows PowerShell; launcher (Ctrl+Shift+L or right-click "+") also offers Claude Code, cmd and WSL
 config.default_prog = { 'powershell.exe', '-NoLogo' }
 config.launch_menu = {
   { label = 'PowerShell', args = { 'powershell.exe', '-NoLogo' } },
+  { label = 'Claude Code', args = { 'claude.exe' }, cwd = wezterm.home_dir .. '\\Dev' },
   { label = 'Command Prompt', args = { 'cmd.exe' } },
   { label = 'WSL (CachyWin-Ubuntu)', args = { 'wsl.exe', '-d', 'CachyWin-Ubuntu' } },
 }

@@ -1,4 +1,4 @@
-# CachyWin v42 - preconfigured apps (Helium, Zed, WezTerm, GlazeWM, Smooth, Starship, RustyFiles, Filee, UniGetUI)
+# CachyWin v43 - preconfigured apps (Helium, Zed, WezTerm, GlazeWM, Smooth, Starship, RustyFiles, Filee, UniGetUI, Claude Code)
 # Run elevated. -Install also installs GlazeWM from C:\Installers\Apps (first boot, AutoSetup).
 # Without -Install (weekly maintenance) it only re-applies machine policies and fills in missing user configs:
 # user files that already exist are never overwritten, so the user's own edits always win. The only exception is a file
@@ -9,12 +9,13 @@ param([switch]$Install)
 $ErrorActionPreference = 'Continue'
 $cfgDir = 'C:\Program Files\CachyWin\appconfig'
 $apps = 'C:\Installers\Apps'
-$res = [ordered]@{ version = '42.0'; at = (Get-Date).ToString('o'); heliumPolicy = $false; heliumPrefs = $false; glazewm = $false; glazewmAutostart = $false; filesWritten = 0; filesKept = 0; notes = @() }
+$res = [ordered]@{ version = '43.0'; at = (Get-Date).ToString('o'); heliumPolicy = $false; heliumPrefs = $false; glazewm = $false; glazewmAutostart = $false; filesWritten = 0; filesKept = 0; notes = @() }
 
-# SHA-256 of the templates shipped up to v41
+# SHA-256 of the templates shipped up to v42
 $oldTemplates = @(
   '4EE9E484049820C48C7AA196A7C388EE802A4447E9E4176923BC181E6C77DF71',   # powershell-profile.ps1
-  '1C9BE7AA6A8BBD0B7FED2CDF7F64C00EE042C5EBC4079AC488DD5E31503B89BE', 'C4A0D4FE490EE4A9E698552383096996202A9FD4175B265C8BDE08A834D9D497',   # wezterm.lua
+  '1C9BE7AA6A8BBD0B7FED2CDF7F64C00EE042C5EBC4079AC488DD5E31503B89BE', 'C4A0D4FE490EE4A9E698552383096996202A9FD4175B265C8BDE08A834D9D497',
+  '7E4BF3592994AFD47BDFF3A956EC8399C5C75A0746858D531B371132FCEE73BB',   # wezterm.lua
   '5239395A01B699791B4257CFEA6175C8F17E24636ED462DD8C1615E0FCFA015D', 'BB8F5846D13C3D71C22AA08C0E25C739D63D2CD3CD1B2836ACC75EBA5A608226')   # glazewm-config.yaml
 function Copy-Template([string]$name, [string]$dst) {
   $src = Join-Path $cfgDir $name
@@ -68,6 +69,18 @@ foreach ($tp in $targets) {
   Copy-Template 'filee-settings.json' (Join-Path $tp 'AppData\Roaming\Filee\settings.json')
   Copy-Template 'glazewm-config.yaml' (Join-Path $tp '.glzr\glazewm\config.yaml')
   Copy-Template 'powershell-profile.ps1' (Join-Path $tp 'Documents\WindowsPowerShell\profile.ps1')
+  # Claude Code (docs/CLAUDE_CODE.md): solo se l'utente non ha ancora impostazioni o istruzioni sue. Nessun accesso incluso
+  $cl = Join-Path $tp '.claude'
+  if (-not (Test-Path "$cl\settings.json") -and -not (Test-Path "$cl\CLAUDE.md") -and (Test-Path "$cfgDir\claude")) {
+    $null = New-Item -ItemType Directory -Force $cl
+    Copy-Item "$cfgDir\claude\*" $cl -Recurse -Force; $res.filesWritten++
+  } else { $res.filesKept++ }
+  # WSL: rende a Windows la memoria che Linux non usa piu'. Si aggiunge solo se la voce manca
+  $wc = Join-Path $tp '.wslconfig'
+  if ((Test-Path $wc) -and ($w = [IO.File]::ReadAllText($wc)) -notmatch '(?mi)^\s*autoMemoryReclaim\s*=') {
+    $w = if ($w -match '(?mi)^\s*\[experimental\]') { $w -replace '(?mi)^(\s*\[experimental\][^\r\n]*)', "`$1`r`nautoMemoryReclaim=gradual" } else { $w.TrimEnd() + "`r`n`r`n[experimental]`r`nautoMemoryReclaim=gradual`r`n" }
+    [IO.File]::WriteAllText($wc, $w)
+  }
   New-Item -ItemType Directory -Force (Join-Path $tp 'AppData\Roaming\npm') | Out-Null   # npm e UniGetUI danno errore se manca
   # Text Grab: il nome della cartella e' un hash del percorso dell'exe (C:\Program Files\Text-Grab), uguale su ogni PC
   Copy-Template 'text-grab-user.config' (Join-Path $tp 'AppData\Local\Text-Grab\Text-Grab_Url_w1kgfjyw21fy5nzhhch4ejxuqfvqches\4.17.1.0\user.config')
