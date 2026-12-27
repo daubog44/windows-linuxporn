@@ -50,7 +50,7 @@
     },
     {
      "path": "CachyWin-AppStore.ps1",
-     "sha256": "b4e3435d02262494a11fcf53ee679c4974ec05fee93a6b632601bd2d42344976"
+     "sha256": "926b50d6fad0edcf81e7c88231f53558eb917b1f336b144653a81e6d48951df9"
     },
     {
      "path": "CachyWin-Backup.ps1",
@@ -450,7 +450,7 @@
    "files": [
     {
      "path": "appstore-catalog.json",
-     "sha256": "b8e29e9ab5a0b9a0084248ae2d338a9df326843cbb3cfd9e0d72bbc5d0f0e63a"
+     "sha256": "1c6ca529c37479ca072c1f2b4d7a09d6253b03aa0bc835a80fe34962b3160599"
     }
    ]
   }

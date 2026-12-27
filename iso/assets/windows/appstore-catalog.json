@@ -340,7 +340,7 @@
       "category": "componenti",
       "license": "Microsoft",
       "builtin": true,
-      "description": "Componente di Microsoft richiesto da Text Grab.",
+      "description": "Componente di Microsoft richiesto da Text Grab e FluentInfo.",
       "homepage": "https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads",
       "url": "https://download.microsoft.com/download/5ac018bb-e41f-46bc-a070-1d2b1672caf6/WindowsAppRuntimeInstall-x64.exe",
       "file": "WindowsAppRuntimeInstall-2.7-x64.exe",
@@ -405,6 +405,25 @@
       },
       "detect": [
         "%ProgramFiles%\\Text-Grab\\Text-Grab.exe"
+      ]
+    },
+    {
+      "id": "fluentinfo",
+      "name": "FluentInfo",
+      "version": "1.26.10.0",
+      "category": "media",
+      "license": "MIT",
+      "builtin": true,
+      "description": "Informazioni dettagliate su un file audio o video. Usa Windows App Runtime.",
+      "homepage": "https://github.com/ubuntuegor/FluentInfo",
+      "url": "https://apps.microsoft.com/detail/9N949BZL5KM2",
+      "file": "FluentInfo_1.26.10.0_x64.msix",
+      "sha256": "3bd7834f37168d484bd781a9e8af8be2a43eff7a40231e51efc9a5c7122c4d9c",
+      "size": 8691414,
+      "install": "msix",
+      "appx": "49624ubuntuegor.FluentInfo",
+      "detect": [
+        "%ProgramFiles%\\WindowsApps\\49624ubuntuegor.FluentInfo_1.26.10.0_x64__c9p81xkhha7ay"
       ]
     },
     {

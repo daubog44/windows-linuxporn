@@ -140,6 +140,7 @@ function Get-Verified($f, [string]$name, [string]$dir) {
   $file = Join-Path $dir $f.file
   New-Item -ItemType Directory -Force (Split-Path $file) | Out-Null
   if ($From) { Copy-Item (Join-Path $From $f.file) $file -Force }
+  elseif ($f.url -like "https://apps.microsoft.com/*") { throw "si scarica solo dal Microsoft Store: $($f.url)" }
   else {
     Write-Host "Download di $name ($([math]::Round($f.size / 1MB)) MB)..."
     & "$env:WINDIR\System32\curl.exe" -q -fsSL --proto '=https' --retry 3 --connect-timeout 15 --speed-limit 1000 --speed-time 60 -o $file -- $f.url
