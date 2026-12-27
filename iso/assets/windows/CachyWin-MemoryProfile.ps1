@@ -1,4 +1,4 @@
-# CachyWin v42 - Memory, on-demand service & background-task profile (single source of truth)
+# CachyWin v43 - Memory, on-demand service & background-task profile (single source of truth)
 # Called by V36-PostBootFinalize (first boot, -StopNow), CachyWin-SelfHeal (after WU) and CachyWin-Maintenance (weekly).
 # Writes C:\ProgramData\CachyWin\memprofile-last.json (read by Orbit).
 #
@@ -11,7 +11,7 @@ $ErrorActionPreference = 'Continue'
 $root = 'C:\ProgramData\CachyWin'
 New-Item -ItemType Directory -Force -Path $root | Out-Null
 $res = [ordered]@{
-  version = '42.0'; at = (Get-Date).ToString('o'); systemDisk = ''; prefetcher = -1
+  version = '43.0'; at = (Get-Date).ToString('o'); systemDisk = ''; prefetcher = -1
   sysMain = ''; memoryCompression = $false; pageCombining = $false; preLaunch = $null; launchPrefetch = $null
   operationApi = $null; memCompProcess = $false; servicesChanged = @(); wlan = ''; notes = @()
 }
@@ -73,6 +73,24 @@ foreach ($s in @('vmms', 'WSLService', 'ssh-agent', 'ShellHWDetection')) {
   Set-Start $s 3 0
   if ($StopNow) { & sc.exe stop $s 2>&1 | Out-Null }
 }
+# v43: WSL a riposo si spegne da solo (docs/SERVICES.md). Gira come l'utente collegato, perche' le distribuzioni sono sue; se WSL
+# e' spento il controllo finisce subito. Minuti in Orbit, Ottimizzazioni. XML: solo cosi' il gruppo Users vale in ogni lingua
+try {
+  $orbit = 'C:\Program Files\CachyWin\orbit.exe'
+  if (Test-Path $orbit) {
+    $xml = @"
+<?xml version="1.0" encoding="UTF-16"?>
+<Task version="1.4" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
+  <RegistrationInfo><Description>Spegne WSL quando nessuno lo usa (Orbit)</Description></RegistrationInfo>
+  <Triggers><LogonTrigger><Repetition><Interval>PT5M</Interval></Repetition><Delay>PT5M</Delay></LogonTrigger></Triggers>
+  <Principals><Principal id="A"><GroupId>S-1-5-32-545</GroupId><RunLevel>LeastPrivilege</RunLevel></Principal></Principals>
+  <Settings><MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy><DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries><StopIfGoingOnBatteries>false</StopIfGoingOnBatteries><ExecutionTimeLimit>PT2M</ExecutionTimeLimit><Hidden>true</Hidden></Settings>
+  <Actions Context="A"><Exec><Command>$orbit</Command><Arguments>--wsl-idle</Arguments></Exec></Actions>
+</Task>
+"@
+    Register-ScheduledTask -TaskName 'CachyWin-WslIdle' -Xml $xml -Force -EA Stop | Out-Null
+  }
+} catch { $res.notes += "WslIdle task ERR: $($_.Exception.Message)" }
 # Never used on a desktop LTSC install (reasons and how to undo: docs/SERVICES.md); trigger-start only, so 0 MB at
 # idle but no surprise wakeups.
 foreach ($s in @('WalletService', 'PhoneSvc', 'SmsRouter', 'perceptionsimulation', 'WSAIFabricSvc', 'McpManagementService', 'workfolderssvc', 'RetailDemo',

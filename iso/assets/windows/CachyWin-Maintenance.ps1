@@ -116,6 +116,13 @@ try {
   } else { $res.appConfig = 'missing' }
 } catch { $res.appConfig = 'error'; W "AppConfig ERR: $($_.Exception.Message)" }
 
+# 7d2) v43: Vulkan - fallback software solo se la scheda non ha Vulkan (un driver nuovo lo rende inutile)
+try {
+  $gs = 'C:\Program Files\CachyWin\CachyWin-GpuVulkan.ps1'
+  $res.gpu = if (Test-Path $gs) { "$(& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $gs -Setup | Select-Object -Last 1)" } else { 'missing' }
+  W "GPU: $($res.gpu)"
+} catch { $res.gpu = 'error'; W "GPU ERR: $($_.Exception.Message)" }
+
 # 7e) v40: WinRust stays on the tested version (its hourly network updater off), components present
 try {
   $wrScript = 'C:\Program Files\CachyWin\CachyWin-WinRust.ps1'

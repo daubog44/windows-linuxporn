@@ -1,15 +1,15 @@
 {
   "comment": "Indice pacchetti dell'updater (docs/UPDATES.md). version: letta da Cargo.toml, oppure payloadVersion. Mai nulla di iso/assets/oem.",
-  "payloadVersion": "0.43.0",
+  "payloadVersion": "0.44.0",
   "components": [
     { "id": "orbit", "name": "Orbit", "kind": "exe", "cargo": "control/cachywin-control/Cargo.toml", "source": "iso/assets/tools/orbit.exe", "target": "{CachyWin}\\orbit.exe" },
     { "id": "cachywin-control", "name": "Orbit, nome delle versioni precedenti", "kind": "exe", "cargo": "control/cachywin-control/Cargo.toml", "source": "iso/assets/tools/cachywin-control.exe", "target": "{CachyWin}\\cachywin-control.exe" },
     { "id": "cachywin-shell", "name": "CachyWin Shell", "kind": "exe", "cargo": "control/cachywin-shell/Cargo.toml", "source": "iso/assets/tools/cachywin-shell.exe", "target": "{CachyWin}\\cachywin-shell.exe" },
     { "id": "cachywin-optimizer", "name": "CachyWin Optimizer", "kind": "exe", "cargo": "control/cachywin-optimizer/Cargo.toml", "source": "iso/assets/tools/CachyWin-Optimizer.exe", "target": "{CachyWin}\\CachyWin-Optimizer.exe", "postAction": "restart-optimizer" },
     { "id": "scripts", "name": "Script di manutenzione, backup e tuning", "kind": "zip", "target": "{CachyWin}", "root": "iso/assets/windows", "include": ["*.ps1", "Setup-WSL2-Docker.sh"] },
-    { "id": "appconfig", "name": "Modelli di configurazione delle app", "kind": "zip", "target": "{CachyWin}", "root": "iso/assets/windows", "include": ["appconfig/*"] },
+    { "id": "appconfig", "name": "Modelli di configurazione delle app", "kind": "zip", "target": "{CachyWin}", "root": "iso/assets/windows", "include": ["appconfig/*", "appconfig/*/*", "appconfig/*/*/*", "appconfig/*/*/*/*", "appconfig/*/*/*/*/*", "appconfig/*/*/*/*/*/*"] },
     { "id": "themes", "name": "Temi e sfondi", "kind": "zip", "target": "{CachyWin}", "root": "iso/assets/windows", "include": ["themes/*.json", "wallpapers/*.jpg"] },
     { "id": "policy", "name": "Policy Windows (LGPO)", "kind": "file", "source": "iso/assets/windows/cachywin_lgpo.txt", "target": "{CachyWin}\\cachywin_lgpo.txt", "postAction": "reapply-policy" },
-    { "id": "appstore-catalog", "name": "Catalogo App Store", "kind": "file", "source": "iso/assets/windows/appstore-catalog.json", "target": "{CachyWin}\\appstore-catalog.json" }
+    { "id": "appstore-catalog", "name": "Catalogo dei programmi inclusi", "kind": "file", "source": "iso/assets/windows/appstore-catalog.json", "target": "{CachyWin}\\appstore-catalog.json" }
   ]
 }

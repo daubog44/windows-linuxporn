@@ -97,6 +97,11 @@ try {
     W ("MemoryProfile: SysMain={0} Comp={1} Comb={2} PreLaunch={3} changed={4}" -f $mp.sysMain, $mp.memoryCompression, $mp.pageCombining, $mp.preLaunch, ($mp.servicesChanged -join ','))
   } else { $res.notes += 'CachyWin-MemoryProfile.ps1 assente' }
 } catch { $res.notes += ("MemoryProfile ERR: " + $_.Exception.Message) }
+# v43: dopo un driver video arrivato da Windows Update il ripiego Vulkan software va rivalutato
+try {
+  $gs = 'C:\Program Files\CachyWin\CachyWin-GpuVulkan.ps1'
+  if (Test-Path $gs) { $res.gpu = "$(& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $gs -Setup | Select-Object -Last 1)"; W "GPU: $($res.gpu)" }
+} catch { $res.notes += "GPU ERR: $($_.Exception.Message)" }
 $res.servicesChecked = $checked
 $res.servicesRestored = $restored
 W ("Services checked={0} restored={1} {2}" -f $checked.Count, $restored.Count, ($restored -join ', '))
