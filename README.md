@@ -4,7 +4,6 @@
 
 [![CI](https://github.com/daubog44/windows-linuxporn/actions/workflows/ci.yml/badge.svg)](https://github.com/daubog44/windows-linuxporn/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/daubog44/windows-linuxporn?display_name=tag&sort=semver)](https://github.com/daubog44/windows-linuxporn/releases)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 CachyWin è una ISO di **Windows 11 IoT Enterprise LTSC 2024** rifinita come un desktop Linux ben *riciato*:
 sessione **senza Explorer** (barra Smooth + `cachywin-shell`), un centro di controllo scritto in Rust
@@ -21,7 +20,7 @@ con un comando, strumenti da sviluppo pronti all'uso e aggiornamenti firmati. Tu
 ## Punti forti (v43)
 
 - **Sessione *Smooth hybrid* senza Explorer** — barra Smooth (Start, Alt+Tab, impostazioni rapide, appunti,
-  cattura) con `cachywin-shell` a tenere sfondo, icone e scorciatoie. Tre modi: `hybrid`, `explore`, `rollback`.
+  cattura) con `cachywin-shell` a tenere sfondo, icone e scorciatoie.
 - **Orbit 0.44** (Rust + GPUI, ex *CachyWin Control*) — dieci pagine: ottimizzazioni con annullamento, avvii e
   servizi, backup, temi, scorciatoie, cartella Dev su altro disco/NAS, pagina **GPU/Vulkan**, aggiornamenti,
   rapporto diagnostico. CLI completa con `--verify`. `cachywin-control.exe` resta come copia identica.
@@ -117,12 +116,9 @@ note dal changelog e crea/aggiorna la Release.
 [Dotfiles](dotfiles/README.md) · [Prova su PC reale](docs/PHYSICAL_PC_TEST.md) ·
 [Differenze dalla ISO standard](docs/BASELINE_VS_STANDARD.md) · [Roadmap](docs/ROADMAP.md)
 
-## Crediti e licenze
+## Crediti
 
-Il codice e la documentazione **del progetto** (script, Orbit/`cachywin-shell`, pipeline, docs) sono rilasciati
-con licenza **[MIT](LICENSE)**.
-
-Componenti di terze parti restano dei rispettivi titolari con le loro licenze: la base Windows 11 IoT Enterprise
+I componenti di terze parti restano dei rispettivi titolari con le loro licenze: la base Windows 11 IoT Enterprise
 LTSC 2024 (Microsoft), i layer MicroWin/ReviOS, e tutte le app incluse (Smooth, Starship, RustyFiles, UniGetUI,
 Upscayl, Obsidian, Veeam, Backrest, Claude Code, GitHub CLI, …). La cartella `iso/assets/oem/` è dell'autore e
 resta di sua proprietà. CachyWin non è affiliato né sponsorizzato da Microsoft.
