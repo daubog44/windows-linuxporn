@@ -37,6 +37,15 @@ funziona anche nella VM (13 s per un'immagine piccola). Nessun driver si install
 **Verifica**: nove controlli nuovi in `orbit --verify`, due nell'E2E. Confronto fra tre shell in `docs/ROADMAP.md`; lista per il PC reale in
 `docs/PHYSICAL_PC_TEST.md`.
 
+**Esiti E2E** (VM 9002, installazione pulita 100% offline, tutte `E2E_RESULT=PASS` con FAILS=0, **LicenseStatus=1**, `orbit --verify`
+DevUser **79/0/0**, *session shell* Smooth senza Explorer, *catalog apps* 24/24, *v43 dev tools* Claude Code 2.1.358/RTK/gh offline,
+*upscayl vulkan* via Mesa lavapipe ~14 s, WSL a riposo):
+- **normale** (universale): convergenza 3557s, RAM a riposo 968 MB (60 processi/60 servizi), manutenzione +2451 MB in 408s, self-heal 15/15 in 22s, LZX 32/32 (+2462 MB).
+- **golden** (VM-optimized, dal WIM esistente con cache SWM HIT, nessuna ri-cattura): convergenza 3117s, RAM 962 MB, `golden-state.json` scritto, finalizer auto-rimosso.
+- **netinstall** (mirror LAN v43 firmato Ed25519, 426 file): convergenza 3048s, RAM 970 MB, pulizia CWNET ok.
+
+Hash completi per variante in `releases/manifest.json`; tag `v43`. Updater pronto (indice 9 componenti, 404 atteso: nessuna release GitHub pubblicata, credenziali assenti).
+
 ## v42 (2026-12-27) - Smooth al posto della barra WinRust, Orbit, 19 pacchetti offline, temi
 
 Tre varianti costruite e provate con installazione pulita 100% offline su VM 9002 (regole 4 e 9): **ISO normale, golden e netinstall con

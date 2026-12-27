@@ -45,12 +45,12 @@ netinstall già fatte non accettano più i nuovi manifest**: fare un backup. Un 
 
 ## Uso
 ```bash
-VER=v42 SRC_ISO=/var/lib/vz/template/iso/_v42.iso bash iso/build-netinstall.sh   # da _v42.iso; ~2-3 min
-bash scripts/netinstall-mirror.sh start # non sopravvive al riavvio dell'host (mirror.txt punta a .../v42)
-E2E_VARIANT=netinstall E2E_ISO=/var/lib/vz/template/iso/_v42_net.iso E2E_EXPECT_SHA=<sha> bash scripts/e2e-test.sh
+VER=v43 SRC_ISO=/var/lib/vz/template/iso/_v43.iso bash iso/build-netinstall.sh   # da _v43.iso; ~2-3 min
+bash scripts/netinstall-mirror.sh start # non sopravvive al riavvio dell'host (mirror.txt punta a .../v43)
+E2E_VARIANT=netinstall E2E_ISO=/var/lib/vz/template/iso/_v43_net.iso E2E_EXPECT_SHA=<sha> bash scripts/e2e-test.sh
 ```
-- `_v42_net.iso`: CD/DVD, VM, Ventoy. Non ha la partizione FAT32: **scritta con `dd` su USB non si avvia**.
-- `_v42_net_usb.img`: chiavetta UEFI (`dd` / Rufus in modalità DD).
+- `_v43_net.iso`: CD/DVD, VM, Ventoy. Non ha la partizione FAT32: **scritta con `dd` su USB non si avvia**.
+- `_v43_net_usb.img`: chiavetta UEFI (`dd` / Rufus in modalità DD).
 - Mirror globale: vedi **Pubblicazione globale (GitHub Releases)** sotto.
 
 ## Pubblicazione globale (GitHub Releases)
@@ -59,7 +59,7 @@ dell'account del proprietario (`daubog44/CachyWin`, repo pubblico). GitHub limit
 quindi i blob piu' grandi (`install.swm` ~3,7 GB) vengono **divisi in parti < 2 GiB**, con **SHA256 per parte**
 in un manifest firmato Ed25519.
 
-- **Pubblica:** `bash scripts/netinstall-publish-gh.sh v42`
+- **Pubblica:** `bash scripts/netinstall-publish-gh.sh v43`
   - divide i blob in parti `b-<sha256>.NNN` (<2 GiB), genera e firma `gh-manifest.json` (schema 2: ogni blob →
     parti con size+sha256, piu' `globalBaseUrl` primario e `lanFallback`), e carica su `netinstall-v42`:
     `manifest.json`/`manifest.sig` (schema-1, **identici al mirror LAN**), `gh-manifest.json`/`.sig`,

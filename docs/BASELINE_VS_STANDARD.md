@@ -2,7 +2,7 @@
 
 Base di partenza: `en-us_windows_11_iot_enterprise_ltsc_2024_x64_dvd_f6b14814.iso` (build 26100.1742),
 poi micro-win/ReviOS come base debloated. Tutto ciò che segue è **in aggiunta** a quella base ed è
-tracciato nelle versioni v12 → v42.
+tracciato nelle versioni v12 → v43.
 
 ## A. Installazione e boot
 - ISO ibrida UEFI+BIOS con `efisys_noprompt.bin` (zero "premi un tasto"), GRUB chainloader UEFI,

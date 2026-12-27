@@ -240,16 +240,24 @@ Aperto, in ordine:
 4. **Prima pubblicazione su GitHub** di netinstall v42 e update-manifest (credenziali assenti, pronto in modalita' PIANO come nella v41):
    `scripts/netinstall-publish-gh.sh v42` e `scripts/update-publish.sh build && scripts/update-publish.sh publish`.
 
-## 9. Claude Code, dotfiles, UniGetUI (v43 — SVILUPPO CHIUSO, ISO DA COSTRUIRE)
+## 9. Claude Code, dotfiles, UniGetUI (v43 — RILASCIATA)
 
-Elenco completo in `CHANGELOG.md`. Provato su VM 9002 sopra una v42 installata, **non ancora con un'installazione pulita**.
+Elenco completo in `CHANGELOG.md`. **ISO v43 rilasciata (2026-12-27)**: tre varianti (normale universale, golden VM-optimized dal WIM
+esistente con cache SWM HIT, netinstall con mirror LAN v43 Ed25519), costruite e con **E2E complete su VM 9002, tutte `E2E_RESULT=PASS`
+(FAILS=0), LicenseStatus=1, `orbit --verify` DevUser 79/0/0** (SYSTEM 70/6/3, HKCU per design). Convergenza 3557s/3117s/3048s,
+RAM a riposo 968/962/970 MB. Orbit 0.44.0, cachywin-shell 0.4.2. Hash in `releases/manifest.json`; changelog x3 e tag `v43`. `mirror.txt`→`/v43`.
 
-Per la build:
-1. Servono ~38 GB liberi sull'host (`NEED_GB`), ce ne sono ~24. Il catalogo passa a 32 file, 2227 MiB (circa +380 MB).
-2. I controlli E2E *v43 dev tools*, *upscayl vulkan* e *catalog apps* (24 app) passano sulla VM; mai girati in un'E2E completa.
-3. `build-v36.sh` e `verify-v36.sh` hanno passato solo il controllo di sintassi. Rifare anche golden e netinstall.
+Controlli E2E verdi su tutte e tre le varianti: *v43 dev tools* (Claude Code 2.1.358, RTK, GitHub CLI offline senza accesso, Pandoc, WSL idle,
+niente Microsoft Store), *upscayl vulkan* (Mesa lavapipe, ~14 s), *catalog apps* 24/24, *session shell* (Smooth + cachywin-shell, niente
+Explorer/barra WinRust), updater (indice 9 componenti; 404 atteso, credenziali GitHub assenti), icone desktop.
 
-Aperto: lista per il PC reale in `docs/PHYSICAL_PC_TEST.md`; risparmio di RTK in una sessione vera (serve un accesso a Claude).
+Aperto / da fare dopo la release:
+- **Pubblicazione su GitHub** di netinstall v43 e update-manifest (credenziali assenti → modalita' PIANO): `scripts/netinstall-publish-gh.sh v43`
+  e `scripts/update-publish.sh build && scripts/update-publish.sh publish`.
+- Prova su **PC reale** (`docs/PHYSICAL_PC_TEST.md`): UAC, multi-monitor, Wi-Fi/BT/stampa, anti-cheat, GPU/Vulkan Upscayl su iGPU reale, Veeam da NAS.
+- Risparmio di RTK in una sessione vera (serve un accesso a Claude).
+- **Nota di build:** evitare di lanciare altre build pesanti (es. netinstall) mentre un E2E sta facendo `qm start` della VM 9002: la contesa
+  di I/O puo' far fallire l'avvio con «start failed: got timeout» (un primo E2E golden e' fallito cosi', poi ripassato eseguito da solo).
 
 ### Confronto delle shell per la v44
 

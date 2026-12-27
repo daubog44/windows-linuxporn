@@ -1,8 +1,8 @@
 {
   "project": "CachyWin",
   "baseline": "en-us_windows_11_iot_enterprise_ltsc_2024_x64_dvd_f6b14814.iso (26100.1742) + MicroWin/ReviOS 26.10",
-  "latest": "v42",
-  "diskRetentionNote": "Retention = ultime 2 release (v41, v42) con le tre varianti sul pool rpool (spazio limitato). Dei rilasci piu' vecchi sono stati rimossi dal disco i FILE ISO/USB e i mirror netinstall: v39 (golden, netinstall) e v40 (tutte le varianti) erano gia' rimossi; con v42 sono stati rimossi anche i mirror netinstall LAN v39 e v40. Le relative entry restano nel manifest come record storico (hash/dimensioni invariati); i file sono ricostruibili con scripts/release.sh --golden-only vNN, VER=vNN iso/build-netinstall.sh e scripts/netinstall-publish/pull-gh.sh. Restano su disco: v35 (baseline/SRC di build-v36.sh), v41 e v42 con tutte le varianti (ISO/USB + mirror netinstall /v41 e /v42; _v36.iso/_v36_usb8g.img sono hardlink della build normale v42).",
+  "latest": "v43",
+  "diskRetentionNote": "Retention (spazio limitato sul pool rpool): su disco restano i FILE di v35 (baseline/SRC di build-v36.sh: ISO+USB) e di v43 con tutte e tre le varianti (normale, golden, netinstall: ISO+USB + mirror netinstall LAN /v43). Di v42 restano su disco solo la variante normale (ISO+USB) e la netinstall ISO+USB; sono stati rimossi dal disco i file v42 golden (ISO+USB) e il mirror netinstall LAN /v42. I file di v39/v40/v41 erano gia' stati rimossi in release precedenti. Tutte le entry di v39/v40/v41/v42 restano nel manifest come record storico (hash/dimensioni invariati); i file rimossi sono ricostruibili con scripts/release.sh --golden-only vNN, VER=vNN iso/build-netinstall.sh e scripts/netinstall-publish/pull-gh.sh. _v36.iso/_v36_usb8g.img sono hardlink (stesso inode) della build normale v43.",
   "releases": [
     {
       "version": "v35",
@@ -504,6 +504,128 @@
         "ramUsedMB10min": 958,
         "processes": 69,
         "services": 66
+      }
+    },
+    {
+      "version": "v43",
+      "releasedAt": "2026-12-27T05:22:00+01:00",
+      "commit": "9696ad8",
+      "iso": {
+        "sha256": "612cd789601fd615de30f88d7491ec464a6f4e67eb5387b43589ce96db11b108",
+        "file": "/var/lib/vz/template/iso/_v43.iso",
+        "size": 17582176256
+      },
+      "usbImg": {
+        "sha256": "20eff362e3916013da9dd6208d33589a5b4cac8cbd5b74ffbba9fe437f18d521",
+        "file": "/var/lib/vz/template/iso/_v43_usb8g.img",
+        "size": 8954839040
+      },
+      "control": {
+        "sha256": "df0ddc958adc511ac93e101a542ea778475e9eae37a51d06955e13d3bad170d5",
+        "file": "iso/assets/tools/cachywin-control.exe",
+        "size": 4538880,
+        "version": "0.44.0",
+        "note": "Orbit 0.44.0 (cachywin-control.exe copia byte-identica di orbit.exe). Verificato dai sorgenti di questo commit (cmp repo<->ISO, versione=Cargo.toml). cachywin-shell 0.4.2 (sha256 6b28e233b0b2d16fbe0478344e7038a3c2120b03af6313b182dd921a5e322794). Pagina GPU/Vulkan, UniGetUI al posto dell App Store, WSL a riposo, Claude Code/RTK/gh."
+      },
+      "metrics": {
+        "verify": "PASS=79 WARN=0 FAIL=0 as DevUser (SSH); PASS=70 WARN=6 FAIL=3 as SYSTEM (QGA, HKCU FAIL by design)",
+        "ramUsedMB10min": 968,
+        "processes": 60,
+        "services": 60,
+        "convergenceSec": 3557,
+        "provisioning": "LicenseStatus=1 (offline)",
+        "maintenance": "status=ok durationSec=408.3 reclaimedMB=2451.4 drift=0",
+        "selfHeal": "status=ok durationSec=22.4 policies=15/15",
+        "sessionShell": "SMOOTH=1 GUARD=1 EXPLORER=0 TOPBAR=0 CFG=True THEME=True STARSHIP=True (Smooth + cachywin-shell, no Explorer, no barra WinRust)",
+        "catalogApps": "APPS=24/24 BAD=[] LEFTOVER=False",
+        "v43DevTools": "CLAUDE=2.1.358 RTK=True GH=True VULKAN=1 PANDOC=True WSLIDLE=True STORE=0",
+        "upscaylVulkan": "Upscayl funziona (fallback Mesa lavapipe): 256x192 in 14 s",
+        "winRust": "componenti 8/8, shell=cachywin-shell.exe, autoUpdateOff=True, explorer=0",
+        "lzx": "compress 32/32 cartelle, gained 2462 MB in 363 s",
+        "updater": "task CachyWin-UpdateCheck presente, RC=0, indice 9 componenti, stato scritto; 404 atteso (nessuna release GitHub updates-stable pubblicata: credenziali assenti)",
+        "desktopIcons": "MISSING=[] BACKREST=0",
+        "e2e": "clean offline install VM 9002 su _v43.iso, E2E_RESULT=PASS (FAILS=0), verify DevUser 79/0/0, session shell/catalog(24)/v43 dev tools/upscayl/updater/desktop ok, commit 9696ad8"
+      }
+    },
+    {
+      "version": "v43",
+      "variant": "golden",
+      "variantNote": "VM-optimized (sysprep /generalize /oobe /mode:vm): supportata solo su VM con lo stesso profilo HW virtuale (Proxmox q35/OVMF, --cpu host); NON universale/real-PC. La ISO normale resta il default universale.",
+      "releasedAt": "2026-12-27T07:02:00+01:00",
+      "commit": "9696ad8",
+      "sysprepMode": "/generalize /oobe /mode:vm /shutdown /quiet",
+      "iso": {
+        "file": "/var/lib/vz/template/iso/_v43_golden.iso",
+        "size": 21912883200,
+        "sha256": "326cc58c8299c66850888fb49607d95d0bc8ee840dbe8a07346aefb9dab30c62"
+      },
+      "usbImg": {
+        "file": "/var/lib/vz/template/iso/_v43_golden_usb8g.img",
+        "size": 11654922240,
+        "sha256": "6685ef1fae5b66801ea785c7d6bee56600031fdabf9bfa0d1c68a489e9968cbb"
+      },
+      "wim": {
+        "file": "/root/golden/install.wim",
+        "size": 5639021459,
+        "sha256": "70c4cffe1d6a2e7ca280ad6779ad67561941330348bf7a011a2e3ee380e6f57d",
+        "note": "WIM esistente riusato (cache SWM HIT, nessuna ri-cattura): il payload v43 (Claude Code/RTK/gh, temi/dotfiles, Vulkan, UniGetUI, WSL idle) e' nei first-boot script ereditati da SRC=_v43.iso e installato al primo boot."
+      },
+      "metrics": {
+        "verify": "DevUser PASS=79 WARN=0 FAIL=0; SYSTEM PASS=70 WARN=6 FAIL=3 (HKCU FAIL by design)",
+        "goldenE2eConvergenceSec": 3117,
+        "provisioning": "LicenseStatus=1 (offline); golden-state.json scritto (GS=True); finalizer auto-rimosso (FIN=False)",
+        "maintenance": "status=ok durationSec=53.6 reclaimedMB=33.1 drift=0",
+        "selfHeal": "status=ok durationSec=20.6 policies=15/15",
+        "ramUsedMB10min": 962,
+        "processes": 60,
+        "services": 60,
+        "sessionShell": "SMOOTH=1 GUARD=1 EXPLORER=0 TOPBAR=0 CFG=True THEME=True STARSHIP=True",
+        "catalogApps": "APPS=24/24 BAD=[] LEFTOVER=False",
+        "v43DevTools": "CLAUDE=2.1.358 RTK=True GH=True VULKAN=1 PANDOC=True WSLIDLE=True STORE=0",
+        "upscaylVulkan": "Upscayl funziona (Mesa lavapipe): 256x192 in 13.5 s",
+        "lzx": "compress 32/32 cartelle, gained 37 MB in 13 s (gia' compresso nel golden)",
+        "goldenFix": "fix golden-only del finalizer (persistenza Shell DevUser + ri-arma autologon one-shot) confermato: check 'session shell' PASS su golden.",
+        "e2e": "clean offline install VM 9002 su _v43_golden.iso, E2E_RESULT=PASS (FAILS=0), regola 9 soddisfatta; convergenza 3117s vs 3557s ISO normale (ReviOS gia nel WIM); cache SWM HIT (split saltato). Nota: un primo tentativo di E2E golden era fallito per 'qm start: got timeout' (contesa I/O con una build netinstall in parallelo), non per la ISO; ri-eseguito serialmente -> PASS."
+      }
+    },
+    {
+      "version": "v43",
+      "variant": "netinstall",
+      "variantNote": "Variante opzionale: richiede rete cablata e mirror LAN (o mirror globale GitHub via scripts/netinstall-pull-gh.sh). Include l'helper di licenza offline del proprietario come la ISO offline: esito atteso LicenseStatus=1. La ISO offline resta il default.",
+      "releasedAt": "2026-12-27T07:10:00+01:00",
+      "commit": "9696ad8",
+      "iso": {
+        "file": "/var/lib/vz/template/iso/_v43_net.iso",
+        "size": 831043584,
+        "sha256": "4ec7e8719533f2f4201c51f1566cfd2c8216d7e43d8ceb3993362942f98253c8"
+      },
+      "usbImg": {
+        "file": "/var/lib/vz/template/iso/_v43_net_usb.img",
+        "size": 997195776,
+        "sha256": "c23246bd22ddcd8b362e26492a714f1d336f27e58bac934993e1cd532295c4bb"
+      },
+      "mirror": {
+        "manifest": "/var/lib/vz/netinstall/v43/manifest.json",
+        "sha256": "ceae6a8b11ea3bccda29014cfc8eb0159384c27a8e3eb902901e122a2e25721e",
+        "files": 426,
+        "bytes": 7727756165,
+        "global": "scripts/netinstall-publish-gh.sh v43 pubblica su GitHub Releases (blob > 2 GiB divisi in parti, gh-manifest Ed25519); scripts/netinstall-pull-gh.sh ricostruisce il mirror LAN. Credenziali GitHub assenti: pronto in modalita' PIANO. mirror.txt della ISO punta a /v43."
+      },
+      "metrics": {
+        "e2e": "clean install VM 9002 in rete da _v43_net.iso (CD) + mirror LAN v43 Ed25519 + helper di licenza offline: E2E_RESULT=PASS (FAILS=0), LicenseStatus=1, commit 9696ad8",
+        "convergenceSec": 3048,
+        "provisioning": "LicenseStatus=1 (offline; oem.ps1 esegue l'helper ricopiato su CWNET)",
+        "verify": "DevUser PASS=79 WARN=0 FAIL=0; SYSTEM PASS=70 WARN=6 FAIL=3 (HKCU FAIL by design)",
+        "maintenance": "status=ok durationSec=326.8 reclaimedMB=1899.5 drift=0",
+        "selfHeal": "status=ok durationSec=23 policies=15/15",
+        "sessionShell": "SMOOTH=1 GUARD=1 EXPLORER=0 TOPBAR=0 CFG=True THEME=True STARSHIP=True",
+        "catalogApps": "APPS=24/24 BAD=[] LEFTOVER=False",
+        "v43DevTools": "CLAUDE=2.1.358 RTK=True GH=True VULKAN=1 PANDOC=True WSLIDLE=True STORE=0",
+        "upscaylVulkan": "Upscayl funziona (Mesa lavapipe): 256x192 in 13.7 s",
+        "netinstallCleanup": "CWNET=False LOG=True C=39.9/40GB",
+        "ramUsedMB10min": 970,
+        "processes": 59,
+        "services": 60
       }
     }
   ]
