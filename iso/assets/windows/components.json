@@ -2,21 +2,21 @@
  "components": [
   {
    "id": "orbit",
-   "version": "0.44.0",
+   "version": "0.44.1",
    "files": [
     {
      "path": "orbit.exe",
-     "sha256": "df0ddc958adc511ac93e101a542ea778475e9eae37a51d06955e13d3bad170d5"
+     "sha256": "3d8d27a43745cf3cce08c1293353fab93b9a5ad77c2ffc8f4fac54ca0078eef9"
     }
    ]
   },
   {
    "id": "cachywin-control",
-   "version": "0.44.0",
+   "version": "0.44.1",
    "files": [
     {
      "path": "cachywin-control.exe",
-     "sha256": "df0ddc958adc511ac93e101a542ea778475e9eae37a51d06955e13d3bad170d5"
+     "sha256": "3d8d27a43745cf3cce08c1293353fab93b9a5ad77c2ffc8f4fac54ca0078eef9"
     }
    ]
   },
