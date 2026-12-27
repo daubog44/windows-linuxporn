@@ -8,9 +8,10 @@ pub enum Tab {
     Home,
     Tuning,
     Services,
-    Apps,
+    Updates,
     Backup,
     Look,
+    Gpu,
     Disk,
     Dev,
     Keys,
@@ -18,13 +19,14 @@ pub enum Tab {
 }
 
 /// (pagina, nome per `--page`, voce della barra laterale, sottotitolo)
-pub const TABS: [(Tab, &str, &str, &str); 10] = [
+pub const TABS: [(Tab, &str, &str, &str); 11] = [
     (Tab::Home, "home", "Panoramica", "Come sta il PC adesso"),
     (Tab::Tuning, "ottimizzazioni", "Ottimizzazioni", "Ogni voce si può annullare"),
     (Tab::Services, "servizi", "Avvio e servizi", "Cosa parte da solo e cosa solo quando serve"),
-    (Tab::Apps, "app", "App e aggiornamenti", "Dai siti ufficiali, con firma e impronta verificate"),
+    (Tab::Updates, "aggiornamenti", "Aggiornamenti", "Componenti di CachyWin e programmi inclusi, con firma e impronta verificate"),
     (Tab::Backup, "backup", "Backup e ripristino", "Tutto il PC e le versioni dei tuoi file"),
     (Tab::Look, "estetica", "Aspetto", "Temi, sfondo e barra"),
+    (Tab::Gpu, "gpu", "GPU e Vulkan", "Scheda video, driver e ripiego software"),
     (Tab::Disk, "disco", "Pulizia e disco", "Spazio, file inutili e doppi"),
     (Tab::Dev, "sviluppo", "Sviluppo", "WSL2, Docker e cartella Dev"),
     (Tab::Keys, "scorciatoie", "Scorciatoie", "Tutte le combinazioni di tasti"),
@@ -33,6 +35,8 @@ pub const TABS: [(Tab, &str, &str, &str); 10] = [
 
 pub fn tab_from(args: &[String]) -> Tab {
     let want = args.windows(2).find(|w| w[0] == "--page").map(|w| w[1].to_lowercase()).unwrap_or_default();
+    // fino alla 0.43 la pagina si chiamava "app"
+    let want = if want == "app" { "aggiornamenti".into() } else { want };
     TABS.iter().find(|t| t.1 == want).map_or(Tab::Home, |t| t.0)
 }
 
@@ -111,6 +115,7 @@ struct Slow {
     themes: Vec<tools::Theme>,
     active: Option<tools::Theme>,
     catalog: Vec<backup::CatalogItem>,
+    gpu: tools::Gpu,
 }
 
 fn read_slow() -> Slow {
@@ -122,6 +127,7 @@ fn read_slow() -> Slow {
         themes: tools::themes(),
         active: tools::active_theme(),
         catalog: backup::catalog(),
+        gpu: tools::gpu(),
     }
 }
 
@@ -136,6 +142,7 @@ pub struct Orbit {
     pub themes: Vec<tools::Theme>,
     pub active: Option<tools::Theme>,
     pub catalog: Vec<backup::CatalogItem>,
+    pub gpu: tools::Gpu,
     pub updates: update::State,
     pub update_cfg: update::Config,
     pub live: tools::Live,
@@ -171,6 +178,7 @@ impl Orbit {
             themes: vec![],
             active,
             catalog: vec![],
+            gpu: tools::Gpu::default(),
             updates: update::load_state(&env),
             update_cfg: update::load_config(&env),
             live: tools::Live::default(),
@@ -246,6 +254,7 @@ impl Orbit {
                 this.themes = s.themes;
                 this.active = s.active;
                 this.catalog = s.catalog;
+                this.gpu = s.gpu;
                 cx.notify();
             });
         })
@@ -477,7 +486,7 @@ impl Orbit {
             .children(TABS.iter().enumerate().map(|(i, (tab, _, name, _))| {
                 let on = self.tab == *tab;
                 let dot = match tab {
-                    Tab::Apps if pending > 0 => Some(p.warn),
+                    Tab::Updates if pending > 0 => Some(p.warn),
                     Tab::Backup if self.report.backup.needs_attention() => Some(p.warn),
                     Tab::Health if self.report.fail_count > 0 => Some(p.bad),
                     _ => None,
@@ -569,7 +578,7 @@ mod tests {
     #[test]
     fn pages_and_palette() {
         let a = |s: &str| tab_from(&["orbit.exe".into(), "--page".into(), s.into()]);
-        assert!(a("backup") == Tab::Backup && a("Estetica") == Tab::Look && a("boh") == Tab::Home && tab_from(&["x".into(), "--page".into()]) == Tab::Home);
+        assert!(a("backup") == Tab::Backup && a("Estetica") == Tab::Look && a("app") == Tab::Updates && a("gpu") == Tab::Gpu && a("boh") == Tab::Home && tab_from(&["x".into(), "--page".into()]) == Tab::Home);
         assert_eq!(mix(0x000000, 0xffffff, 0.5), 0x808080);
         // testo leggibile su ogni tema spedito
         for f in std::fs::read_dir("../../iso/assets/windows/themes").unwrap().flatten() {

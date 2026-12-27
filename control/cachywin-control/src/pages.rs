@@ -30,7 +30,8 @@ impl Orbit {
             Tab::Home => self.home(cx),
             Tab::Tuning => self.tweaks_of(tweaks::Page::Tuning, cx),
             Tab::Services => self.services(cx),
-            Tab::Apps => self.apps(cx),
+            Tab::Updates => self.updates_page(cx),
+            Tab::Gpu => self.gpu_page(cx),
             Tab::Backup => self.backups(cx),
             Tab::Look => self.look(cx),
             Tab::Disk => self.disk(cx),
@@ -82,7 +83,7 @@ impl Orbit {
             ]),
             self.row("Aggiornamenti", format!("Ultimo controllo: {}. Ultima applicazione: {}.", u.last_check, u.last_apply), vec![
                 self.badge(if u.pending > 0 { format!("{} disponibili", u.pending) } else { "Nessuno in attesa".into() }, if u.pending > 0 { p.warn } else { p.ok }),
-                self.btn("go-apps", "Apri", false, cx, |s, _, _| s.tab = Tab::Apps),
+                self.btn("go-apps", "Apri", false, cx, |s, _, _| s.tab = Tab::Updates),
             ]),
             self.row("Backup", format!("Sistema: {}. File: {}.", b.image.summary(), b.files.summary()), vec![
                 if b.needs_attention() { self.badge("Da controllare", p.warn) } else { self.badge(if b.image.configured || b.files.configured { "Attivo" } else { "Da configurare" }, if b.image.configured || b.files.configured { p.ok } else { p.muted }) },
@@ -131,7 +132,7 @@ impl Orbit {
         v
     }
 
-    fn apps(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
+    fn updates_page(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let (p, admin) = (self.p, self.admin());
         let ck = self.updates.last_check.clone().unwrap_or_default();
         let pending = ck.pending();
@@ -178,24 +179,53 @@ impl Orbit {
             self.choice("upd-chan", &[("stable", "Stabile"), ("beta", "Beta")], if beta { "beta" } else { "stable" }, cx, |s, v, cx| s.run("Salvo...", cx, move || job_config(|c| c.channel = v.into()))),
         ]));
 
-        let old = self.catalog.iter().filter(|c| c.outdated).count();
-        v.push(self.heading(format!("App: {} installate su {}", self.catalog.iter().filter(|c| c.installed).count(), self.catalog.iter().filter(|c| !c.doc_only).count())));
-        if old > 0 && admin {
-            v.push(self.row(format!("{old} app da aggiornare"), "Scarica dal sito ufficiale, verifica l'impronta e installa in silenzio.", vec![self.job("apps-all", "Aggiorna tutte", true, "Aggiorno le app...", cx, || backup::store("-Update", ""))]));
+        // il catalogo firmato serve a installazione, aggiornamento e ripristino dei programmi inclusi; tutto il resto lo fa UniGetUI
+        let builtin: Vec<_> = self.catalog.iter().filter(|c| c.builtin || c.installed).collect();
+        let names = |f: &dyn Fn(&backup::CatalogItem) -> bool| builtin.iter().filter(|c| f(c)).map(|c| c.name.as_str()).collect::<Vec<_>>().join(", ");
+        let (old, gone) = (names(&|c| c.outdated), names(&|c| c.builtin && !c.installed));
+        let mut b = vec![self.badge(if !old.is_empty() { "Da aggiornare" } else if !gone.is_empty() { "Ne mancano" } else { "In regola" }, if old.is_empty() && gone.is_empty() { p.ok } else { p.warn })];
+        if admin && !old.is_empty() {
+            b.push(self.job("apps-all", "Aggiorna", true, "Aggiorno i programmi inclusi...", cx, || backup::store("-Update", "")));
         }
-        for (i, c) in self.catalog.iter().enumerate() {
-            let (id, id2, id3) = (c.id.clone(), c.id.clone(), c.id.clone());
-            let mut b = vec![if c.outdated { self.badge("Da aggiornare", p.warn) } else if c.installed { self.badge("Installata", p.ok) } else { self.badge(if c.doc_only { "Solo guida" } else { "Non installata" }, p.muted) }];
-            if admin && (!c.installed || c.outdated) && !c.doc_only {
-                b.push(self.job(("st-inst", i), if c.outdated { "Aggiorna" } else { "Installa" }, c.primary, "Scarico, verifico e installo...", cx, move || backup::store("-Install", &id)));
-            }
-            if admin && c.installed && c.removable() {
-                b.push(self.danger(("st-del", i), "Rimuovi", "Rimuovo...", cx, move || backup::store("-Remove", &id3)));
-            }
-            let site = c.homepage.clone();
-            b.push(self.job(("st-web", i), "Sito", false, "Apro il sito...", cx, move || if site.starts_with("https://") { tools::open(&site) } else { backup::store("-Open", &id2) }));
-            v.push(self.row(format!("{} {}", c.name, c.version), format!("{} ({}{})", c.description, c.license, if c.builtin { "" } else { ", a richiesta" }), b));
+        if admin && !gone.is_empty() {
+            b.push(self.job("apps-restore", "Ripristina", old.is_empty(), "Scarico, verifico e reinstallo...", cx, || backup::store("-Restore", "")));
         }
+        v.push(self.row("Programmi inclusi in CachyWin", match (old.is_empty(), gone.is_empty()) {
+            (true, true) => format!("{} programmi, tutti alla versione provata.", builtin.len()),
+            (false, true) => format!("Versione nuova per: {old}."),
+            (true, false) => format!("Non installati: {gone}. Se li hai tolti tu, va bene così."),
+            _ => format!("Versione nuova per: {old}. Non installati: {gone}."),
+        }, b));
+        v.push(self.row("Altri programmi", "UniGetUI cerca, installa e aggiorna da winget, Scoop, npm, pip e altri.", vec![self.job("unigetui", "Apri UniGetUI", false, "Apro UniGetUI...", cx, || tools::open_app(r"C:\Program Files\UniGetUI\UniGetUI.exe"))]));
+        v
+    }
+
+    fn gpu_page(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
+        let (p, g, admin) = (self.p, &self.gpu, self.admin());
+        let real = g.vulkan.iter().any(|d| d.kind != "software");
+        let mut v: Vec<_> = self.need_admin().into_iter().collect();
+        let (t, c) = if real { ("Accelerato", p.ok) } else if !g.vulkan.is_empty() { ("Solo software", p.warn) } else { ("Non disponibile", p.bad) };
+        let mut b = vec![self.badge(if g.at.is_empty() { "Mai controllato" } else { t }, if g.at.is_empty() { p.muted } else { c })];
+        if admin {
+            b.push(self.job("gpu-check", "Ricontrolla", false, "Chiedo a Vulkan quali schede vede...", cx, || tools::gpu_script(&["-Setup"])));
+            b.push(self.job("gpu-test", "Prova Upscayl", false, "Ingrandisco un'immagine di prova...", cx, || tools::gpu_script(&["-TestUpscale"])));
+        }
+        v.push(self.row("Vulkan", if g.vulkan.is_empty() { if g.error.is_empty() { "Serve a Upscayl e a diversi giochi.".to_string() } else { format!("{}. Serve a Upscayl e a diversi giochi.", g.error) } } else { g.vulkan.iter().map(|d| format!("{} ({}, versione {})", d.name, d.kind, d.api)).collect::<Vec<_>>().join("; ") }, b));
+        if let Some(u) = &g.upscale {
+            v.push(self.row("Ultima prova di Upscayl", if u.ok { format!("Riuscita in {} secondi, il {}.", u.seconds, u.at.replace('T', " alle ")) } else { u.error.clone() }, vec![self.badge(if u.ok { "Funziona" } else { "Non riuscita" }, if u.ok { p.ok } else { p.bad })]));
+        }
+        v.push(self.heading("Schede video e driver"));
+        for c in &g.cards {
+            v.push(self.row(c.name.clone(), format!("Driver {} del {}. Identificativo {}.", c.driver, c.date, c.pci), if c.basic { vec![self.badge("Driver generico", p.warn)] } else { vec![] }));
+        }
+        let mut b = vec![self.job("gpu-site", "Sito del produttore", false, "Apro il sito...", cx, || tools::gpu_script(&["-OpenDriver"])), self.job("gpu-find", "Cerca", false, "Cerco in Windows Update, può volerci un minuto...", cx, || tools::gpu_script(&["-FindDriver"]))];
+        if admin {
+            b.push(self.danger("gpu-inst", "Installa", "Scarico e installo il driver...", cx, || tools::gpu_script(&["-InstallDriver"])));
+        }
+        v.push(self.row("Driver più recente", "CachyWin non cambia i driver da solo. Windows Update ha versioni provate, il sito del produttore quelle più nuove.", b));
+        v.push(self.row("Ripiego software", "Mesa lavapipe fa funzionare Vulkan con il processore: lento, ma utile nelle macchine virtuali. Automatico lo accende solo se nessuna scheda ha Vulkan.", vec![
+            self.choice("gpu-fb", &[("auto", "Automatico"), ("on", "Attivo"), ("off", "Spento")], if g.fallback_mode.is_empty() { "auto" } else { &g.fallback_mode }, cx, |s, v, cx| s.run("Un attimo...", cx, move || tools::gpu_script(&["-Fallback", v]))),
+        ]));
         v
     }
 
@@ -217,7 +247,7 @@ impl Orbit {
                 b.files.installed.then(|| self.job("bk-web", "Apri Backrest", false, "Avvio di Backrest...", cx, || backup::backrest("--backrest"))),
                 b.files.installed.then(|| self.job("bk-web-stop", "Ferma", false, "Arresto di Backrest...", cx, || backup::backrest("--backrest-stop"))),
             ])),
-            self.row("Programmi di backup", "Veeam Agent, Backrest e restic si installano dalla pagina App.", vec![self.btn("bk-apps", "Apri App", false, cx, |s, _, _| s.tab = Tab::Apps)]),
+            self.row("Programmi di backup", self.catalog.iter().filter(|c| c.category.starts_with("backup")).map(|c| format!("{} {}", c.name, if c.outdated { "da aggiornare" } else if c.installed { "installato" } else if c.doc_only { "solo guida" } else { "non installato" })).collect::<Vec<_>>().join(", ") + ". Li installa la procedura Configura.", vec![]),
         ]
     }
 
@@ -332,11 +362,17 @@ impl Orbit {
                 actions::launch_wsl2_docker_setup();
                 Ok("Continua nel terminale.".into())
             })]),
+            self.row("Spegni WSL adesso", "Chiude anche i container e i terminali Linux aperti, e restituisce la memoria. Da solo lo fa quando non serve: pagina Avvio e servizi.", vec![self.danger("wsl-off", "Spegni WSL", "Spengo WSL...", cx, crate::wsl::shutdown)]),
+            self.row("Claude Code", "Assistente di programmazione nel terminale. La prima volta chiede l'accesso con il tuo account.", vec![
+                self.job("claude", "Apri", false, "Apro il terminale...", cx, tools::open_claude),
+                self.job("claude-doc", "Guida", false, "Apro la guida...", cx, || tools::open("https://code.claude.com/docs")),
+            ]),
+            self.row("Rust", "Compilatore ufficiale con rustup, dal sito rust-lang.org. sccache è già configurato.", vec![self.job("rustup", "Installa", false, "Apro il terminale...", cx, tools::install_rust)]),
             self.row("Disco per sviluppatori", "Volume ReFS che copia i file senza duplicarli: utile per repository e build.", vec![self.job("refs", "Apri Dischi e volumi", false, "Apro...", cx, || {
                 actions::open_dev_drive_settings();
                 Ok("Aperte le impostazioni di archiviazione.".into())
             })]),
-            info("Già pronti nel terminale", "git, node, python, uv, sccache, rg, fd, bat, eza, biome, npiperelay. Cargo usa sccache; WSL2 restituisce la memoria che non usa."),
+            info("Già pronti nel terminale", "git, gh, node, python, uv, sccache, rg, fd, bat, eza, biome, npiperelay. Cargo usa sccache; WSL2 restituisce la memoria che non usa."),
         ]
     }
 

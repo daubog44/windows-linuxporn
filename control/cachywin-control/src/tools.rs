@@ -133,6 +133,24 @@ fn quote(a: &str) -> String {
     s
 }
 
+/// Nomi dei programmi in esecuzione.
+pub fn processes() -> Vec<String> {
+    let mut v = vec![];
+    unsafe {
+        let snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+        let mut e: PROCESSENTRY32W = std::mem::zeroed();
+        e.dwSize = size_of::<PROCESSENTRY32W>() as u32;
+        let mut more = Process32FirstW(snap, &mut e);
+        while more != 0 {
+            let n = e.szExeFile.iter().position(|&c| c == 0).unwrap_or(0);
+            v.push(String::from_utf16_lossy(&e.szExeFile[..n]));
+            more = Process32NextW(snap, &mut e);
+        }
+        CloseHandle(snap);
+    }
+    v
+}
+
 /// Token di un programma della scrivania senza privilegi (la shell, la barra, GlazeWM).
 unsafe fn desktop_token() -> Option<HANDLE> {
     unsafe {
@@ -198,7 +216,7 @@ pub fn open(what: &str) -> Result<String, String> {
 pub fn open_app(exe: &str) -> Result<String, String> {
     let name = Path::new(exe).file_stem().unwrap_or_default().to_string_lossy().into_owned();
     if !Path::new(exe).is_file() {
-        return Err(format!("{name} non è installato (pagina App)"));
+        return Err(format!("{name} non è installato: Aggiornamenti, Ripristina"));
     }
     run_as_user(exe, &[]).map(|_| format!("Aperto {name}"))
 }
@@ -207,7 +225,7 @@ pub fn open_syncthing() -> Result<String, String> {
     let up = || std::net::TcpStream::connect_timeout(&([127, 0, 0, 1], 8384).into(), std::time::Duration::from_millis(400)).is_ok();
     if !up() {
         if !Path::new(crate::tweaks::SYNCTHING).is_file() {
-            return Err("Syncthing non è installato (pagina App)".into());
+            return Err("Syncthing non è installato: Aggiornamenti, Ripristina".into());
         }
         run_as_user(crate::tweaks::SYNCTHING, &["serve", "--no-browser", "--no-console", "--no-upgrade"])?;
         for _ in 0..40 {
@@ -218,6 +236,27 @@ pub fn open_syncthing() -> Result<String, String> {
         }
     }
     open("http://127.0.0.1:8384/")
+}
+
+/// Nella cartella Dev, in WezTerm.
+pub fn open_claude() -> Result<String, String> {
+    if !Path::new(r"C:\Program Files\ClaudeCode\claude.exe").is_file() {
+        return Err("Claude Code non è installato: Aggiornamenti, Ripristina".into());
+    }
+    let dev = local_dev();
+    let _ = std::fs::create_dir_all(&dev);
+    let t = dev_target();
+    let dir = if Path::new(&t).is_dir() { t } else { dev };
+    run_as_user(r"C:\Program Files\WezTerm\wezterm-gui.exe", &["start", "--cwd", &dir, "--", r"C:\Program Files\ClaudeCode\claude.exe"]).map(|_| format!("Claude Code aperto in {dir}"))
+}
+
+/// rustup dal pacchetto firmato di winget (pinget, dentro UniGetUI), in una finestra visibile.
+pub fn install_rust() -> Result<String, String> {
+    if Command::new("rustup.exe").arg("--version").creation_flags(CREATE_NO_WINDOW).status().is_ok_and(|s| s.success()) {
+        return Ok("Rust è già installato: rustup update lo aggiorna.".into());
+    }
+    let c = r"& 'C:\Program Files\UniGetUI\pinget.exe' install --id Rustlang.Rustup -e -s winget --accept-package-agreements; Write-Host 'Fine. Aprire un nuovo terminale e provare: cargo --version'";
+    run_as_user(r"C:\Program Files\WezTerm\wezterm-gui.exe", &["start", "--", "powershell.exe", "-NoLogo", "-NoExit", "-Command", c]).map(|_| "L'installazione continua nel terminale.".into())
 }
 
 // ---- cartella Dev ------------------------------------------------------------------------------------------------
@@ -305,6 +344,59 @@ pub fn active_theme() -> Option<Theme> {
 
 pub fn theme(args: &[&str]) -> Result<String, String> {
     crate::backup::script(THEME_PS, args)
+}
+
+// ---- scheda video -------------------------------------------------------------------------------------------------
+
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(default)]
+pub struct GpuCard {
+    pub name: String,
+    pub pci: String,
+    pub driver: String,
+    pub date: String,
+    pub basic: bool,
+}
+
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(default)]
+pub struct GpuDevice {
+    pub name: String,
+    #[serde(rename = "type")]
+    pub kind: String,
+    pub api: String,
+}
+
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(default)]
+pub struct Upscale {
+    pub ok: bool,
+    pub seconds: f64,
+    pub at: String,
+    pub error: String,
+}
+
+/// gpu-last.json, scritto da CachyWin-GpuVulkan.ps1.
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(default)]
+pub struct Gpu {
+    pub at: String,
+    pub cards: Vec<GpuCard>,
+    pub loader: String,
+    pub vulkan: Vec<GpuDevice>,
+    pub error: String,
+    pub fallback: bool,
+    #[serde(rename = "fallbackMode")]
+    pub fallback_mode: String,
+    pub upscale: Option<Upscale>,
+}
+
+pub fn gpu() -> Gpu {
+    std::fs::read_to_string(r"C:\ProgramData\CachyWin\gpu-last.json").ok().and_then(|s| serde_json::from_str(s.trim_start_matches('\u{feff}')).ok()).unwrap_or_default()
+}
+
+pub fn gpu_script(args: &[&str]) -> Result<String, String> {
+    crate::backup::script(r"C:\Program Files\CachyWin\CachyWin-GpuVulkan.ps1", args)
 }
 
 // ---- diagnostica -------------------------------------------------------------------------------------------------

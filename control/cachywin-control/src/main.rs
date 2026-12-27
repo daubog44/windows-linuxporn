@@ -10,6 +10,7 @@ mod tools;
 mod tweaks;
 mod ui;
 mod update;
+mod wsl;
 
 use audit::{run_full_audit, AuditReport, CheckStatus};
 use gpui::{prelude::*, px, size, App, Application, Bounds, TitlebarOptions, WindowBounds, WindowOptions};
@@ -130,6 +131,7 @@ pub fn verify_text(rep: &AuditReport, real_fail: Option<usize>) -> String {
 }
 
 /// --tweaks [--json] | --tweak id=valore | --undo | --awake [minuti] [--display] | --awake-stop | --dev-link percorso|local
+/// --wsl-idle [--now] (task CachyWin-WslIdle) | --wsl-stop | --claude (voce del menu Start)
 fn tools_cli(args: &[String]) -> Option<(i32, String)> {
     let has = |n: &str| args.iter().any(|a| a == n);
     let val = |n: &str| args.windows(2).find(|w| w[0] == n).map(|w| w[1].clone());
@@ -154,6 +156,15 @@ fn tools_cli(args: &[String]) -> Option<(i32, String)> {
     }
     if has("--undo") {
         return Some(out(tweaks::undo()));
+    }
+    if has("--wsl-idle") {
+        return Some(out(wsl::idle(has("--now"))));
+    }
+    if has("--wsl-stop") {
+        return Some(out(wsl::shutdown()));
+    }
+    if has("--claude") {
+        return Some(out(tools::open_claude()));
     }
     if has("--awake-stop") {
         return Some(out(tools::set_awake(false, 0)));

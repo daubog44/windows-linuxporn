@@ -77,6 +77,8 @@ pub const TWEAKS: &[Tweak] = &[
         options: &[("manual", "Su richiesta"), ("disable", "Disattivato")], kind: Kind::Service("LanmanServer") },
     Tweak { id: "hyperv", page: Page::Services, admin: true, title: "Hyper-V", desc: "Da accendere prima di usare le macchine virtuali di Hyper-V. WSL2 e Docker non ne hanno bisogno.",
         options: &[("manual", "Su richiesta"), ("start", "Acceso")], kind: Kind::Service("vmms") },
+    Tweak { id: "wslidle", page: Page::Services, admin: false, title: "Spegni WSL quando non serve", desc: "Senza container, terminali o programmi Linux aperti, WSL si spegne da solo e libera circa 1 GB. Riparte al primo uso.",
+        options: &[("15", "Dopo 15 minuti"), ("60", "Dopo un'ora"), ("off", "Mai")], kind: Kind::Dword(HKEY_CURRENT_USER, crate::wsl::KEY, crate::wsl::VALUE, &[None, Some(60), Some(0)]) },
     Tweak { id: "syncthing", page: Page::Services, admin: false, title: "Syncthing", desc: "Tiene uguali le cartelle fra i tuoi dispositivi. Acceso, parte con l'accesso e si gestisce dal suo pannello web.",
         options: OFF_ON, kind: Kind::Custom(syncthing, set_syncthing) },
 ];
@@ -154,7 +156,7 @@ fn set_syncthing(v: &str) -> Result<String, String> {
         return Ok("Syncthing spento. La configurazione resta.".into());
     }
     if !Path::new(SYNCTHING).is_file() {
-        return Err("Syncthing non è installato: si trova nella pagina App.".into());
+        return Err("Syncthing non è installato: Orbit, Aggiornamenti, Ripristina.".into());
     }
     let ps = format!(
         r#"$ErrorActionPreference='Stop'
@@ -169,7 +171,7 @@ Start-ScheduledTask -TaskName '{SYNC_TASK}'"#
     exec_silent("powershell.exe", &["-NoProfile", "-Command", &ps]).map(|_| "Syncthing acceso: il pannello è su http://127.0.0.1:8384".into())
 }
 
-fn service_running(name: &str) -> bool {
+pub fn service_running(name: &str) -> bool {
     exec_silent("sc.exe", &["query", name]).is_ok_and(|s| s.contains("RUNNING"))
 }
 
