@@ -270,7 +270,9 @@ try {
     if ($Setup) { Get-Process | Where-Object { $q = $_.Path; $q -and ($dirs | Where-Object { $q.StartsWith($_, 'OrdinalIgnoreCase') }) } | Stop-Process -Force -EA SilentlyContinue }
     $bad = @($done | Where-Object { -not $_.ok })
     New-Item -ItemType Directory -Force $state | Out-Null
-    [ordered]@{ at = (Get-Date).ToString('o'); mode = $(if ($Setup) { 'setup' } elseif ($Restore) { 'restore' } else { 'update' }); autostartRemoved = $noAuto; apps = $done } | ConvertTo-Json -Depth 4 | Set-Content "$state\apps-last.json" -Encoding UTF8
+    # un aggiornamento o un ripristino cambia solo le voci che ha toccato
+    $old = @(); if (-not $Setup) { try { $old = @((Get-Content "$state\apps-last.json" -Raw -EA Stop | ConvertFrom-Json).apps | Where-Object { $_.id -and $_.id -notin @($done.id) }) } catch { } }
+    [ordered]@{ at = (Get-Date).ToString('o'); mode = $(if ($Setup) { 'setup' } elseif ($Restore) { 'restore' } else { 'update' }); autostartRemoved = $noAuto; apps = @($old + $done) } | ConvertTo-Json -Depth 4 | Set-Content "$state\apps-last.json" -Encoding UTF8
     # loader e ripiego Vulkan dipendono dalla scheda di questo PC, non dall'immagine
     if ($Setup -or @($done.id) -like 'vulkan-*') { & powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\CachyWin-GpuVulkan.ps1" -Setup | Select-Object -Last 1 }
     foreach ($b in $bad) { "$($b.id): $($b.error)" }
