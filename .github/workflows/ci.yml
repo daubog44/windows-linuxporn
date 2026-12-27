@@ -15,10 +15,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: git diff --check (whitespace / conflict markers in changes)
         run: |
           set -e
+          # CR-at-EOL is intentional (Windows .cmd/.bat/.reg files): don't flag it as trailing whitespace.
+          WS="-c core.whitespace=cr-at-eol"
           if [ "${{ github.event_name }}" = "pull_request" ]; then
             base="${{ github.event.pull_request.base.sha }}"
           else
@@ -26,10 +30,10 @@ jobs:
           fi
           if [ -z "$base" ] || [ "$base" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
             echo "No valid base commit; checking whitespace in the tip commit only"
-            git show --check HEAD
+            git $WS show --check HEAD
           else
             echo "Checking whitespace in $base..HEAD"
-            git diff --check "$base" HEAD
+            git $WS diff --check "$base" HEAD
           fi
 
       - name: bash -n on every shell script
@@ -68,7 +72,11 @@ jobs:
         run: |
           set -e
           fail=0
+          # Editor configs that are JSONC (comments allowed) are skipped on purpose.
           while IFS= read -r -d '' f; do
+            case "$f" in
+              *appconfig/zed-settings.json) echo "skip (JSONC) $f"; continue;;
+            esac
             if python3 -c "import json,sys; json.load(open(sys.argv[1], encoding='utf-8-sig'))" "$f"; then
               echo "ok  $f"
             else
