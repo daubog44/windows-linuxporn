@@ -3,10 +3,12 @@
 Documentazione tecnica completa delle modifiche, degli script, delle chiavi di registro e dei benchmark verificati end-to-end in ambiente Proxmox/KVM (VM `9002`, installazione 100% offline con `link_down=1` e zero interazioni manuali).
 
 ---
-## v43 (in sviluppo, ISO non ancora costruita) - Claude Code, dotfiles, UniGetUI come negozio, Vulkan
+## v43 (2026-12-27) - Claude Code, dotfiles, UniGetUI come negozio, Vulkan
 
-Provato su VM 9002 sopra una v42 installata: `orbit --verify` in modo ibrido **PASS=78 WARN=1 FAIL=0** (il WARN era un'attività pianificata di
-prova). Mancano build, installazione pulita, golden e netinstall. Orbit **0.44.0**, cachywin-shell **0.4.2**.
+Tre varianti costruite e provate con installazione pulita 100% offline su VM 9002 (regole 4 e 9): **ISO normale universale, golden
+VM-optimized e netinstall**, tutte con l'helper di licenza offline del proprietario (**LicenseStatus=1**) e `orbit --verify` DevUser
+**FAIL=0**. Orbit **0.44.0**, cachywin-shell **0.4.2**. Le misure E2E reali per variante (convergenza, RAM a riposo, manutenzione,
+self-heal, conteggi verify) sono in `releases/manifest.json` e nella riga «Esiti E2E» in fondo a questa sezione.
 
 **Claude Code** (`docs/CLAUDE_CODE.md`)
 - Claude Code 2.1.358, RTK 1.4.0 e GitHub CLI installati senza rete e nel PATH. **Nessun accesso incluso.**
