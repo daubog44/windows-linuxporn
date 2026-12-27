@@ -52,7 +52,7 @@ Dalla v42 l'elenco delle app, una per funzione, è in `docs/APPS.md`. Decisioni 
 | Task pianificati | 141 → 103 (v38) | rivedere i restanti 103 uno a uno (NGEN .NET, Data Integrity Scan ReFS, Storage Tiers) | P1 |
 | ETW AutoLogger | ≤ 8 attivi (v36) | campionare quali scrivono ancora su disco (`logman query -ets`) | P2 |
 | Driver/minifilter | CldFlt/storqosflt/Ndu off | elenco `fltmc` e driver caricati, con confronto VM vs PC reale | P2 |
-| Shell | Smooth + `cachywin-shell` (v42), Explorer di riserva | E2E da installazione pulita, PC reale, multi-monitor | P0 |
+| Shell | Smooth + `cachywin-shell` (v42), Explorer di riserva | E2E da installazione pulita ✅ (normale/golden/netinstall, *session shell* PASS); restano PC reale, multi-monitor | P0 |
 | Input (ctfmon, TextInputHost) | resta | necessari per IME, tastiera touch ed emoji | — |
 | Font | 121 MB, hardlink WinSxS | nessuna azione (cancellare non libera nulla) | — |
 | Runtime app (WebView2 122, VCLibs, WindowsAppRuntime) | WebView2 serve a DigUp | aggiornare WebView2 runtime offline (122 è vecchio) oppure DigUp opzionale | P1 |
@@ -222,18 +222,23 @@ Aperto, in ordine:
 4. restic non legge dallo snapshot VSS i file bloccati in esclusiva (li salta e li segnala): ricontrollare con le prossime versioni.
 5. Facoltativo: Veeam Backup & Replication Community Edition su una VM dedicata, se i PC da proteggere aumentano (`docs/BACKUP.md`).
 
-## 8. Smooth, Orbit e nuove app (v42, sviluppo finito; ISO da costruire)
+## 8. Smooth, Orbit e nuove app (v42 — RILASCIATA)
 
 Fatto e provato su VM 9002: `docs/SHELL.md`, `docs/APPS.md`, `docs/SERVICES.md`, `docs/DEV_NAS.md`, `CHANGELOG.md`.
 
+**✅ ISO v42 rilasciata (2026-12-27)**: tre varianti (normale universale, golden VM-optimized dal WIM esistente con cache SWM HIT,
+netinstall con mirror LAN v42 Ed25519), costruite e con **E2E complete su VM 9002, tutte `E2E_RESULT=PASS` (FAILS=0), LicenseStatus=1,
+`orbit --verify` DevUser PASS=71/0/0**, check *session shell* (Smooth+cachywin-shell, no Explorer) e *catalog apps* 19/19 verdi. Orbit 0.43.0 /
+cachywin-shell 0.4.1 / Smooth 0.5.0. Hash in `releases/manifest.json`; changelog x3 e tag `v42`. `mirror.txt`→`/v42`. Fix golden-only del finalizer
+(persistenza Shell DevUser + autologon one-shot) per far passare *session shell* sull'immagine generalizzata; varianti normale/netinstall invariate.
+
 Aperto, in ordine:
-1. **Build, verifica ed E2E da installazione pulita** (normale, golden, netinstall). Prima liberare spazio sull'host: servono ~38 GB per la
-   ISO normale, ce ne sono ~28.
-2. La USB passa da 6,7 a ~8,6 GB: serve una chiavetta da 16 GB. Per restare sotto gli 8 GB, spostare sull'App Store le app più pesanti
+1. PC reale: Upscayl con una GPU, più monitor e Win+P, scala oltre il 100%, anti-cheat.
+2. NAS vero: `--dev-link` su SMB e iSCSI.
+3. La USB passa da 6,7 a ~8,6 GB: serve una chiavetta da 16 GB. Per restare sotto gli 8 GB, spostare sull'App Store le app più pesanti
    (Filee con i motori 298 MB, Upscayl 249, Obsidian 239).
-3. PC reale: Upscayl con una GPU, più monitor e Win+P, scala oltre il 100%, anti-cheat.
-4. NAS vero: `--dev-link` su SMB e iSCSI.
-5. Prima pubblicazione degli aggiornamenti su GitHub (credenziali assenti, come nella v41).
+4. **Prima pubblicazione su GitHub** di netinstall v42 e update-manifest (credenziali assenti, pronto in modalita' PIANO come nella v41):
+   `scripts/netinstall-publish-gh.sh v42` e `scripts/update-publish.sh build && scripts/update-publish.sh publish`.
 
 ## 9. Backlog prioritizzato
 

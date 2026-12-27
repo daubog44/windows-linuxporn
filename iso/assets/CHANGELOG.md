@@ -3,10 +3,10 @@
 Documentazione tecnica completa delle modifiche, degli script, delle chiavi di registro e dei benchmark verificati end-to-end in ambiente Proxmox/KVM (VM `9002`, installazione 100% offline con `link_down=1` e zero interazioni manuali).
 
 ---
-## v42 (in sviluppo, 2026-12-26) - Smooth al posto della barra WinRust, Orbit, 19 pacchetti offline, temi
+## v42 (2026-12-27) - Smooth al posto della barra WinRust, Orbit, 19 pacchetti offline, temi
 
-Sviluppo finito e provato su VM 9002 copiando i file su una v41 installata. **ISO non ancora costruita, E2E da installazione pulita non
-eseguita.** Orbit **0.43.0**, cachywin-shell **0.4.1**, Smooth **0.5.0**.
+Tre varianti costruite e provate con installazione pulita 100% offline su VM 9002 (regole 4 e 9): **ISO normale, golden e netinstall con
+E2E_RESULT=PASS (FAILS=0)**, LicenseStatus=1, `orbit --verify` DevUser **PASS=71 WARN=0 FAIL=0**. Orbit **0.43.0**, cachywin-shell **0.4.1**, Smooth **0.5.0**.
 
 **Barra e scrivania** (`docs/SHELL.md`)
 - **Smooth** è la barra, con Start, Alt+Tab, impostazioni rapide, appunti e cattura dello schermo. `cachywin-shell` tiene la sessione senza
@@ -36,9 +36,21 @@ più `--tweaks`, `--tweak`, `--undo`, `--awake`, `--awake-stop`, `--dev-link`. `
 **Build**: `scripts/fetch-apps.sh` scarica e verifica le app nella cache dell'host; `build-v36.sh` calcola la FAT32 sui file veri (~8,6 GB,
 **chiavetta da 16 GB**) e si ferma prima di iniziare se manca spazio; `verify-v36.sh`, `e2e-test.sh`, golden e netinstall aggiornati.
 
-**Misure su VM 9002** (4 GB, a 10 minuti dall'avvio): RAM 926 MB e 60 processi con tutte le app installate (v41: 932 MB, 62). `orbit --verify`
-**PASS=71 WARN=0 FAIL=0**. Manutenzione ok, deriva 0, 421 s la prima volta perché comprime le nuove app (2,1 GB recuperati). Self-heal ok, 15/15.
-Test Rust: Orbit 21/21, cachywin-shell 16/16. Prova a secco di payload, FAT32 e layer ISO9660 sull'host riuscita: 27 file su 27.
+**Misure E2E su VM 9002** (4 GB, 100% offline, link_down): tutte e tre le varianti **E2E_RESULT=PASS, FAILS=0, LicenseStatus=1**. `orbit --verify`
+DevUser **PASS=71 WARN=0 FAIL=0** (SYSTEM 63/5/3, i check HKCU falliscono come SYSTEM per scelta). RAM a 10 min dall'avvio: normale 975 MB, golden 957,
+netinstall 958 (Explorer spento, 69-71 processi). Convergenza 2840 s (golden) / 3114 s (netinstall) / 3555 s (normale). Manutenzione ok deriva 0 (349-363 s
+la prima volta perché comprime le app, ~2,0-2,1 GB recuperati); self-heal ok 15/15 (~21 s). LZX 32/32 cartelle (~2,06-2,08 GB in ~310-320 s). Barra
+**Smooth + cachywin-shell senza Explorer** (SMOOTH=1 GUARD=1 EXPLORER=0 TOPBAR=0), catalogo app **19/19**, updater RC=0 (404 atteso, nessuna release
+GitHub), icone sul desktop ok. Layer ISO9660 + FAT32 verificati sull'host per normale e golden; ISO + USB + mirror Ed25519 per netinstall (421 file).
+
+Nota build: la ISO normale spedita (277bae9f) e' stata ricostruita dopo il suo E2E per includere il solo ramo finalizer **golden-guarded** (vedi sotto):
+su install normale il ramo e' saltato ($Golden=False), quindi il comportamento e' invariato; il finalizer nuovo e' convalidato dall'E2E netinstall v42
+(stesso codice, percorso non-golden) e dall'E2E golden v42.
+
+**Fix golden (v42)**: sull'immagine golden il generalize (sysprep) ricrea il profilo DevUser e i reboot extra esaurivano l'autologon dell'unattend
+(`LogonCount`), lasciando il check *session shell* in FAIL (DevUser non rientrava in sessione, Smooth non partiva). Il finalizer, **solo su golden**
+(`golden-image.json`), ora riscrive la Shell=cachywin-shell nel profilo attivo di DevUser (live con `RegFlushKey` o offline via `reg load` di NTUSER.DAT)
+e ri-arma un autologon one-shot: *session shell* **PASS** su golden, varianti normale/netinstall invariate.
 
 **Non provato**: Upscayl (serve una GPU con Vulkan), Pandoc dentro Filee, PC reale, più monitor, NAS vero.
 

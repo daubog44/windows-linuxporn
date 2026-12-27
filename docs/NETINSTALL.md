@@ -23,7 +23,7 @@ viene inserito dentro `boot.wim`: la WinPE resta snella (vive solo sul supporto,
 | Elenco mirror | `iso/netinstall/mirror.txt` → `sources\netinstall\mirror.txt` sul supporto (modificabile su USB) |
 | Server LAN | `scripts/netinstall-mirror.sh start\|stop\|status` (porta 8099, sola lettura, con Range) |
 | Pubblicazione globale | `scripts/netinstall-publish-gh.sh` (split <2 GiB + firma + upload/PIANO), `scripts/netinstall-pull-gh.sh` (ricostruisce il mirror LAN da GitHub) |
-| Contenuto mirror | `/var/lib/vz/netinstall/<ver>/` = `manifest.json`, `manifest.sig`, `blobs/<sha256>` (es. `v40/`) |
+| Contenuto mirror | `/var/lib/vz/netinstall/<ver>/` = `manifest.json`, `manifest.sig`, `blobs/<sha256>` (es. `v42/`) |
 
 ## Flusso
 1. WinPE avvia la rete e scarica il manifest. **Finché firma e mirror non sono validi il disco non viene toccato**: riprova ogni 15 s.
@@ -43,12 +43,12 @@ netinstall già fatte non accettano più i nuovi manifest**: fare un backup. Un 
 
 ## Uso
 ```bash
-VER=v40 SRC_ISO=/var/lib/vz/template/iso/_v40.iso bash iso/build-netinstall.sh   # da _v40.iso; ~2-3 min
-bash scripts/netinstall-mirror.sh start # non sopravvive al riavvio dell'host (mirror.txt punta a .../v40)
-E2E_VARIANT=netinstall E2E_ISO=/var/lib/vz/template/iso/_v40_net.iso E2E_EXPECT_SHA=<sha> bash scripts/e2e-test.sh
+VER=v42 SRC_ISO=/var/lib/vz/template/iso/_v42.iso bash iso/build-netinstall.sh   # da _v42.iso; ~2-3 min
+bash scripts/netinstall-mirror.sh start # non sopravvive al riavvio dell'host (mirror.txt punta a .../v42)
+E2E_VARIANT=netinstall E2E_ISO=/var/lib/vz/template/iso/_v42_net.iso E2E_EXPECT_SHA=<sha> bash scripts/e2e-test.sh
 ```
-- `_v40_net.iso`: CD/DVD, VM, Ventoy. Non ha la partizione FAT32: **scritta con `dd` su USB non si avvia**.
-- `_v40_net_usb.img`: chiavetta UEFI (`dd` / Rufus in modalità DD).
+- `_v42_net.iso`: CD/DVD, VM, Ventoy. Non ha la partizione FAT32: **scritta con `dd` su USB non si avvia**.
+- `_v42_net_usb.img`: chiavetta UEFI (`dd` / Rufus in modalità DD).
 - Mirror globale: vedi **Pubblicazione globale (GitHub Releases)** sotto.
 
 ## Pubblicazione globale (GitHub Releases)
@@ -57,15 +57,15 @@ dell'account del proprietario (`daubog44/CachyWin`, repo pubblico). GitHub limit
 quindi i blob piu' grandi (`install.swm` ~3,7 GB) vengono **divisi in parti < 2 GiB**, con **SHA256 per parte**
 in un manifest firmato Ed25519.
 
-- **Pubblica:** `bash scripts/netinstall-publish-gh.sh v40`
+- **Pubblica:** `bash scripts/netinstall-publish-gh.sh v42`
   - divide i blob in parti `b-<sha256>.NNN` (<2 GiB), genera e firma `gh-manifest.json` (schema 2: ogni blob →
-    parti con size+sha256, piu' `globalBaseUrl` primario e `lanFallback`), e carica su `netinstall-v40`:
+    parti con size+sha256, piu' `globalBaseUrl` primario e `lanFallback`), e carica su `netinstall-v42`:
     `manifest.json`/`manifest.sig` (schema-1, **identici al mirror LAN**), `gh-manifest.json`/`.sig`,
-    `netinstall.pub`, le parti dei blob e `_v40_net.iso`/`_v40_net_usb.img`.
+    `netinstall.pub`, le parti dei blob e `_v42_net.iso`/`_v42_net_usb.img`.
   - fa un **self-test** locale (firma + reassembly di ogni parte) prima di caricare.
   - se trova `gh` autenticato (o `GITHUB_TOKEN`) crea/aggiorna la release; **altrimenti** prepara gli asset in
-    `/var/lib/vz/netinstall/v40/gh/` e stampa i comandi `gh` esatti (modalita' PIANO).
-- **Consuma (ovunque, con Internet):** `bash scripts/netinstall-pull-gh.sh --base https://github.com/daubog44/CachyWin/releases/download/netinstall-v40 --out /var/lib/vz/netinstall/v40`
+    `/var/lib/vz/netinstall/v42/gh/` e stampa i comandi `gh` esatti (modalita' PIANO).
+- **Consuma (ovunque, con Internet):** `bash scripts/netinstall-pull-gh.sh --base https://github.com/daubog44/CachyWin/releases/download/netinstall-v42 --out /var/lib/vz/netinstall/v42`
   - scarica le parti (curl HTTPS, con ripresa), verifica **ogni parte** e l'**hash pieno** di ogni blob contro il
     manifest **schema-1 firmato**, e ricostruisce un **mirror LAN identico** (`manifest.json` + `manifest.sig` +
     `blobs/<sha256>`). Con `--pub` si fissa la chiave attesa (consigliato; l'ancora e' la chiave bakeata in `boot.wim`).

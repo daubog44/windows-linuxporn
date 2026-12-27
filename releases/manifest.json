@@ -1,8 +1,8 @@
 {
   "project": "CachyWin",
   "baseline": "en-us_windows_11_iot_enterprise_ltsc_2024_x64_dvd_f6b14814.iso (26100.1742) + MicroWin/ReviOS 26.10",
-  "latest": "v41",
-  "diskRetentionNote": "Per far stare le tre varianti v41 sul pool rpool (spazio limitato) sono stati rimossi dal disco i FILE ISO/USB di v39 golden e v39 netinstall (2 release indietro, superate da v40/v41). Le relative entry v39 restano nel manifest come record storico (hash/dimensioni invariati); i file sono ricostruibili con scripts/release.sh --golden-only v39 e VER=v39 iso/build-netinstall.sh. v35/v36/v39(normale)/v40 (tutte le varianti) restano su disco.",
+  "latest": "v42",
+  "diskRetentionNote": "Retention = ultime 2 release (v41, v42) con le tre varianti sul pool rpool (spazio limitato). Dei rilasci piu' vecchi sono stati rimossi dal disco i FILE ISO/USB e i mirror netinstall: v39 (golden, netinstall) e v40 (tutte le varianti) erano gia' rimossi; con v42 sono stati rimossi anche i mirror netinstall LAN v39 e v40. Le relative entry restano nel manifest come record storico (hash/dimensioni invariati); i file sono ricostruibili con scripts/release.sh --golden-only vNN, VER=vNN iso/build-netinstall.sh e scripts/netinstall-publish/pull-gh.sh. Restano su disco: v35 (baseline/SRC di build-v36.sh), v41 e v42 con tutte le varianti (ISO/USB + mirror netinstall /v41 e /v42; _v36.iso/_v36_usb8g.img sono hardlink della build normale v42).",
   "releases": [
     {
       "version": "v35",
@@ -389,6 +389,121 @@
         "ramUsedMB10min": 950,
         "processes": 62,
         "services": 61
+      }
+    },
+    {
+      "version": "v42",
+      "releasedAt": "2026-12-27T02:05:00+01:00",
+      "commit": "3629e76",
+      "iso": {
+        "sha256": "277bae9f8973ac67447958cc1b59209a8dfadacee5a1a0f34a625c7efb6568e3",
+        "file": "/var/lib/vz/template/iso/_v42.iso",
+        "size": 16811837440
+      },
+      "usbImg": {
+        "sha256": "2669eeae3797d5cc7abe7ca7aeb65bb3ac07c4dafff727efe77da2c22b490e75",
+        "file": "/var/lib/vz/template/iso/_v42_usb8g.img",
+        "size": 8568963072
+      },
+      "control": {
+        "sha256": "5eae83dce277a04ecc71b67f530d0f857e491fda8f2471cf1afc194dcf36cef8",
+        "file": "iso/assets/tools/cachywin-control.exe",
+        "size": 4467200,
+        "version": "0.43.0",
+        "note": "Orbit 0.43.0 (ex CachyWin Control); cachywin-control.exe e' copia byte-identica di orbit.exe (stesso sha). Verificato dai sorgenti di questo commit (cmp repo<->ISO identici, versione=Cargo.toml). cachywin-shell 0.4.1 (sha256 1ea0151b89e2c95d6ef5edf110eb4c19fe9682e7b68830e44d926378b6c32b13). 71 check DevUser (inclusi 'session shell' e 'catalog apps')."
+      },
+      "metrics": {
+        "verify": "PASS=71 WARN=0 FAIL=0 as DevUser (SSH); PASS=63 WARN=5 FAIL=3 as SYSTEM (QGA, HKCU FAIL by design)",
+        "ramUsedMB10min": 975,
+        "processes": 71,
+        "services": 68,
+        "convergenceSec": 3555,
+        "provisioning": "LicenseStatus=1 (offline)",
+        "maintenance": "status=ok durationSec=363.3 reclaimedMB=2072 drift=0",
+        "selfHeal": "status=ok durationSec=22 policies=15/15",
+        "sessionShell": "SMOOTH=1 GUARD=1 EXPLORER=0 TOPBAR=0 CFG=True THEME=True STARSHIP=True (Smooth + cachywin-shell, no Explorer, no barra WinRust)",
+        "catalogApps": "APPS=19/19 BAD=[] LEFTOVER=False",
+        "lzx": "compress 32/32 cartelle, gained 2083 MB in 320 s",
+        "updater": "task CachyWin-UpdateCheck presente, RC=0, indice 9 componenti, stato scritto; 404 atteso (nessuna release GitHub updates-stable pubblicata: credenziali assenti)",
+        "desktopIcons": "MISSING=[] BACKREST=0",
+        "e2e": "clean offline install VM 9002, E2E_RESULT=PASS (FAILS=0), verify DevUser 71/0/0, session shell/catalog/updater/desktop ok. Nota: la ISO spedita (277bae9f) e' stata ricostruita dopo questo E2E per includere il solo ramo finalizer golden-guarded (dormiente su install normale, $Golden=False): comportamento su install normale invariato; il ramo nuovo e' convalidato dall'E2E netinstall v42 (stesso finalizer, percorso non-golden, PASS) e dall'E2E golden v42 (PASS)."
+      }
+    },
+    {
+      "version": "v42",
+      "variant": "golden",
+      "variantNote": "VM-optimized (sysprep /generalize /oobe /mode:vm): supportata solo su VM con lo stesso profilo HW virtuale (Proxmox q35/OVMF, --cpu host); NON universale/real-PC. La ISO normale resta il default universale.",
+      "releasedAt": "2026-12-27T02:05:00+01:00",
+      "commit": "3629e76",
+      "sysprepMode": "/generalize /oobe /mode:vm /shutdown /quiet",
+      "iso": {
+        "file": "/var/lib/vz/template/iso/_v42_golden.iso",
+        "size": 21097455616,
+        "sha256": "0e6ac27ed2995efffa727c5105bef799eb830472da6c3115aaff6a029045529e"
+      },
+      "usbImg": {
+        "file": "/var/lib/vz/template/iso/_v42_golden_usb8g.img",
+        "size": 11223957504,
+        "sha256": "04bb2b9dc1eae1a5659af12f2c1fd13370299076d220fbc77e36b838d4a8f735"
+      },
+      "wim": {
+        "file": "/root/golden/install.wim",
+        "size": 5639021459,
+        "sha256": "70c4cffe1d6a2e7ca280ad6779ad67561941330348bf7a011a2e3ee380e6f57d",
+        "note": "WIM v39 riusato (cache SWM HIT, nessuna ri-cattura): il payload v42 e' nei first-boot script ereditati da SRC=_v42.iso e installato al primo boot."
+      },
+      "metrics": {
+        "verify": "DevUser PASS=71 WARN=0 FAIL=0; SYSTEM PASS=63 WARN=5 FAIL=3 (HKCU by design)",
+        "goldenE2eConvergenceSec": 2840,
+        "provisioning": "LicenseStatus=1 (offline); golden-state.json scritto (GS=True); finalizer auto-rimosso (FIN=False)",
+        "maintenance": "status=ok durationSec=349.2 reclaimedMB=2057.7 drift=0",
+        "selfHeal": "status=ok durationSec=21 policies=15/15",
+        "sessionShell": "SMOOTH=1 GUARD=1 EXPLORER=0 TOPBAR=0 CFG=True THEME=True STARSHIP=True",
+        "catalogApps": "APPS=19/19 BAD=[] LEFTOVER=False",
+        "ramUsedMB10min": 957,
+        "processes": 70,
+        "services": 65,
+        "lzx": "compress 32/32 cartelle, gained 2064 MB in 309 s",
+        "goldenFix": "v42: fix golden-only nel finalizer (persistenza Shell DevUser via RegFlushKey live o reg-load offline di NTUSER.DAT + ri-arma autologon one-shot) -> check 'session shell' PASS su golden (prima FAIL: il generalize esauriva l'autologon dell'unattend). Install normale/netinstall invariato: il ramo e' saltato quando golden-image.json e' assente.",
+        "e2e": "clean offline install VM 9002 su _v42_golden.iso, E2E_RESULT=PASS (FAILS=0), regola 9 soddisfatta; convergenza 2840s vs 3555s ISO normale (ReviOS gia nel WIM); cache SWM HIT (split saltato)"
+      }
+    },
+    {
+      "version": "v42",
+      "variant": "netinstall",
+      "variantNote": "Variante opzionale: richiede rete cablata e mirror LAN (o mirror globale GitHub via scripts/netinstall-pull-gh.sh). Include l'helper di licenza offline del proprietario come la ISO offline: esito atteso LicenseStatus=1. La ISO offline resta il default.",
+      "releasedAt": "2026-12-27T02:05:00+01:00",
+      "commit": "3629e76",
+      "iso": {
+        "file": "/var/lib/vz/template/iso/_v42_net.iso",
+        "size": 828102656,
+        "sha256": "31a8cd15488de84bab829573990f1686bf915f42a843dbf947762a54c36c8993"
+      },
+      "usbImg": {
+        "file": "/var/lib/vz/template/iso/_v42_net_usb.img",
+        "size": 994050048,
+        "sha256": "4c6c7353f0e22cdd93a4b65205a42b347747bd7a69a9f520fbb0e63d6dac7702"
+      },
+      "mirror": {
+        "manifest": "/var/lib/vz/netinstall/v42/manifest.json",
+        "sha256": "2d459ce5155fd55c3ecddd3b44d5c54941f016e117ba95383b125b484d51b44b",
+        "files": 421,
+        "bytes": 7346240641,
+        "global": "scripts/netinstall-publish-gh.sh v42 pubblica su GitHub Releases (blob > 2 GiB divisi in parti, gh-manifest Ed25519); scripts/netinstall-pull-gh.sh ricostruisce il mirror LAN. Credenziali GitHub assenti: pronto in modalita' PIANO. mirror.txt della ISO punta a /v42."
+      },
+      "metrics": {
+        "e2e": "clean install VM 9002 in rete da _v42_net.iso (CD) + mirror LAN v42 + helper di licenza offline: E2E_RESULT=PASS (FAILS=0), LicenseStatus=1",
+        "convergenceSec": 3114,
+        "provisioning": "LicenseStatus=1 (offline; oem.ps1 esegue l'helper ricopiato su CWNET)",
+        "verify": "DevUser PASS=71 WARN=0 FAIL=0",
+        "maintenance": "status=ok durationSec=357.8 reclaimedMB=1989.6 drift=0",
+        "selfHeal": "status=ok durationSec=20.8 policies=15/15",
+        "sessionShell": "SMOOTH=1 GUARD=1 EXPLORER=0 TOPBAR=0 CFG=True THEME=True STARSHIP=True",
+        "catalogApps": "APPS=19/19 BAD=[] LEFTOVER=False",
+        "netinstallCleanup": "CWNET=False LOG=True C=39.9/40GB",
+        "ramUsedMB10min": 958,
+        "processes": 69,
+        "services": 66
       }
     }
   ]
