@@ -16,8 +16,9 @@ ogni voce ha indirizzo ufficiale, dimensione e SHA-256, controllati quando si pr
 | [LocalSend](https://localsend.org/) | 1.19.1 | Apache-2.0 | File fra dispositivi della rete locale | 19 | apertura; regole firewall |
 | [Upscayl](https://upscayl.org/) | 2.15.0 | AGPL-3.0 | Ingrandire immagini | 249 | ingrandimento reale con Vulkan software ([GPU_VULKAN.md](GPU_VULKAN.md)) |
 | [Filee](https://github.com/KnifeLemon/Filee) | 2.8.0 | MIT | Convertire file, anche dal tasto destro | 298 | md in docx, odt, rtf e tex in docx con Pandoc, anche da un altro utente |
-| [Windows App Runtime](https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads) | 2.7.2 | Microsoft | Richiesto da Text Grab | 120 | installazione senza rete |
+| [Windows App Runtime](https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads) | 2.7.2 | Microsoft | Richiesto da Text Grab e FluentInfo | 120 | installazione senza rete |
 | [Text Grab](https://github.com/TheJoeFin/Text-Grab) | 4.17.1 | MIT | Copiare testo dallo schermo (Win+Maiusc+T) | 182 | copia del testo in italiano |
+| [FluentInfo](https://github.com/ubuntuegor/FluentInfo) | 1.26.10.0 | MIT | Informazioni su un file audio o video | 8 | installazione senza rete e apertura; non provato con un file. La voce nel menu del tasto destro c'è solo in Explorer |
 | [Krokiet](https://github.com/qarmin/czkawka) | 12.0.2 | GPL-3.0 | File doppi e immagini simili | 27 | apertura |
 | [FluentCleaner](https://github.com/builtbybel/FluentCleaner) | 26.12.26 | MIT | Pulizia a richiesta | 1 | apertura (versione Classic) |
 | [RustDesk](https://rustdesk.com/) | 1.5.5 | AGPL-3.0 | Assistenza remota | 26 | apertura |
@@ -77,13 +78,13 @@ EarTrumpet, EcoPaste e Kopia non sono installati: volume e appunti li dà Smooth
 di Microsoft mancavano già nell'immagine di base; mancano anche **Orologio, Fotocamera e Registratore vocale**: LTSC non li contiene e
 sono distribuiti solo dallo Store.
 
-**FluentInfo non è incluso.** È solo nel Microsoft Store (9N949BZL5KM2): pinget non scarica dallo Store e `winget download` chiede un account
-Microsoft Entra. Le informazioni su un file multimediale si leggono in Screenbox o LosslessCut.
-
 ## Aggiungere o aggiornare un'app
 
 1. Cambiare la voce nel catalogo: versione, `url`, `sha256`, `size`.
 2. `scripts/fetch-apps.sh` sull'host scarica e controlla i file in `/root/cachywin-apps`; `scripts/update-publish.sh index` aggiorna l'indice.
+   FluentInfo è solo nel Microsoft Store e i suoi collegamenti scadono: il file si scarica, senza account, con
+   `node --use-system-ca scripts/fetch-store-msix.mjs 9N949BZL5KM2 x64 FluentInfo_1.26.10.0_x64.msix` e si copia in `/root/cachywin-apps`.
+   Lo script confronta lo SHA-256 con il catalogo pubblico dello Store. Per lo stesso motivo Orbit non può riscaricarla.
 3. Provarla sulla VM con `CachyWin-AppStore.ps1 -Setup -From <cartella>`.
 
 Sul PC, le versioni nuove arrivano col catalogo firmato ([UPDATES.md](UPDATES.md)) e si installano da Orbit, *Aggiornamenti*.

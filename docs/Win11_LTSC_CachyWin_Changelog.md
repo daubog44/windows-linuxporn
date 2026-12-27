@@ -5,7 +5,7 @@ Documentazione tecnica completa delle modifiche, degli script, delle chiavi di r
 ---
 ## v44 (in sviluppo) - una sola shell, programmi grafici sulla scheda più potente, Starship ovunque
 
-Nessuna ISO costruita. Prove su VM 9002 con i file nuovi sopra una netinstall v43: `orbit --verify` 80 controlli su 80. Orbit **0.44.2**.
+Nessuna ISO costruita. Prove su VM 9002 con i file nuovi sopra una netinstall v43: `orbit --verify` 80 controlli su 80 dopo il riavvio. Orbit **0.44.2**.
 
 - **Una sola shell**: Smooth con `cachywin-shell`. Tolti i modi `explore` e `rollback` e la barra di WinRust, che `-Install` disinstalla se la
   trova. Explorer si apre da solo se Smooth non parte.
@@ -16,7 +16,10 @@ Nessuna ISO costruita. Prove su VM 9002 con i file nuovi sopra una netinstall v4
 - **Starship** in ogni console interattiva; `CACHYWIN_STARSHIP=0` lo spegne. Primo prompt: da 1308 a 1800 ms (mediane di 10 aperture).
   Mostra anche utente (da amministratore o in SSH), rebase in corso e codice di errore.
 - **Kernel**: nessun tweak nuovo. I candidati erano già applicati (tabella in `docs/BASELINE_VS_STANDARD.md`).
-- **FluentInfo** non incluso: winget richiede un account Microsoft Entra per scaricare dallo Store.
+- **FluentInfo 1.26.10.0** (MIT) incluso: informazioni sui file audio e video. Pacchetto preso senza account dai server Microsoft con
+  `scripts/fetch-store-msix.mjs`, SHA-256 uguale a quello del catalogo dello Store. Orbit non può riscaricarlo: i collegamenti scadono.
+- **Pagefile**: confrontati quattro modi, resta quello dinamico (tabella in `docs/BASELINE_VS_STANDARD.md`).
+- **Repository**: tolti il file `LICENSE` e la sezione sulla licenza del progetto; restano i crediti di terze parti.
 
 ---
 ## v43 (2026-12-27) - Claude Code, dotfiles, UniGetUI come negozio, Vulkan

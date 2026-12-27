@@ -284,6 +284,7 @@ cambia servizi di Windows (DoSvc, InventorySvc). Non provati: ricerca di un file
 
 ## 10. Backlog prioritizzato
 
+- **P1, v44** installazione pulita ed E2E · passaggio da una v43 con la barra WinRust · PC con due schede video · HAGS e MPO su PC vero.
 - **P1** Revisione dei 103 task rimanenti · WebView2 runtime aggiornato · tempo di boot · verifica che il CLR non si carichi più.
 - **P2** `wslsettings` · servizi rimanenti con test · AutoLogger/minifilter · rimozione Photo Viewer legacy.
 - **P3** SystemApps residue · WDAC audit · Nushell opzionale.

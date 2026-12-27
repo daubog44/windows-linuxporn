@@ -80,13 +80,27 @@ Letti su VM 9002 (installazione v43) o negli script. Nessuno è nuovo e il benef
 | Piano energetico | già Ultimate Performance con la corrente |
 | VBS e mitigazioni della CPU | già spente dalla v35: **riduce la sicurezza**, da rivalutare sui PC con dati importanti |
 
+HAGS e MPO non si possono misurare su VM 9002, che ha solo *Microsoft Basic Display Adapter*: restano da provare su un PC vero.
+
+**Pagefile**, VM 9002 con 4 GB, una prova per modo dopo il riavvio; il programma di prova chiede e riempie 5000 MB:
+
+| Modo | File all'avvio | Memoria richiedibile | 5000 MB | Agente dopo il riavvio |
+| --- | --- | --- | --- | --- |
+| **dinamico, 1024-4096 MB (attuale)** | 1024 MB | 5052 MB, cresce | riuscito, 8,8 s | 25 s |
+| fisso, 4096 MB | 4096 MB | 8124 MB | riuscito, 9,3 s | 30 s |
+| gestito da Windows | 1408 MB | 5436 MB, cresce | riuscito, 7,9 s | 25 s |
+| assente | nessuno | 4028 MB | **fermo a 3335 MB** | 25 s |
+
+Resta il dinamico: le differenze di tempo sono piccole per una prova sola, e occupa 3 GB in meno del fisso. Senza pagefile i programmi
+finiscono la memoria prima.
+
 ## D. App e toolchain (100% offline nella ISO)
 - Browser: Helium (default http/https/pdf via UserChoice+GPO), Edge assente.
 - Rust/GPUI: **Orbit** (ex CachyWin Control, 0.44.2, Rust + GPUI 0.2.2, undici pagine, verify CLI),
   **Argus** (task manager, sostituisce Taskmgr via IFEO), **RustyFiles**, **DigUp**, **Zed** (editor default),
   **WezTerm**, **Oculante**, Git, Node.js, Python 3.14, QEMU-GA.
 - v42, dal catalogo offline (`docs/APPS.md`): Smooth, Starship, Screenbox, NanaZip, FluentWeather, PDFgear, LosslessCut, LocalSend, Upscayl, Filee,
-  Text Grab, Krokiet, FluentCleaner, RustDesk, UniGetUI, Obsidian. Tolti Lite XL, Everything, 7-Zip, MPC-HC.
+  Text Grab, Krokiet, FluentCleaner, RustDesk, UniGetUI, Obsidian; FluentInfo dalla v44. Tolti Lite XL, Everything, 7-Zip, MPC-HC.
 - v43: Claude Code 2.1.358 (senza accesso), RTK 1.4.0, GitHub CLI, Vulkan Runtime e Mesa lavapipe; UniGetUI è il negozio, Microsoft Store e
   pagina App Store assenti; 10 temi, 14 sfondi 4K, dotfiles con copia e ritorno; WSL si spegne da solo quando non serve.
 - Rust Dev Pack in `C:\Program Files\CachyWin\bin` + PATH: uv, uvx, sccache, rg, fd, bat, eza, biome, npiperelay.

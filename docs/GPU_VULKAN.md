@@ -30,6 +30,34 @@ PDFgear, RustyFiles, Filee, LosslessCut, Obsidian, RustDesk e Orbit, se installa
 - Su VM 9002: 15 programmi su 15 impostati, poi tolti. **Non provato** su un PC con due schede.
 - Chi aggiorna da una v43 la accende da Orbit: la manutenzione gira come SYSTEM e non può farlo per l'utente.
 
+## Cosa è automatico e cosa no
+
+| | Automatico | A mano |
+| --- | --- | --- |
+| Loader Vulkan e ripiego software | sì, anche dopo un driver nuovo | `-Fallback` |
+| Scheda più potente per i programmi grafici | sì, al primo avvio | Orbit, *Ottimizzazioni* |
+| HAGS | acceso; ha effetto solo se scheda e driver lo supportano | Orbit, *Ottimizzazioni* |
+| MPO | valore di Windows | Orbit, solo se lo schermo sfarfalla |
+| Driver del produttore | **no** | Orbit, *GPU e Vulkan*: Cerca, Installa, Sito del produttore |
+
+## Accelerazione nei programmi
+
+I contatori `GPU Engine` di Windows dicono quali programmi usano davvero la scheda. HP 255 G8, Radeon 1002:164C, driver 30.0.13044.0 del
+2021-12-07, 27 dicembre 2026:
+
+| Programma | Motori usati |
+| --- | --- |
+| Helium | 3D, copia, decodifica video |
+| Zed | 3D |
+
+Da provare su un PC vero: WezTerm, Smooth, Screenbox, Upscayl, Obsidian, RustyFiles, un PC con due schede, HAGS e MPO accesi e spenti,
+installazione di un driver nuovo. VM 9002 ha solo *Microsoft Basic Display Adapter*: lì HAGS e MPO non si possono misurare.
+
+```powershell
+(Get-Counter '\GPU Engine(*)\Running Time').CounterSamples | ? CookedValue -gt 0 | % {
+  if ($_.InstanceName -match 'pid_(\d+).*engtype_(.+)$') { "$((Get-Process -Id $Matches[1] -EA 0).ProcessName) $($Matches[2])" } } | sort -Unique
+```
+
 ## Comandi
 
 ```powershell
