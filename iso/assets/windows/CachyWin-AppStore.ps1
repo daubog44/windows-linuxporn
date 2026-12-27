@@ -85,20 +85,24 @@ function Install-Msix($a, [string]$file, [string]$dir) {
 }
 # Filee: i motori di conversione dal file verificato, senza rete. Filee li mette nel profilo di chi installa: si spostano accanto
 # al programma, dove li trova ogni utente (pandoc compreso). Il collegamento nel profilo serve all'elenco dei motori di Filee.
+function Share-Engine([string]$n) {
+  $own = Join-Path $env:LOCALAPPDATA "Filee\engines\$n"; $shared = Join-Path $env:ProgramFiles "Filee\engines\$n"
+  if (-not (Test-Path $own) -or (Get-Item $own).LinkType) { return }
+  Remove-Item $shared -Recurse -Force -EA SilentlyContinue
+  $null = & robocopy.exe $own $shared /E /NFL /NDL /NJH /NJS /R:2 /W:1; if ($LASTEXITCODE -ge 8) { throw "motore $n non copiato (robocopy $LASTEXITCODE)" }
+  Remove-Item $own -Recurse -Force
+  $null = New-Item -ItemType Junction -Path $own -Target $shared
+}
 function Install-Engines($a, [string]$dir) {
   $e = @($a.parts | Where-Object { $_.role -eq 'engine' }); if (-not $e) { return }
   Get-Process Filee -EA SilentlyContinue | Stop-Process -Force
-  $mine = Join-Path $env:LOCALAPPDATA 'Filee\engines'; $all = Join-Path $env:ProgramFiles 'Filee\engines'
   foreach ($n in $e.engine | Select-Object -Unique) {
-    $own = Join-Path $mine $n; $shared = Join-Path $all $n
+    $own = Join-Path $env:LOCALAPPDATA "Filee\engines\$n"
     if ((Get-Item $own -EA SilentlyContinue).LinkType) { & cmd.exe /c rmdir "$own" }
     $p = Start-Process (Expand-Path $a.detect[1]) -ArgumentList "engines install $n --from `"$dir\filee-engines\$n`" --quiet" -PassThru -Wait -WindowStyle Hidden
     if ($p.ExitCode -ne 0) { throw "motore $n non installato (codice $($p.ExitCode))" }
-    if (-not (Test-Path $own)) { throw "motore ${n}: cartella non trovata in $mine" }
-    Remove-Item $shared -Recurse -Force -EA SilentlyContinue
-    $null = & robocopy.exe $own $shared /E /MOVE /NFL /NDL /NJH /NJS /R:2 /W:1; if ($LASTEXITCODE -ge 8) { throw "motore $n non copiato (robocopy $LASTEXITCODE)" }
-    Remove-Item $own -Recurse -Force -EA SilentlyContinue
-    $null = New-Item -ItemType Junction -Path $own -Target $shared
+    if (-not (Test-Path $own)) { throw "motore ${n}: cartella non trovata" }
+    Share-Engine $n; Share-Engine 'vcruntime'
   }
 }
 # Cartella nel PATH di sistema: si legge e si riscrive senza espandere le variabili
@@ -257,6 +261,8 @@ try {
       }
       $done += [pscustomobject]@{ id = $a.id; version = $a.version; ok = -not $err; error = $err; seconds = [math]::Round(((Get-Date) - $t).TotalSeconds, 1) }
     }
+    # dalla v42: i motori di Filee erano solo nel profilo di chi aveva installato
+    foreach ($n in 'pandoc', 'ghostscript', 'ffmpeg', 'vcruntime') { if (Test-Path "$env:ProgramFiles\Filee") { try { Share-Engine $n } catch { Write-Output "Filee: $($_.Exception.Message)" } } }
     $noAuto = @(Get-Auto | Where-Object { $_ -notin $auto }); foreach ($x in $noAuto) { $k, $n = $x -split '\|', 2; Remove-ItemProperty $k -Name $n -EA SilentlyContinue }
     Get-Icons | Where-Object { $_ -notin $icons } | ForEach-Object { Remove-Item -LiteralPath $_ -Force -EA SilentlyContinue }
     # alcune app partono da sole a fine installazione

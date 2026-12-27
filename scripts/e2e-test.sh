@@ -300,6 +300,13 @@ APPS=$(qgaps '$c=@((Get-Content "C:\Program Files\CachyWin\appstore-catalog.json
 echo "  apps: $APPS"
 if echo "$APPS" | grep -qE 'APPS=([0-9]+)/\1 BAD=\[\] LEFTOVER=False'; then record "catalog apps" PASS "$APPS"; else record "catalog apps" FAIL "$APPS"; fi
 
+echo "=== v43 Claude Code + RTK + gh, Vulkan, Filee pandoc, WSL idle task, no Store ==="
+V43=$(qgaps '$pf="C:\Program Files"; $c="$env:TEMP\cc"; New-Item -ItemType Directory -Force $c | Out-Null; $env:CLAUDE_CONFIG_DIR=$c; $env:RTK_TELEMETRY_DISABLED="1"; $cv="$(& "$pf\ClaudeCode\claude.exe" --version)" -replace " .*",""; $h="{`"hook_event_name`":`"PreToolUse`",`"tool_name`":`"Bash`",`"tool_input`":{`"command`":`"git status`"}}" | & "$pf\RTK\rtk.exe" hook claude; $rk=[bool]("$h" -match "rtk git status"); $gh=[bool]("$(& "$pf\GitHub CLI\gh.exe" --version)" -match "gh version"); $g=Get-Content C:\ProgramData\CachyWin\gpu-last.json -Raw -EA 0 | ConvertFrom-Json; $t=[bool](Get-ScheduledTask CachyWin-WslIdle -EA 0); $s=@(Get-AppxPackage -AllUsers Microsoft.WindowsStore -EA 0).Count; $x="$env:TEMP\p.md"; Set-Content $x "# Prova"; $p=(Get-ChildItem "$pf\Filee\engines\pandoc" -Recurse -Filter pandoc.exe -EA 0 | Select-Object -First 1).FullName; if ($p) { & $p $x -o "$env:TEMP\p.docx" }; "CLAUDE=$cv RTK=$rk GH=$gh VULKAN=$(@($g.vulkan).Count) PANDOC=$(Test-Path "$env:TEMP\p.docx") WSLIDLE=$t STORE=$s"')
+echo "  v43: $V43"
+if echo "$V43" | grep -qE 'CLAUDE=[0-9.]+ RTK=True GH=True VULKAN=[1-9] PANDOC=True WSLIDLE=True STORE=0'; then record "v43 dev tools" PASS "$V43"; else record "v43 dev tools" FAIL "$V43"; fi
+UPS=$(qgaps '& powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\Program Files\CachyWin\CachyWin-GpuVulkan.ps1" -TestUpscale | Select-Object -Last 1')
+if echo "$UPS" | grep -q 'Upscayl funziona'; then record "upscayl vulkan" PASS "$UPS"; else record "upscayl vulkan" FAIL "$UPS"; fi
+
 echo "=== v41 updater (offline check, dry-run, apply + rollback from a signed test folder are in docs/UPDATES.md) ==="
 UPD=$(qgaps '$o="$env:TEMP\cwupd.txt"; $t=[bool](Get-ScheduledTask -TaskName "CachyWin-UpdateCheck" -EA 0); $p=Start-Process "C:\Program Files\CachyWin\orbit.exe" -ArgumentList "--check-updates","--scheduled","--json","--out",$o -PassThru; $null=$p.Handle; $x=$p.WaitForExit(180000); $j=Get-Content $o -Raw -EA 0 | ConvertFrom-Json; $n=@((Get-Content "C:\Program Files\CachyWin\components.json" -Raw -EA 0 | ConvertFrom-Json).components).Count; "TASK=$t RC=$($p.ExitCode) INDEX=$n CHECKOK=$($j.ok) STATE=$(Test-Path C:\ProgramData\CachyWin\updates\updates-last.json) ERR=$($j.error)"')
 echo "  updater: $UPD"

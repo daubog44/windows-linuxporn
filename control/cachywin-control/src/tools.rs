@@ -346,6 +346,10 @@ pub fn theme(args: &[&str]) -> Result<String, String> {
     crate::backup::script(THEME_PS, args)
 }
 
+pub fn dotfiles(args: &[&str]) -> Result<String, String> {
+    crate::backup::script(r"C:\Program Files\CachyWin\CachyWin-Dotfiles.ps1", args)
+}
+
 // ---- scheda video -------------------------------------------------------------------------------------------------
 
 #[derive(Clone, Debug, Default, Deserialize)]

@@ -286,8 +286,14 @@ impl Orbit {
                 .child(self.btn("th-save", "Salva", true, cx, move |s, _, cx| save(s, cx)))
                 .child(self.btn("th-imp", "Importa...", false, cx, |s, _, cx| s.import_theme(cx))))
             .into_any_element());
+        v.push(self.row("Colori dal tuo sfondo", "Prende i colori dell'immagine che hai sul desktop e li usa ovunque. Si calcola una volta sola.", vec![self.job("th-dyn", "Crea il tema", false, "Leggo i colori...", cx, || tools::theme(&["-FromWallpaper"]))]));
         v.push(self.row("Cosa cambia un tema", "Barra Smooth, bordi di GlazeWM, colori e sfondo di Windows, WezTerm, Zed, prompt e Orbit. Il resto delle tue impostazioni non si tocca.", vec![self.job("th-wall", "Sfondi", false, "Apro la cartella...", cx, || tools::open(r"C:\Program Files\CachyWin\wallpapers"))]));
         v.extend(self.tweaks_of(tweaks::Page::Look, cx));
+        v.push(self.row("File di configurazione (dotfiles)", "WezTerm, Zed, GlazeWM, Smooth, prompt, PowerShell, Claude Code. Rimetti gli originali salva prima una copia dei tuoi; Annulla la ripristina.", vec![
+            self.job("dot-st", "Stato", false, "Confronto i file...", cx, || tools::dotfiles(&["-Status"])),
+            self.danger("dot-ap", "Rimetti gli originali", "Copio i file...", cx, || tools::dotfiles(&["-Apply"])),
+            self.job("dot-back", "Annulla", false, "Ripristino la copia...", cx, || tools::dotfiles(&["-Restore"])),
+        ]));
         v.push(self.row("Collegamento a una pagina web", "Un'icona sul desktop per il router, il NAS o qualsiasi pagina.", vec![self.job("weblink", "Crea", false, "Finestra aperta.", cx, backup::web_link)]));
         v
     }

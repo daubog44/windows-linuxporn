@@ -204,7 +204,8 @@ fn add_check(
 /// Nomi dei check che leggono HKCU / il profilo dell'utente corrente: il loro esito dipende da
 /// CHI esegue il verifier (DevUser vs SYSTEM vs Administrator in Audit Mode). Marcati user_scoped
 /// cosi' il gate golden (--ignore-user) non blocca su di essi.
-pub const USER_SCOPED_CHECKS: [&str; 9] = [
+pub const USER_SCOPED_CHECKS: [&str; 10] = [
+    "WSL rende la memoria a Windows",
     "TDR=10s & trasparenza del tema",
     "Mouse 1:1 & gestore attivita' Argus",
     "Stamp libero per la cattura di Smooth",
@@ -412,6 +413,19 @@ $wuNoAuto = [int](Get-ItemProperty -Path "$wuKey\AU" -Name NoAutoUpdate -EA Sile
 $edgeInst = [int](Get-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\EdgeUpdate' -Name InstallDefault -EA SilentlyContinue).InstallDefault
 $edgeUpd = [int](Get-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\EdgeUpdate' -Name UpdateDefault -EA SilentlyContinue).UpdateDefault
 $disSR = [int](Get-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore' -Name DisableSR -EA SilentlyContinue).DisableSR
+$mPath = [Environment]::GetEnvironmentVariable('Path','Machine') -split ';'
+$devMiss = @('ClaudeCode\claude.exe','RTK\rtk.exe','GitHub CLI\gh.exe' | ? { -not (Test-Path "C:\Program Files\$_") -or $mPath -notcontains "C:\Program Files\$(Split-Path $_)" } | % { Split-Path $_ -Leaf })
+$clCfg = Get-Content 'C:\Users\Default\.claude\settings.json' -Raw -EA SilentlyContinue | ConvertFrom-Json
+if ("$($clCfg.hooks.PreToolUse.hooks.command)" -notmatch 'rtk hook claude' -or $clCfg.env.DISABLE_UPDATES -ne '1') { $devMiss += 'impostazioni del profilo Default' }
+if (@(Get-ChildItem 'C:\Users\Default\.claude\skills' -Directory -EA SilentlyContinue).Count -lt 4) { $devMiss += 'plugin' }
+$store = @(Get-AppxPackage Microsoft.WindowsStore -EA SilentlyContinue).Count
+$ugMiss = @('UniGetUI.exe','pinget.exe' | ? { -not (Test-Path "C:\Program Files\UniGetUI\$_") })
+$gpu = Get-Content 'C:\ProgramData\CachyWin\gpu-last.json' -Raw -Encoding UTF8 -EA SilentlyContinue | ConvertFrom-Json
+$engMiss = @('pandoc','ghostscript','ffmpeg' | ? { -not (Test-Path "C:\Program Files\Filee\engines\$_\*") })
+$wslCfg = "$(Get-Content "$env:USERPROFILE\.wslconfig" -Raw -EA SilentlyContinue)" -match '(?mi)^\s*autoMemoryReclaim\s*=\s*(gradual|dropCache)'
+$wslTask = (Get-ScheduledTask -TaskName 'CachyWin-WslIdle' -EA SilentlyContinue).State -in 'Ready','Running'
+$ours = $procs | ? { $_.ProcessName -in 'smooth','cachywin-shell','CachyWin-Optimizer','glazewm' }
+$oursMB = [math]::Round(($ours | Measure-Object PrivateMemorySize64 -Sum).Sum / 1MB, 1)
 $svcs = @{}
 foreach ($s in 'HvHost','vmms','vmcompute','HNS','WSLService','sshd','Spooler','bthserv','LanmanServer','SysMain','WSearch','BITS','wuauserv','UsoSvc','ssh-agent','ShellHWDetection','WlanSvc') {
   $o = Get-Service $s
@@ -419,6 +433,18 @@ foreach ($s in 'HvHost','vmms','vmcompute','HNS','WSLService','sshd','Spooler','
 }
 [PSCustomObject]@{
   licStatus = [int]$lic.LicenseStatus
+  devMiss = ($devMiss -join ', ')
+  store = $store
+  ugMiss = ($ugMiss -join ', ')
+  gpuVk = "$(@($gpu.vulkan)[0].name)"
+  gpuSoft = [bool]$gpu.fallback
+  gpuErr = "$($gpu.error)"
+  gpuCard = "$(@($gpu.cards)[0].name)"
+  engMiss = ($engMiss -join ', ')
+  wslCfg = [bool]$wslCfg
+  wslTask = [bool]$wslTask
+  oursMB = $oursMB
+  oursN = @($ours).Count
   vbs = [int]$dg.VirtualizationBasedSecurityStatus
   cUsed = [math]::Round($d.Used/1GB, 2)
   cNet = [math]::Round(($d.Used - $sysB)/1GB, 2)
@@ -658,6 +684,24 @@ foreach ($s in 'HvHost','vmms','vmcompute','HNS','WSLService','sshd','Spooler','
     let auto_bad = get_s("autoBad");
     add_check(&mut checks, "App", "Avvii automatici indesiderati spenti", "nessuna app residente non richiesta", if auto_bad.is_empty() { "nessuno".into() } else { auto_bad.clone() }, auto_bad.is_empty(), true);
     add_check(&mut checks, "App", "Firewall per LocalSend e Syncthing", "4 regole, reti private e di dominio", format!("{} regole", get_i("fwRules")), get_i("fwRules") >= 4, true);
+
+    // v43
+    let none = |s: &str| if s.is_empty() { "niente".to_string() } else { s.to_string() };
+    let dev_miss = get_s("devMiss");
+    add_check(&mut checks, "Suite Rust & Dev Pack", "Claude Code, RTK e GitHub CLI", "installati, nel PATH, configurazione pronta per i nuovi utenti", format!("manca: {}", none(&dev_miss)), dev_miss.is_empty(), false);
+    let (store, ug_miss) = (get_i("store"), get_s("ugMiss"));
+    add_check(&mut checks, "App", "UniGetUI al posto del Microsoft Store", "Store assente, UniGetUI con winget (pinget)", format!("store={store} manca: {}", none(&ug_miss)), store == 0 && ug_miss.is_empty(), false);
+    let eng_miss = get_s("engMiss");
+    add_check(&mut checks, "App", "Motori di Filee per tutti gli utenti", "pandoc, ghostscript, ffmpeg", format!("manca: {}", none(&eng_miss)), eng_miss.is_empty(), false);
+    let (vk, vk_err) = (get_s("gpuVk"), get_s("gpuErr"));
+    add_check(&mut checks, "GPU & Input", "Vulkan", "almeno un dispositivo (anche software)", if vk.is_empty() { format!("nessuno: {}", if vk_err.is_empty() { "CachyWin-GpuVulkan.ps1 mai eseguito" } else { &vk_err }) } else { format!("{vk}{} (scheda: {})", if get_b("gpuSoft") { ", ripiego software" } else { "" }, get_s("gpuCard")) }, !vk.is_empty(), true);
+    add_check(&mut checks, "Kernel & Memoria", "Task che spegne WSL a riposo", "CachyWin-WslIdle attivo", format!("{}", get_b("wslTask")), get_b("wslTask"), false);
+    add_check(&mut checks, "Kernel & Memoria", "WSL rende la memoria a Windows", "autoMemoryReclaim in .wslconfig", format!("{}", get_b("wslCfg")), get_b("wslCfg"), true);
+    let ours = val.get("oursMB").and_then(|v| v.as_f64()).unwrap_or(0.0);
+    add_check(&mut checks, "Kernel & Memoria", "Memoria della scrivania CachyWin", "< 80 MB (Smooth, shell, GlazeWM, Optimizer)", format!("{ours:.1} MB in {} processi", get_i("oursN")), ours < 80.0, true);
+    let count = |d: &str, ext: &str| std::fs::read_dir(format!(r"C:\Program Files\CachyWin\{d}")).map_or(0, |r| r.flatten().filter(|f| f.path().extension().is_some_and(|e| e == ext)).count());
+    let (th, wl, dot) = (count("themes", "json"), count("wallpapers", "jpg"), Path::new(r"C:\Program Files\CachyWin\CachyWin-Dotfiles.ps1").exists() && Path::new(r"C:\Program Files\CachyWin\appconfig\files.json").exists());
+    add_check(&mut checks, "Barra e scrivania", "Temi, sfondi e dotfiles", "10 temi, 14 sfondi, script dei dotfiles", format!("temi={th} sfondi={wl} dotfiles={dot}"), th >= 10 && wl >= 14 && dot, false);
 
     // v39: legacy WMP removed, no Notepad of any kind, Helium memory saver at max, GlazeWM tiling by default
     let wmp = get_s("wmp");

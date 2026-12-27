@@ -62,6 +62,16 @@ check() {
   grep -q 'CachyWin-Smooth.ps1' "$S/V30-AutoSetup.ps1"
   grep -q 'CachyWin-Theme.ps1' "$S/V30-AutoSetup.ps1"
   grep -q "CachyWin-AppStore.ps1" "$S/V30-AutoSetup.ps1"
+  # v43: Claude Code + RTK (config template without credentials), Vulkan, dotfiles, WSL idle task
+  for f in CachyWin-GpuVulkan.ps1 CachyWin-Dotfiles.ps1; do cmp "$A/windows/$f" "$C/$f"; done
+  grep -q 'rtk hook claude' "$C/appconfig/claude/settings.json"
+  grep -q 'DISABLE_UPDATES' "$C/appconfig/claude/settings.json"
+  for p in frontend-design code-simplifier commit-commands feature-dev; do test -s "$C/appconfig/claude/skills/$p/.claude-plugin/plugin.json"; done
+  if find "$C/appconfig" -iname '*credential*' | grep -q .; then echo "Credentials in the payload"; exit 1; fi
+  if grep -rlE 'sk-ant-[A-Za-z0-9]|gh[pousr]_[A-Za-z0-9]{20}|BEGIN [A-Z ]*PRIVATE KEY' "$C/appconfig" "$C"/*.ps1 "$C"/*.json; then echo "Secret in the payload"; exit 1; fi
+  python3 -c 'import json,sys; ids={a["id"] for a in json.load(open(sys.argv[1]))["apps"] if a.get("builtin")}; sys.exit(0 if {"claude-code","rtk","gh","vulkan-runtime","vulkan-lavapipe","unigetui"} <= ids else 1)' "$C/appstore-catalog.json"
+  grep -q 'CachyWin-WslIdle' "$C/CachyWin-MemoryProfile.ps1"
+  grep -q 'CachyWin-GpuVulkan.ps1' "$C/CachyWin-Maintenance.ps1"
   if grep -rs 'CachyWin Control' "$S"/V3*.ps1 "$C"/*.ps1 | grep -v 'CachyWin Control.lnk'; then echo "Old name 'CachyWin Control' still in the payload"; exit 1; fi
   # v41: updater index (every listed file present with its hash), app store, backup, update task, no OEM path in the index
   python3 - "$C" <<'PY'
