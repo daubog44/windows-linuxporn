@@ -87,8 +87,8 @@ jobs:
           print(body)
           print()
           print("---")
-          print(f"Hash completi e parti: vedi `SHA256SUMS.txt` (file interi + parti) e `releases/manifest.json`.")
-          print(f"Download assistito: `bash scripts/download-release.sh {ver} iso` (scarica, riassembla, verifica).")
+          print(f"Hash completi e parti: vedi `SHA256SUMS.txt` (file interi + parti), `releases/manifest.json` e il mirror netinstall-v{ver}.")
+          print(f"Download assistito: `bash scripts/download-release.sh {ver} iso` (ISO completa) o `{ver} net` (netinstall).")
           PY
           echo "--- notes ---"; head -20 RELEASE_NOTES.md
 
@@ -131,5 +131,5 @@ jobs:
           echo "Assets currently on release $REL_VERSION:"
           gh release view "$REL_VERSION" --json assets --jq '.assets[].name' 2>/dev/null | sort || echo "(release not found yet)"
           echo
-          echo "Note: large ISO/USB parts are uploaded by the builder (scripts/github-release.sh)."
+          echo "Note: complete ISO parts and netinstall ISO are uploaded by the builder (scripts/github-release.sh)."
           echo "If a variant is missing, run that script on the build host; this job never fails on missing media."

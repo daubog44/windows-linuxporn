@@ -8,7 +8,8 @@
 # Le parti sono estratte con `dd` una alla volta (niente copia completa: serve al massimo lo spazio di UNA
 # parte in piu'), con lo SHA256 di ogni parte e del file intero in SHA256SUMS.txt.
 #
-# Varianti (default: tutte, in ordine di priorita'):  iso usb net net-usb golden golden-usb
+# Varianti pubblicate (default): iso (completa) e net (netinstall). Le altre restano opzionali.
+#   iso usb net net-usb golden golden-usb
 #
 # SICUREZZA: nessun token nello script. Serve GH_TOKEN in ambiente (o `gh auth login`).
 # Idempotente: le parti gia' presenti sulla Release non vengono ricaricate (passa --clobber per forzare).
@@ -49,7 +50,7 @@ declare -A DST=(
   [golden]="CachyWin-${VER}-golden.iso"
   [golden-usb]="CachyWin-${VER}-golden-usb.img"
 )
-ORDER=(iso usb net net-usb golden golden-usb)
+ORDER=(iso net)
 [ ${#WANT[@]} -gt 0 ] || WANT=("${ORDER[@]}")
 
 command -v gh >/dev/null 2>&1 || { echo "ERRORE: gh non installato"; exit 1; }
@@ -65,7 +66,7 @@ SUMS="$STAGE/SHA256SUMS.txt"
 echo "=== Release $TAG su $REPO_SLUG ==="
 gh release view "$TAG" -R "$REPO_SLUG" >/dev/null 2>&1 || \
   gh release create "$TAG" -R "$REPO_SLUG" --title "CachyWin $VER" \
-    --notes "Immagini ISO/USB di CachyWin $VER. Le immagini grandi sono divise in parti .part-aa/.part-ab... (limite 2 GiB per asset di GitHub). Verifica: scripts/download-release.sh $VER <variante>, oppure SHA256SUMS.txt (file interi + parti). Vedi README e releases/manifest.json."
+    --notes "Due immagini di CachyWin $VER: ISO completa (divisa in parti .part-aa/.part-ab... per il limite di 2 GiB per asset di GitHub) e netinstall. Verifica: scripts/download-release.sh $VER <iso|net>, oppure SHA256SUMS.txt (file interi + parti). Vedi README, releases/manifest.json e il mirror netinstall-v$VER."
 
 # elenco asset gia' presenti (per idempotenza)
 mapfile -t PRESENT < <(gh release view "$TAG" -R "$REPO_SLUG" --json assets --jq '.assets[].name' 2>/dev/null || true)

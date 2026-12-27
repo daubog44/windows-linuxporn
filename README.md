@@ -13,30 +13,49 @@ con un comando, strumenti da sviluppo pronti all'uso e aggiornamenti firmati. Tu
 > Progetto personale, non commerciale, per i PC e le VM di laboratorio del proprietario. La ISO deve restare
 > **universale**: funziona su PC reali e su macchine virtuali, senza hardcoding specifico.
 
-![Desktop CachyWin v43 — Fluent Dark](docs/screenshots/v43-desktop.png)
+![Desktop CachyWin — Fluent Dark](docs/screenshots/v43-desktop.png)
 
 ---
 
-## Punti forti (v43)
+## Punti forti
 
-- **Sessione *Smooth hybrid* senza Explorer** — barra Smooth (Start, Alt+Tab, impostazioni rapide, appunti,
-  cattura) con `cachywin-shell` a tenere sfondo, icone e scorciatoie.
-- **Orbit 0.44** (Rust + GPUI, ex *CachyWin Control*) — dieci pagine: ottimizzazioni con annullamento, avvii e
-  servizi, backup, temi, scorciatoie, cartella Dev su altro disco/NAS, pagina **GPU/Vulkan**, aggiornamenti,
-  rapporto diagnostico. CLI completa con `--verify`. `cachywin-control.exe` resta come copia identica.
-- **Strumenti da sviluppo offline** — **Claude Code 2.1.358**, RTK 1.4.0 e **GitHub CLI** installati senza rete e
-  nel PATH (nessuna credenziale inclusa). Voce nel menu Start e in WezTerm, quattro plugin ufficiali.
-- **Aspetto** — 10 temi (Catppuccin Mocha/Macchiato, Rosé Pine, Aurora, Brace…) e 14 sfondi 4K; colori ricavati
-  dal proprio sfondo. `CachyWin-Dotfiles.ps1` applica, salva, esporta e ripristina le configurazioni.
-- **UniGetUI al posto del Microsoft Store** — il negozio è UniGetUI; il Microsoft Store resta assente.
-- **Vulkan** — controllato e riparato da solo, calcolato dal processore (Mesa *lavapipe*) se nessuna scheda lo
-  offre. **Upscayl** funziona anche in VM.
-- **WSL a riposo** — si ferma quando non lo usa nessuno (RAM da ~2,1 GB a ~1,1 GB); pulsante *Spegni WSL* in Orbit.
-- **Backup** — Veeam Agent + Backrest, spenti finché non servono.
-- **Aggiornatore firmato** — Orbit scarica e applica le nuove versioni dei soli componenti CachyWin (manifest
-  **Ed25519**), con backup e rollback automatici. Non tocca mai Windows Update.
-- **Base pulita** — baseline Microsoft LTSC 2024 + layer MicroWin/ReviOS; manutenzione settimanale e self-heal
-  delle policy che scrivono il proprio stato JSON.
+Tutte le caratteristiche della ISO, dalla v1 a oggi.
+
+**Base e installazione**
+- **Windows 11 IoT Enterprise LTSC 2024** (24H2) alleggerito (MicroWin/ReviOS) con debloat profondo: niente Edge, OneDrive, Teams, Xbox, Photos, Defender, Store, WMP legacy, telemetria e decine di task inutili.
+- **Installazione 100% offline e senza domande**: partizionamento GPT, account locale, nessun OOBE/account Microsoft/BitLocker; ISO ibrida UEFI+BIOS; **netinstall** con mirror firmato Ed25519 (LAN, GitHub, mirror globale) e **ISO completa** universale.
+- **Universalità**: nessun percorso/IP/NAS cablato; Wi-Fi, VirtIO, Hyper-V/WSL2/Docker, stampa, Bluetooth, SMB e anti-cheat compatibili; manutenzione settimanale e self-heal automatici.
+
+**Shell, scrivania e finestre**
+- **Sessione *Smooth hybrid* senza Explorer**: Smooth (barra, Start, Alt+Tab, quick settings, mixer per-app, appunti Win+V, screenshot) + `cachywin-shell` (sfondo, icone desktop trascinabili con menu, Win+E/D/I/P, Win+P, always-on-top, watchdog con fallback Explorer). Niente WinRust topbar né doppioni.
+- **GlazeWM** per il tiling (bordi, gap, floating, workspace), con scorciatoie coordinate e Always-on-Top che convive col tiling.
+- **Scorciatoie e collegamenti Web** sul desktop; cartella **`Desktop\Dev`** neutra, collegabile a qualsiasi disco/NAS con l'helper Orbit.
+
+**Orbit (hub di controllo, Rust+GPUI)**
+- **Orbit 0.44** (ex CachyWin Control): Dashboard, Ottimizzazioni con undo/rollback, Aggiornamenti, Backup, Temi/Estetica, Pulizia & Disco, Avvio & Servizi, Scorciatoie, Diagnostica/Log, Sviluppo/NAS, GPU/Vulkan, Awake.
+- CLI completa (`orbit --verify`, `--json`, tweak, backup, updater, `--dev-link`, ecc.); `cachywin-control.exe` resta come alias identico.
+
+**App e strumenti offline**
+- **File manager**: **RustyFiles** (DirectLook con Spazio, rinomina in blocco, anteprime, archivi) al posto di Explorer; **Argus** task manager, **DigUp** ricerca semantica, **Oculante** immagini, **Zed** editor, **WezTerm** terminale, **Helium** browser.
+- **WinRust** (7 componenti): **rust-search** (ricerca NTFS Alt+Spazio/Win+R), **rust-settings** (Win+I), **wiztree**, **photoview**, **wintools** (Blocco note predefinito per i testi), **debloat**, **purge**.
+- **App offline verificate SHA-256**: Smooth, Starship, RustyFiles, Screenbox (audio/video), NanaZip, PDFgear, FluentWeather, **FluentInfo**, LosslessCut, LocalSend, Upscayl, Filee (+ motori FFmpeg/LibreOffice/Ghostscript/Pandoc/calibre), Text-Grab, Krokiet, FluentCleaner, RustDesk, UniGetUI, Obsidian, Windows App Runtime, Claude Code, RTK, GitHub CLI, ecc.
+- **UniGetUI come negozio** (winget/Scoop/Chocolatey/pip/npm/cargo) senza Microsoft Store; aggiornamenti di sistema con **Orbit updater firmato Ed25519** (check settimanale, apply, dry-run, rollback, repair, catalogo App Store offline).
+
+**Sviluppo e Claude Code**
+- **Claude Code 2.1.358** preinstallato offline (nessuna credenziale inclusa), **RTK 1.4.0** per comprimere l'output dei comandi (hook nativo), **GitHub CLI**, plugin/skill ufficiali offline e `CLAUDE.md`; **Starship** attivo in tutte le console; **Git, Node.js, Python, uv, sccache, rg, fd, bat, eza** e helper Rustup.
+- **Dotfiles** versionati e applicabili con `CachyWin-Dotfiles.ps1` (copia, export, import, ripristino): WezTerm, Zed, Starship, GlazeWM, Smooth, PowerShell, RustyFiles, Filee, Claude Code, gitconfig.
+
+**Estetica**
+- **10 temi** (default **Fluent Dark + vetro**, Liquid Glass/Oxid, Minimal, Tokyo Night, Catppuccin Mocha/Macchiato, Rosé Pine, Aurora, Brace, Chiaro) e **14 sfondi 4K** originali; palette ricavata dal proprio sfondo; icon pack/cursore e menu desktop curati; Smooth con pannelli flottanti/vetro; branding ISO coerente.
+
+**GPU, Vulkan e prestazioni**
+- **GPU-first**: preferenza Windows "Prestazioni elevate" impostata per le app grafiche; **Vulkan Runtime + Mesa lavapipe** come fallback automatico; **Upscayl** funzionante anche in VM; HAGS/MPO, MSI mode, IRQ tuning, NVIDIA tweaks; driver vendor guidati da Orbit/Windows Update/UniGetUI.
+- **Poca RAM e pochi processi**: ~960 MB a riposo con sessione senza Explorer; SysMain con Memory Compression, prefetch adattivo SSD/HDD, ~50 task disattivati, servizi inutili spenti e on-demand, **WSL on-demand** (`autoMemoryReclaim=gradual`, spegnimento automatico), LZX sulle app, disco compatto, rete CUBIC, tuning PowerShell/WezTerm, tweak kernel/BCD e storage/network misurati e annullabili.
+
+**Backup, sicurezza, note**
+- **Backup a due livelli**: Veeam Agent Free (immagine + recovery bare-metal) e Backrest/restic on-demand (web UI che si spegne da sola solo senza operazioni attive, backup giornalieri con task); Veeam B&R CE documentata.
+- **Obsidian** per le note, con **guida NAS come fonte primaria** per codice e vault (`docs/DEV_NAS.md`, `docs/NOTES.md`); nessuna sincronizzazione preconfigurata.
+- Base pulita: policy LGPO + self-heal, Windows Update funzionante e bloccato alla release 24H2, Secure Boot/UEFI, niente Store né telemetria.
 
 Changelog completo: [`CHANGELOG.md`](CHANGELOG.md).
 
@@ -48,17 +67,18 @@ Changelog completo: [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Download e verifica
 
-Le immagini si scaricano dalle **[Release](https://github.com/daubog44/windows-linuxporn/releases)**. Per via del
-limite di 2 GiB per asset di GitHub, le ISO/USB sono divise in **parti `.part-aa`, `.part-ab`…**; `SHA256SUMS.txt`
-contiene l'hash dei file interi e di ogni parte.
+Le immagini si scaricano dalle **[Release](https://github.com/daubog44/windows-linuxporn/releases)**.
+Sono pubblicate **due immagini**: la **ISO completa** (`iso`, ~17,6 GB) e la **netinstall** (`net`, ~830 MB).
+Per il limite di 2 GiB per asset di GitHub, la ISO completa è divisa in **parti `.part-aa`, `.part-ab`…**;
+`SHA256SUMS.txt` contiene l'hash dei file interi e di ogni parte. La netinstall richiede il mirror
+`netinstall-v43` (o la rete/LAN configurata).
 
 Modo più semplice — lo script riassembla e **verifica lo SHA-256** da solo:
 
 ```bash
-# scarica, riassembla e verifica una variante dalla Release v43
-bash scripts/download-release.sh v43 iso        # ISO offline normale
-bash scripts/download-release.sh v43 usb        # chiavetta UEFI
-bash scripts/download-release.sh v43 net         # netinstall (ISO piccola)
+# scarica, riassembla e verifica una variante dalla Release
+bash scripts/download-release.sh v43 iso        # ISO completa universale
+bash scripts/download-release.sh v43 net        # netinstall
 bash scripts/download-release.sh --list v43      # varianti disponibili
 ```
 
@@ -70,24 +90,25 @@ cat CachyWin-v43.iso.part-* > CachyWin-v43.iso
 sha256sum -c SHA256SUMS.txt --ignore-missing
 ```
 
-Scrittura del supporto: la ISO offline va su DVD, VM o **Ventoy**; la `.img` USB con `dd`/Rufus (modalità DD).
+Scrittura del supporto: la ISO completa va su DVD, VM o **Ventoy**; serve una chiavetta da **32 GB** per
+scriverla come immagine USB (oppure usare Ventoy/ISO su disco). La netinstall è piccola e si scrive su
+chiavetta da 2 GB.
 
 ## Requisiti
 
 - **RAM:** 4 GB (consigliati 8+). **Disco:** ~16 GB usati dopo l'installazione.
-- **USB:** chiavetta da **16 GB** per la variante completa (la `.img` pesa ~8,6 GB).
+- **USB:** chiavetta da **32 GB** per la ISO completa (17,6 GB) o 2 GB per la netinstall.
 - **Firmware:** UEFI, Secure Boot supportato. **Installazione 100% offline** (nessun account, nessuna rete).
-- Variante **golden** VM-optimized: solo VM con lo stesso profilo hardware virtuale. Variante **netinstall**:
-  rete cablata + mirror (LAN o GitHub).
+- Variante **netinstall**: rete cablata + mirror (LAN o GitHub).
 
 ## Struttura del repository
 
 | Percorso | Contenuto |
 |---|---|
-| `iso/` | build/verify ISO (`build-v36.sh`, `verify-v36.sh`) + payload (`assets/` → `sources/$OEM$/$1/…`) |
+| `iso/` | build/verify ISO (`build-v36.sh`, `verify-v36.sh`) + payload (`assets/` → `sources/$OEM$/$1/`) |
 | `control/cachywin-control/` | sorgente di **Orbit** (Rust + GPUI): centro di controllo e CLI `--verify` |
 | `control/cachywin-shell/` | shell di sessione: sfondo, icone, scorciatoie, sorveglianza di Smooth |
-| `golden/` | pipeline golden image (Audit Mode → sysprep → wimlib capture → ISO golden) |
+| `golden/` | pipeline golden image (solo test interno; non pubblicata) |
 | `scripts/` | release, sync, e2e, pubblicazione aggiornamenti/netinstall, download delle Release |
 | `dotfiles/` | temi, sfondi e configurazioni applicabili con `CachyWin-Dotfiles.ps1` |
 | `docs/` | documentazione tecnica, roadmap, baseline vs ISO standard |
@@ -99,7 +120,7 @@ La build gira su host Linux (Proxmox). In sintesi:
 
 ```bash
 bash scripts/fetch-apps.sh      # scarica e verifica le app incluse (fuori da git)
-bash scripts/release.sh v43     # build ISO → verify due layer → manifest → commit/tag
+bash scripts/release.sh v44     # build ISO completa + netinstall, verify, manifest, commit/tag
 ```
 
 La **CI** (`.github/workflows/`) su ogni push/PR: `bash -n` di tutti gli script, parsing dei `.ps1` con `pwsh`,
@@ -111,18 +132,19 @@ note dal changelog e crea/aggiorna la Release.
 
 [Barra e scrivania](docs/SHELL.md) · [App incluse](docs/APPS.md) · [Scorciatoie](docs/SHORTCUTS.md) ·
 [Aggiornamenti](docs/UPDATES.md) · [Backup](docs/BACKUP.md) · [Servizi](docs/SERVICES.md) ·
-[Manutenzione](docs/MAINTENANCE.md) · [Cartella Dev e NAS](docs/DEV_NAS.md) · [WinRust](docs/WINRUST.md) ·
-[Claude Code](docs/CLAUDE_CODE.md) · [GPU e Vulkan](docs/GPU_VULKAN.md) · [Netinstall](docs/NETINSTALL.md) ·
-[Dotfiles](dotfiles/README.md) · [Prova su PC reale](docs/PHYSICAL_PC_TEST.md) ·
+[Manutenzione](docs/MAINTENANCE.md) · [Cartella Dev e NAS](docs/DEV_NAS.md) · [Note Obsidian](docs/NOTES.md) ·
+[WinRust](docs/WINRUST.md) · [Claude Code](docs/CLAUDE_CODE.md) · [GPU e Vulkan](docs/GPU_VULKAN.md) ·
+[Netinstall](docs/NETINSTALL.md) · [Dotfiles](dotfiles/README.md) · [Prova su PC reale](docs/PHYSICAL_PC_TEST.md) ·
 [Differenze dalla ISO standard](docs/BASELINE_VS_STANDARD.md) · [Roadmap](docs/ROADMAP.md)
 
 ## Crediti
 
 I componenti di terze parti restano dei rispettivi titolari con le loro licenze: la base Windows 11 IoT Enterprise
 LTSC 2024 (Microsoft), i layer MicroWin/ReviOS, e tutte le app incluse (Smooth, Starship, RustyFiles, UniGetUI,
-Upscayl, Obsidian, Veeam, Backrest, Claude Code, GitHub CLI, …). La cartella `iso/assets/oem/` è dell'autore e
-resta di sua proprietà. CachyWin non è affiliato né sponsorizzato da Microsoft.
+Upscayl, Obsidian, Veeam, Backrest, Claude Code, GitHub CLI, FluentInfo, …). La cartella `iso/assets/oem/` è
+dell'autore e resta di sua proprietà. CachyWin non è affiliato né sponsorizzato da Microsoft.
 
 > *EN — CachyWin is a riced Windows 11 IoT Enterprise LTSC 2024 custom ISO: Explorer-less Smooth session,
 > a Rust/GPUI control center (Orbit), offline apps, themes & dotfiles, Vulkan, and a signed updater. Fully
-> offline install. Download from the Releases, verify with `SHA256SUMS.txt` or `scripts/download-release.sh`.*
+> offline install. Two images only: full ISO and netinstall. Download from the Releases, verify with
+> `SHA256SUMS.txt` or `scripts/download-release.sh`.*

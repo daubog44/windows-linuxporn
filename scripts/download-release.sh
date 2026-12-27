@@ -4,7 +4,7 @@
 #   bash scripts/download-release.sh <versione> <variante> [--out DIR] [--base URL] [--keep-parts]
 #   bash scripts/download-release.sh --list <versione> [--base URL]
 #
-# Varianti:  iso  usb  net  net-usb  golden  golden-usb
+# Varianti pubblicate: iso (completa) e net (netinstall). Supporto storico: usb net-usb golden golden-usb
 #
 # Le immagini grandi sono pubblicate in parti "<nome>.part-aa", "<nome>.part-ab"... (limite 2 GiB/asset di GitHub).
 # Questo script legge SHA256SUMS.txt della Release, scarica la parti (o il file intero se piccolo), verifica
@@ -47,7 +47,7 @@ curl -fL --retry 6 --retry-delay 5 -o "$SUMS" "$BASE/SHA256SUMS.txt"
 if [ "$LIST" = 1 ] || [ -z "$VARIANT" ]; then
   echo; echo "Immagini disponibili nella Release $VER:"
   grep -vE '\.part-[a-z][a-z]$' "$SUMS" | awk '{print "  " $2 "  (" $1 ")"}'
-  echo; echo "Uso: bash scripts/download-release.sh $VER <iso|usb|net|net-usb|golden|golden-usb>"
+  echo; echo "Uso: bash scripts/download-release.sh $VER <iso|net>   (altre varianti storiche: usb, net-usb, golden, golden-usb)"
   exit 0
 fi
 
