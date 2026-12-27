@@ -221,23 +221,6 @@ pub fn open_app(exe: &str) -> Result<String, String> {
     run_as_user(exe, &[]).map(|_| format!("Aperto {name}"))
 }
 
-pub fn open_syncthing() -> Result<String, String> {
-    let up = || std::net::TcpStream::connect_timeout(&([127, 0, 0, 1], 8384).into(), std::time::Duration::from_millis(400)).is_ok();
-    if !up() {
-        if !Path::new(crate::tweaks::SYNCTHING).is_file() {
-            return Err("Syncthing non è installato: Aggiornamenti, Ripristina".into());
-        }
-        run_as_user(crate::tweaks::SYNCTHING, &["serve", "--no-browser", "--no-console", "--no-upgrade"])?;
-        for _ in 0..40 {
-            if up() {
-                break;
-            }
-            std::thread::sleep(std::time::Duration::from_millis(500));
-        }
-    }
-    open("http://127.0.0.1:8384/")
-}
-
 /// Nella cartella Dev, in WezTerm.
 pub fn open_claude() -> Result<String, String> {
     if !Path::new(r"C:\Program Files\ClaudeCode\claude.exe").is_file() {

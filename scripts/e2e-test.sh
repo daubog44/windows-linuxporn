@@ -288,7 +288,7 @@ qgaps '$j=Get-Content C:\ProgramData\CachyWin\appconfig-last.json -Raw | Convert
 # v37: the WSL cold-start check (WSLService Manual -> `wsl -d CachyWin-Ubuntu -e docker run --rm hello-world`)
 # must run as DevUser over SSH: WSL distros are per-user, so QGA (SYSTEM) cannot see CachyWin-Ubuntu.
 echo "=== v40/v42 WinRust components + LZX ==="
-qgaps '$j=Get-Content C:\ProgramData\CachyWin\winrust-last.json -Raw | ConvertFrom-Json; "winrust rc=$($j.rc) installer=$($j.installer) components=$(@($j.components).Count)/8 autoUpdateOff=$($j.autoUpdateOff) notes=$($j.notes -join ";")"; $d=Get-Content C:\ProgramData\CachyWin\diskcompact-last.json -Raw | ConvertFrom-Json; "lzx $($d.mode) $($d.done)/$($d.folders) gainedMB=$($d.gainedMB) sec=$($d.durationSec)"'
+qgaps '$j=Get-Content C:\ProgramData\CachyWin\winrust-last.json -Raw | ConvertFrom-Json; "winrust rc=$($j.rc) installer=$($j.installer) components=$(@($j.components).Count)/7 autoUpdateOff=$($j.autoUpdateOff) notes=$($j.notes -join ";")"; $d=Get-Content C:\ProgramData\CachyWin\diskcompact-last.json -Raw | ConvertFrom-Json; "lzx $($d.mode) $($d.done)/$($d.folders) gainedMB=$($d.gainedMB) sec=$($d.durationSec)"'
 
 echo "=== v42 session shell (Smooth + cachywin-shell, no Explorer, no WinRust bar) ==="
 SHL=$(qgaps '$n={param($p) @(Get-Process $p -EA 0).Count}; "SMOOTH=$([int]((&$n smooth) -ge 1)) GUARD=$(&$n cachywin-shell) EXPLORER=$(&$n explorer) TOPBAR=$(&$n topbar) CFG=$(Test-Path C:\Users\*\AppData\Local\Smooth\config.toml) THEME=$(Test-Path C:\Users\*\AppData\Local\CachyWin\theme.json) STARSHIP=$(Test-Path "C:\Program Files\Starship\starship.exe")"')

@@ -115,7 +115,6 @@ impl Orbit {
 
     fn services(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let mut v = self.tweaks_of(tweaks::Page::Services, cx);
-        v.push(self.row("Pannello di Syncthing", "Si apre nel browser; se è spento parte solo per questa volta.", vec![self.job("sync-web", "Apri", false, "Avvio di Syncthing...", cx, tools::open_syncthing)]));
         v.push(self.row("Pannello di Backrest", "Il backup dei file nel browser. Si spegne da solo dopo 15 minuti senza uso.", vec![
             self.job("br-web", "Apri", false, "Avvio di Backrest...", cx, || backup::backrest("--backrest")),
             self.job("br-stop", "Ferma", false, "Arresto...", cx, || backup::backrest("--backrest-stop")),

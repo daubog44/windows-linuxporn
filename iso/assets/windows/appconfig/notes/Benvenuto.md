@@ -10,4 +10,4 @@ Questa cartella è un **vault** di Obsidian: file di testo normali, tuoi, leggib
 
 - [ ] Scrivere la prima nota in *Appunti*
 - [ ] Creare la nota di oggi con il modello [[Giorno]]
-- [ ] Decidere se sincronizzare con un altro dispositivo: vedi [[Sincronizzare]]
+- [ ] Decidere se tenere le note su un NAS: vedi [[Sincronizzare]]

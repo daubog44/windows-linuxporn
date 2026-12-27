@@ -109,7 +109,7 @@ PY
   grep -q 'CachyWin-WinRust.ps1' "$S/V30-AutoSetup.ps1"
   grep -q 'CachyWin-WinRust.ps1' "$C/CachyWin-Maintenance.ps1"
   test "$(sha256sum "$R/sources/\$OEM\$/\$1/Installers/Apps/WinRust-0.8.9.exe" | cut -d' ' -f1)" = 483504e50015d844014096cc09907e15eb9687acd47664d4c0257cebf44cdc19
-  if grep '^\$plugins' "$C/CachyWin-WinRust.ps1" | grep -qE 'rust-explorer|rtaskmgr|rust-shortcuts'; then echo "Unwanted WinRust plugin"; exit 1; fi
+  if grep '^\$plugins' "$C/CachyWin-WinRust.ps1" | grep -qE 'topbar|rust-explorer|rtaskmgr|rust-shortcuts'; then echo "Unwanted WinRust plugin"; exit 1; fi
   if find "$R/sources/\$OEM\$" -iname 'notepad*' | grep -q .; then echo "Notepad payload still present"; exit 1; fi
   if grep -q 'SysMain start= disabled' "$S/V36-PostBootFinalize.ps1"; then echo "SysMain still disabled in finalizer"; exit 1; fi
   grep -q 'TargetReleaseVersion' "$C/cachywin_lgpo.txt"

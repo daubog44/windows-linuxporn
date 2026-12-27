@@ -1,13 +1,14 @@
-# CachyWin v43 - scheda video e Vulkan (docs/GPU_VULKAN.md). Vulkan serve a Upscayl e a diversi giochi e programmi.
+# CachyWin v44 - scheda video e Vulkan (docs/GPU_VULKAN.md). Vulkan serve a Upscayl e a diversi giochi e programmi.
 #   (niente)          stato: schede, driver, loader, dispositivi Vulkan; scrive C:\ProgramData\CachyWin\gpu-last.json
 #   -Setup            mette il loader se manca e decide il ripiego software (primo avvio, manutenzione, dopo un driver nuovo)
 #   -Fallback auto|on|off   ripiego software (Mesa lavapipe): auto = solo se nessuna scheda ha Vulkan
+#   -Preference on|off      Windows assegna ai programmi grafici la scheda piu' potente (solo per l'utente che lo esegue)
 #   -TestUpscale      ingrandisce davvero un'immagine piccola con il motore di Upscayl
 #   -FindDriver [-InstallDriver]   cerca (e installa) il driver video in Windows Update
 #   -OpenDriver       pagina ufficiale dei driver del produttore della scheda
 # I driver recenti registrano Vulkan nella chiave della scheda (VulkanDriverName), non in Khronos\Vulkan\Drivers: per questo qui
 # si chiede a Vulkan quali dispositivi vede, invece di guardare solo il registro. L'ultima riga e' il riassunto.
-param([switch]$Setup, [ValidateSet('auto', 'on', 'off')][string]$Fallback, [switch]$TestUpscale, [switch]$FindDriver, [switch]$InstallDriver, [switch]$OpenDriver, [switch]$Json)
+param([switch]$Setup, [ValidateSet('auto', 'on', 'off')][string]$Fallback, [ValidateSet('on', 'off')][string]$Preference, [switch]$TestUpscale, [switch]$FindDriver, [switch]$InstallDriver, [switch]$OpenDriver, [switch]$Json)
 $ErrorActionPreference = 'Stop'
 $state = 'C:\ProgramData\CachyWin\gpu-last.json'
 $icds = 'HKLM:\SOFTWARE\Khronos\Vulkan\Drivers'
@@ -71,6 +72,28 @@ function Set-Fallback([bool]$on) {
     $null = New-ItemProperty $icds -Name $lvp -Value 0 -PropertyType DWord -Force
   } else { Remove-ItemProperty $icds -Name $lvp }
 }
+# Preferenza "Prestazioni elevate" di Impostazioni, Schermo, Grafica: conta solo con due schede. Nome = percorso del programma.
+$gpuPref = 'HKCU:\Software\Microsoft\DirectX\UserGpuPreferences'
+$heavy = 'WezTerm\wezterm-gui.exe', 'Oculante\oculante.exe', 'Smooth\smooth.exe', 'RustyFiles\current\rustyfiles.exe', 'Upscayl\Upscayl.exe',
+  'Upscayl\resources\bin\upscayl-bin.exe', 'LosslessCut\LosslessCut.exe', 'PDFgear\PDFgear.exe', 'Filee\Filee.exe', 'Obsidian\Obsidian.exe', 'RustDesk\rustdesk.exe', 'CachyWin\orbit.exe'
+function Get-Heavy {
+  $l = @($heavy | ForEach-Object { "$env:ProgramFiles\$_" }) + "$env:LOCALAPPDATA\Programs\Zed\zed.exe"
+  foreach ($r in $env:ProgramFiles, $env:LOCALAPPDATA) { $l += "$r\imput\Helium\Application\chrome.exe" }
+  $l | Where-Object { $_ -and (Test-Path -LiteralPath $_) } | Select-Object -Unique
+  $p = Get-AppxPackage -Name '*Starpine.Screenbox' -EA SilentlyContinue
+  if ($p) { "$($p.PackageFamilyName)!App" }
+}
+function Get-Preference { $k = Get-Item $gpuPref -EA SilentlyContinue; $a = @(Get-Heavy); [ordered]@{ set = @($a | Where-Object { $k -and "$($k.GetValue($_))" -match 'GpuPreference=2;' }).Count; total = $a.Count } }
+function Set-Preference([string]$v) {
+  if (-not (Test-Path $gpuPref)) { $null = New-Item $gpuPref -Force }
+  $k = Get-Item $gpuPref
+  foreach ($a in Get-Heavy) {
+    $now = "$($k.GetValue($a))"
+    # una scelta gia' fatta dall'utente resta; "off" toglie solo il nostro valore
+    if ($v -eq 'on' -and $now -notmatch 'GpuPreference=') { $null = New-ItemProperty $gpuPref -Name $a -Value "${now}GpuPreference=2;" -PropertyType String -Force }
+    elseif ($v -eq 'off' -and $now -eq 'GpuPreference=2;') { Remove-ItemProperty -LiteralPath $gpuPref -Name $a }
+  }
+}
 function Get-Verdict($s) {
   $real = @($s.vulkan | Where-Object type -ne 'software')
   if ($real) { $c = @($real | Where-Object type -eq 'dedicata') + $real | Select-Object -First 1; "Vulkan $($c.api) su $($c.name)" }
@@ -106,6 +129,11 @@ try {
     "Installato: $($best.Title)$(if ($r.RebootRequired) { '. Riavviare il PC' })"; exit 0
   }
 
+  if ($Preference) {
+    Set-Preference $Preference; $n = Get-Preference
+    "Scheda piu' potente per $($n.set) programmi su $($n.total). Vale dal prossimo avvio di ognuno."; exit 0
+  }
+
   $mode = if ($Fallback) { $Fallback } elseif ($old.fallbackMode) { $old.fallbackMode } else { 'auto' }
   if ($Setup -and -not (Test-Path $loader) -and (Test-Path $ourLoader)) { Assert-Admin; Copy-Item $ourLoader $loader }
   $dev = Get-Devices
@@ -114,7 +142,7 @@ try {
     $want = switch ($mode) { 'on' { $true } 'off' { $false } default { -not $real } }
     if ($want -ne (Test-Fallback)) { Set-Fallback $want; $dev = Get-Devices }
   }
-  $s = [ordered]@{ version = '43.0'; at = (Get-Date).ToString('s'); cards = @(Get-Cards); loader = $(if (Test-Path $loader) { (Get-Item $loader).VersionInfo.FileVersion } else { '' })
+  $s = [ordered]@{ version = '44.0'; at = (Get-Date).ToString('s'); cards = @(Get-Cards); loader = $(if (Test-Path $loader) { (Get-Item $loader).VersionInfo.FileVersion } else { '' })
     vulkan = @($dev.list); error = $dev.error; fallback = Test-Fallback; fallbackMode = $mode; upscale = $old.upscale }
   if ($TestUpscale) {
     $r = "$env:ProgramFiles\Upscayl\resources"; $dir = Join-Path $env:TEMP "cw-upscale-$PID"

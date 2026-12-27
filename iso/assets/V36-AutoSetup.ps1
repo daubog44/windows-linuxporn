@@ -309,6 +309,9 @@ if (Test-Path $wrScript) {
 # v42: Smooth con cachywin-shell come shell dell'utente, dal prossimo accesso (docs/SHELL.md)
 $smScript = 'C:\Program Files\CachyWin\CachyWin-Smooth.ps1'
 if (Test-Path $smScript) { & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $smScript -Mode hybrid | ForEach-Object { W "  $_" } }
+# v44: scheda video piu' potente per i programmi grafici, dopo che sono stati installati tutti (docs/GPU_VULKAN.md)
+$gpScript = 'C:\Program Files\CachyWin\CachyWin-GpuVulkan.ps1'
+if (Test-Path $gpScript) { & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $gpScript -Preference on | ForEach-Object { W "  $_" } }
 
 # app predefinite: dopo i programmi del catalogo e WinRust, che portano Screenbox, NanaZip, PDFgear e il Blocco note
 $faScript = 'C:\Program Files\CachyWin\CachyWin-FileAssoc.ps1'

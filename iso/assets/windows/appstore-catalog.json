@@ -542,50 +542,6 @@
       ]
     },
     {
-      "id": "syncthing",
-      "name": "Syncthing",
-      "version": "2.2.0",
-      "category": "rete",
-      "license": "MPL-2.0",
-      "builtin": true,
-      "description": "Sincronizza cartelle fra i propri dispositivi. Installato spento: si attiva da Orbit, Avvio e servizi.",
-      "homepage": "https://syncthing.net/",
-      "url": "https://github.com/syncthing/syncthing/releases/download/v2.2.0/syncthing-windows-amd64-v2.2.0.zip",
-      "file": "syncthing-windows-amd64-v2.2.0.zip",
-      "sha256": "b1d231de3656f3f0160f0cac88c6652da8e568827971a7b418b2c07de3184315",
-      "size": 14614412,
-      "install": "zip",
-      "target": "%ProgramFiles%\\Syncthing",
-      "files": [
-        {
-          "from": "syncthing-windows-amd64-v2.2.0/syncthing.exe",
-          "to": "syncthing.exe"
-        },
-        {
-          "from": "syncthing-windows-amd64-v2.2.0/LICENSE.txt",
-          "to": "LICENSE.txt"
-        }
-      ],
-      "stop": "syncthing",
-      "firewall": [
-        {
-          "name": "Syncthing TCP",
-          "program": "%ProgramFiles%\\Syncthing\\syncthing.exe",
-          "protocol": "TCP",
-          "port": "22000"
-        },
-        {
-          "name": "Syncthing UDP",
-          "program": "%ProgramFiles%\\Syncthing\\syncthing.exe",
-          "protocol": "UDP",
-          "port": "22000,21027"
-        }
-      ],
-      "detect": [
-        "%ProgramFiles%\\Syncthing\\syncthing.exe"
-      ]
-    },
-    {
       "id": "vulkan-lavapipe",
       "name": "Mesa lavapipe",
       "version": "26.3.3",

@@ -204,7 +204,8 @@ fn add_check(
 /// Nomi dei check che leggono HKCU / il profilo dell'utente corrente: il loro esito dipende da
 /// CHI esegue il verifier (DevUser vs SYSTEM vs Administrator in Audit Mode). Marcati user_scoped
 /// cosi' il gate golden (--ignore-user) non blocca su di essi.
-pub const USER_SCOPED_CHECKS: [&str; 10] = [
+pub const USER_SCOPED_CHECKS: [&str; 11] = [
+    "Programmi grafici sulla scheda piu' potente",
     "WSL rende la memoria a Windows",
     "TDR=10s & trasparenza del tema",
     "Mouse 1:1 & gestore attivita' Argus",
@@ -374,14 +375,13 @@ $helBg = (Get-ItemProperty $helKey -Name BackgroundModeEnabled -EA SilentlyConti
 $gwExe = Test-Path 'C:\Program Files\glzr.io\GlazeWM\glazewm.exe'
 $gwRun = "$((Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run' -Name GlazeWM -EA SilentlyContinue).GlazeWM)"
 $gwProc = ($procs | ? ProcessName -eq 'glazewm').Count
-$wrFiles = 'topbar\topbar.exe','rs-search\rs.exe','rust-settings\rust-settings.exe','winrust-disk\wiztree.exe','photoview\photoview.exe','wintools\wintools.exe','debloat\debloat.exe','purge\purge.exe','CachyWin\cachywin-shell.exe' | % { "C:\Program Files\$_" }
+$wrFiles = 'rs-search\rs.exe','rust-settings\rust-settings.exe','winrust-disk\wiztree.exe','photoview\photoview.exe','wintools\wintools.exe','debloat\debloat.exe','purge\purge.exe','CachyWin\cachywin-shell.exe' | % { "C:\Program Files\$_" }
 $wrMissing = @($wrFiles | ? { -not (Test-Path $_) } | % { Split-Path $_ -Leaf }) -join ','
 $wrTask = Get-ScheduledTask -TaskName 'WinRust-update' -EA SilentlyContinue
 $dcSt = Get-Content 'C:\ProgramData\CachyWin\diskcompact-last.json' -Raw -EA SilentlyContinue | ConvertFrom-Json
 $barTasks = @(Get-ScheduledTask -TaskName 'topbar','reshell' -EA SilentlyContinue | ? State -ne 'Disabled').Count
 $smCfg = "$(Get-Content "$env:LOCALAPPDATA\Smooth\config.toml" -Raw -EA SilentlyContinue)"
 $smUpd = $smCfg -match '(?m)^(check_)?updates?(_check)?\s*=\s*(false|"off")'
-$smRun = "$((Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name Smooth -EA SilentlyContinue).Smooth)"
 $sa = Get-Item 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run' -EA SilentlyContinue
 $autoBad = foreach ($k in 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run','HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run') { foreach ($n in (Get-Item $k -EA SilentlyContinue).Property) { if ($n -match 'WingetUI|UniGetUI|Filee|RustDesk|Obsidian|LocalSend|Text-?Grab|PDFgear|Upscayl') { $b = if ($sa) { $sa.GetValue($n) }; if (-not ($b -and ($b[0] -band 1))) { $n } } } }
 if ((Get-Service RustDesk -EA SilentlyContinue).StartType -eq 'Automatic') { $autoBad = @($autoBad) + 'servizio RustDesk' }
@@ -390,7 +390,7 @@ $thmBar = $smCfg -match '(?m)^accent\s*=\s*"([^"]+)"' -and $thm -and $Matches[1]
 $gwCfg = "$(Get-Content "$env:USERPROFILE\.glzr\glazewm\config.yaml" -Raw -EA SilentlyContinue)"
 $thmGw = $thm -and $gwCfg -match [regex]::Escape($thm.accent)
 $devL = "$env:USERPROFILE\Desktop\Dev.lnk"; $devT = if (Test-Path $devL) { (New-Object -ComObject WScript.Shell).CreateShortcut($devL).TargetPath }
-$lsFw = @(Get-NetFirewallRule -DisplayName 'LocalSend TCP','LocalSend UDP','Syncthing TCP','Syncthing UDP' -EA SilentlyContinue | ? Enabled -eq 'True').Count
+$lsFw = @(Get-NetFirewallRule -DisplayName 'LocalSend TCP','LocalSend UDP' -EA SilentlyContinue | ? Enabled -eq 'True').Count
 $sameExe = try { (Get-FileHash 'C:\Program Files\CachyWin\orbit.exe' -EA Stop).Hash -eq (Get-FileHash 'C:\Program Files\CachyWin\cachywin-control.exe' -EA Stop).Hash } catch { $false }
 $wrShell = "$((Get-ItemProperty 'HKCU:\Software\Microsoft\Windows NT\CurrentVersion\Winlogon' -Name Shell -EA SilentlyContinue).Shell)"
 $wf = FeatState 'WorkFolders-Client'
@@ -420,6 +420,7 @@ if ("$($clCfg.hooks.PreToolUse.hooks.command)" -notmatch 'rtk hook claude' -or $
 if (@(Get-ChildItem 'C:\Users\Default\.claude\skills' -Directory -EA SilentlyContinue).Count -lt 4) { $devMiss += 'plugin' }
 $store = @(Get-AppxPackage Microsoft.WindowsStore -EA SilentlyContinue).Count
 $ugMiss = @('UniGetUI.exe','pinget.exe' | ? { -not (Test-Path "C:\Program Files\UniGetUI\$_") })
+$gpuPref = @((Get-Item 'HKCU:\Software\Microsoft\DirectX\UserGpuPreferences' -EA SilentlyContinue) | ? { $_ } | % { $k = $_; $k.Property | ? { "$($k.GetValue($_))" -match 'GpuPreference=2;' } }).Count
 $gpu = Get-Content 'C:\ProgramData\CachyWin\gpu-last.json' -Raw -Encoding UTF8 -EA SilentlyContinue | ConvertFrom-Json
 $engMiss = @('pandoc','ghostscript','ffmpeg' | ? { -not (Test-Path "C:\Program Files\Filee\engines\$_\*") })
 $wslCfg = "$(Get-Content "$env:USERPROFILE\.wslconfig" -Raw -EA SilentlyContinue)" -match '(?mi)^\s*autoMemoryReclaim\s*=\s*(gradual|dropCache)'
@@ -440,6 +441,7 @@ foreach ($s in 'HvHost','vmms','vmcompute','HNS','WSLService','sshd','Spooler','
   gpuSoft = [bool]$gpu.fallback
   gpuErr = "$($gpu.error)"
   gpuCard = "$(@($gpu.cards)[0].name)"
+  gpuPref = $gpuPref
   engMiss = ($engMiss -join ', ')
   wslCfg = [bool]$wslCfg
   wslTask = [bool]$wslTask
@@ -465,7 +467,6 @@ foreach ($s in 'HvHost','vmms','vmcompute','HNS','WSLService','sshd','Spooler','
   smRunning = [bool]($procs | ? ProcessName -eq 'smooth')
   smCfg = [bool]$smCfg
   smUpd = [bool]$smUpd
-  smRun = $smRun
   explorer = [bool]($procs | ? ProcessName -eq 'explorer')
   autoBad = (@($autoBad) -join ', ')
   theme = "$($thm.id)"
@@ -683,7 +684,7 @@ foreach ($s in 'HvHost','vmms','vmcompute','HNS','WSLService','sshd','Spooler','
     add_check(&mut checks, "App", "App incluse nella ISO", "tutte installate", format!("{} su {}{}{}", builtin.iter().filter(|c| c.installed).count(), builtin.len(), if absent.is_empty() { String::new() } else { format!(", mancano: {absent}") }, if old.is_empty() { String::new() } else { format!(", da aggiornare: {old}") }), !builtin.is_empty() && absent.is_empty(), false);
     let auto_bad = get_s("autoBad");
     add_check(&mut checks, "App", "Avvii automatici indesiderati spenti", "nessuna app residente non richiesta", if auto_bad.is_empty() { "nessuno".into() } else { auto_bad.clone() }, auto_bad.is_empty(), true);
-    add_check(&mut checks, "App", "Firewall per LocalSend e Syncthing", "4 regole, reti private e di dominio", format!("{} regole", get_i("fwRules")), get_i("fwRules") >= 4, true);
+    add_check(&mut checks, "App", "Firewall per LocalSend", "2 regole, reti private e di dominio", format!("{} regole", get_i("fwRules")), get_i("fwRules") >= 2, true);
 
     // v43
     let none = |s: &str| if s.is_empty() { "niente".to_string() } else { s.to_string() };
@@ -695,6 +696,7 @@ foreach ($s in 'HvHost','vmms','vmcompute','HNS','WSLService','sshd','Spooler','
     add_check(&mut checks, "App", "Motori di Filee per tutti gli utenti", "pandoc, ghostscript, ffmpeg", format!("manca: {}", none(&eng_miss)), eng_miss.is_empty(), false);
     let (vk, vk_err) = (get_s("gpuVk"), get_s("gpuErr"));
     add_check(&mut checks, "GPU & Input", "Vulkan", "almeno un dispositivo (anche software)", if vk.is_empty() { format!("nessuno: {}", if vk_err.is_empty() { "CachyWin-GpuVulkan.ps1 mai eseguito" } else { &vk_err }) } else { format!("{vk}{} (scheda: {})", if get_b("gpuSoft") { ", ripiego software" } else { "" }, get_s("gpuCard")) }, !vk.is_empty(), true);
+    add_check(&mut checks, "GPU & Input", "Programmi grafici sulla scheda piu' potente", "preferenza impostata per l'utente", format!("{} programmi", get_i("gpuPref")), get_i("gpuPref") > 0, true);
     add_check(&mut checks, "Kernel & Memoria", "Task che spegne WSL a riposo", "CachyWin-WslIdle attivo", format!("{}", get_b("wslTask")), get_b("wslTask"), false);
     add_check(&mut checks, "Kernel & Memoria", "WSL rende la memoria a Windows", "autoMemoryReclaim in .wslconfig", format!("{}", get_b("wslCfg")), get_b("wslCfg"), true);
     let ours = val.get("oursMB").and_then(|v| v.as_f64()).unwrap_or(0.0);
@@ -716,7 +718,7 @@ foreach ($s in 'HvHost','vmms','vmcompute','HNS','WSLService','sshd','Spooler','
     let gw_auto = get_b("glazeAutostart");
     add_check(&mut checks, "Suite Rust & Dev Pack", "GlazeWM tiling WM (autostart)", "installato + Run HKLM", format!("installato={} autostart={} attivo={} appconfig={}", gw_inst, gw_auto, get_b("glazeRunning"), get_b("appCfgState")), gw_inst && gw_auto, true);
 
-    // v42: Smooth e' la barra, cachywin-shell la scrivania; Explorer e la barra WinRust restano come ripiego
+    // v42: Smooth e' la barra, cachywin-shell la scrivania; se Smooth non parte cachywin-shell apre Explorer
     let wr_missing = get_s("wrMissing");
     let wr_off = get_b("wrUpdateOff");
     add_check(&mut checks, "Barra e scrivania", "Strumenti WinRust", "componenti presenti, auto-update off", format!("mancanti={} autoUpdateOff={}", if wr_missing.is_empty() { "nessuno" } else { &wr_missing }, wr_off), wr_missing.is_empty() && wr_off, false);
@@ -725,17 +727,16 @@ foreach ($s in 'HvHost','vmms','vmcompute','HNS','WSLService','sshd','Spooler','
     let (lzx_done, lzx_all) = (val.get("lzxDone").and_then(|v| v.as_i64()).unwrap_or(0), val.get("lzxFolders").and_then(|v| v.as_i64()).unwrap_or(0));
     add_check(&mut checks, "Storage & Rete", "Compressione LZX cartelle app", "tutte le cartelle", format!("{} {}/{}", get_s("lzxMode"), lzx_done, lzx_all), get_s("lzxMode") == "compress" && lzx_all > 0 && lzx_done >= lzx_all, true);
     let wr_shell = get_s("wrShell").to_ascii_lowercase();
-    let mode = if wr_shell.contains("cachywin-shell.exe") { "hybrid" } else if !get_s("smRun").is_empty() { "explore" } else { "explorer" };
+    let mode = if wr_shell.contains("cachywin-shell.exe") { "hybrid" } else { "explorer" };
     let (sm, bar, exp) = (get_b("smRunning"), get_b("wrBar") || get_i("barTasks") > 0, get_b("explorer"));
-    // ogni modo ha una barra sola; Explorer puo' comparire un attimo nel modo hybrid se un programma lo chiama
+    // la barra WinRust puo' esserci ancora sui PC aggiornati da una v43. Gli altri account usano Explorer
     let mode_ok = match mode {
         "hybrid" => sm && !bar,
-        "explore" => sm && exp && !bar,
         _ => exp,
     };
     add_check(&mut checks, "Barra e scrivania", "Shell di sessione", "hybrid: Smooth attivo, nessuna barra WinRust, Explorer non residente", format!("modo={mode} smooth={sm} barraWinRust={bar} explorer={exp}"), mode_ok && !(mode == "hybrid" && exp), true);
-    let fallback = Path::new(r"C:\Windows\explorer.exe").exists() && Path::new(r"C:\Program Files\CachyWin\CachyWin-Smooth.ps1").exists() && Path::new(r"C:\Program Files\topbar\topbar.exe").exists();
-    add_check(&mut checks, "Barra e scrivania", "Ritorno a Explorer pronto", "explorer.exe, CachyWin-Smooth.ps1, barra WinRust", format!("{fallback}"), fallback, false);
+    let fallback = Path::new(r"C:\Windows\explorer.exe").exists();
+    add_check(&mut checks, "Barra e scrivania", "Explorer pronto se Smooth non parte", "explorer.exe", format!("{fallback}"), fallback, false);
     let theme = get_s("theme");
     add_check(&mut checks, "Barra e scrivania", "Tema di Orbit applicato", "stesso accento in Smooth e GlazeWM", format!("tema={} coerente={}", if theme.is_empty() { "nessuno" } else { &theme }, get_b("themeOk")), !theme.is_empty() && get_b("themeOk"), true);
     add_check(&mut checks, "Barra e scrivania", "Prompt Starship", "starship.exe e configurazione nel profilo Default", format!("{}", get_b("starship")), get_b("starship"), false);

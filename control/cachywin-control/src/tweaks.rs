@@ -2,7 +2,7 @@
 //! Ogni voce dice cosa fa, com'e' adesso e qual e' il valore di CachyWin; ogni modifica si annota e si puo' annullare.
 use crate::actions::{self, exec_silent};
 use serde::{Deserialize, Serialize};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use winreg::enums::*;
 use winreg::{RegKey, RegValue, HKEY};
 
@@ -51,6 +51,8 @@ pub const TWEAKS: &[Tweak] = &[
         options: &[("argus", "Argus"), ("windows", "Windows")], kind: Kind::Custom(taskmgr, |v| actions::toggle_argus_taskmgr(v == "argus")) },
     Tweak { id: "hags", page: Page::Tuning, admin: true, title: "Pianificazione GPU hardware", desc: "La scheda video gestisce da sola la sua memoria (HAGS). Dopo il riavvio.",
         options: ON_OFF, kind: Kind::Dword(HKEY_LOCAL_MACHINE, r"SYSTEM\CurrentControlSet\Control\GraphicsDrivers", "HwSchMode", &[Some(2), Some(1)]) },
+    Tweak { id: "gpupref", page: Page::Tuning, admin: false, title: "Programmi grafici sulla scheda più potente", desc: "Sui PC con due schede video. Spenta, decide Windows e la batteria dura di più. Dal prossimo avvio dei programmi.",
+        options: ON_OFF, kind: Kind::Custom(gpu_pref, |v| crate::tools::gpu_script(&["-Preference", v])) },
     Tweak { id: "mpo", page: Page::Tuning, admin: true, title: "Piani video sovrapposti", desc: "Da spegnere solo se lo schermo sfarfalla o scatta (MPO). Dopo il riavvio.",
         options: ON_OFF, kind: Kind::Dword(HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows\Dwm", "OverlayTestMode", &[None, Some(5)]) },
     Tweak { id: "ipv6", page: Page::Tuning, admin: true, title: "IPv6", desc: "Alcuni operatori e Docker lo usano: conviene lasciarlo attivo.",
@@ -64,8 +66,6 @@ pub const TWEAKS: &[Tweak] = &[
     Tweak { id: "hidden", page: Page::Tuning, admin: false, title: "File nascosti", desc: "Nelle finestre di Esplora file e di apertura dei programmi.",
         options: &[("on", "Visibili"), ("off", "Nascosti")], kind: Kind::Dword(HKEY_CURRENT_USER, ADV, "Hidden", &[Some(1), Some(2)]) },
 
-    Tweak { id: "shell", page: Page::Look, admin: true, title: "Barra e scrivania", desc: "Smooth da solo è il più leggero. Con Explorer servono circa 160 MB in più. Dal prossimo accesso.",
-        options: &[("hybrid", "Smooth"), ("explore", "Smooth con Explorer"), ("rollback", "Explorer classico")], kind: Kind::Custom(shell, set_shell) },
     Tweak { id: "transparency", page: Page::Look, admin: false, title: "Trasparenza delle finestre", desc: "Effetto vetro di Windows. Ogni tema la imposta da sé.",
         options: ON_OFF, kind: Kind::Dword(HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "EnableTransparency", &[Some(1), Some(0)]) },
 
@@ -79,8 +79,6 @@ pub const TWEAKS: &[Tweak] = &[
         options: &[("manual", "Su richiesta"), ("start", "Acceso")], kind: Kind::Service("vmms") },
     Tweak { id: "wslidle", page: Page::Services, admin: false, title: "Spegni WSL quando non serve", desc: "Senza container, terminali o programmi Linux aperti, WSL si spegne da solo e libera circa 1 GB. Riparte al primo uso.",
         options: &[("15", "Dopo 15 minuti"), ("60", "Dopo un'ora"), ("off", "Mai")], kind: Kind::Dword(HKEY_CURRENT_USER, crate::wsl::KEY, crate::wsl::VALUE, &[None, Some(60), Some(0)]) },
-    Tweak { id: "syncthing", page: Page::Services, admin: false, title: "Syncthing", desc: "Tiene uguali le cartelle fra i tuoi dispositivi. Acceso, parte con l'accesso e si gestisce dal suo pannello web.",
-        options: OFF_ON, kind: Kind::Custom(syncthing, set_syncthing) },
 ];
 
 fn on(b: bool) -> String {
@@ -125,50 +123,9 @@ fn set_mouse(v: &str) -> Result<String, String> {
     Ok("Accelerazione del mouse aggiornata: vale dal prossimo accesso.".into())
 }
 
-fn shell() -> String {
-    let has = |path: &str, name: &str, what: &str| key(HKEY_CURRENT_USER, path).and_then(|k| k.get_value::<String, _>(name).ok()).is_some_and(|v| v.to_ascii_lowercase().contains(what));
-    if has(r"Software\Microsoft\Windows NT\CurrentVersion\Winlogon", "Shell", "cachywin-shell.exe") {
-        "hybrid"
-    } else if has(r"Software\Microsoft\Windows\CurrentVersion\Run", "Smooth", "smooth.exe") {
-        "explore"
-    } else {
-        "rollback"
-    }
-    .into()
-}
-
-fn set_shell(v: &str) -> Result<String, String> {
-    crate::backup::script(r"C:\Program Files\CachyWin\CachyWin-Smooth.ps1", &["-Mode", v])
-}
-
-pub const SYNCTHING: &str = r"C:\Program Files\Syncthing\syncthing.exe";
-const SYNC_TASK: &str = "CachyWin-Syncthing";
-
-fn syncthing() -> String {
-    on(exec_silent("schtasks.exe", &["/Query", "/TN", SYNC_TASK]).is_ok())
-}
-
-/// Un'attivita' dell'utente, senza privilegi: la sua configurazione sta nel profilo, non in quello di sistema.
-fn set_syncthing(v: &str) -> Result<String, String> {
-    if v == "off" {
-        let ps = format!("Unregister-ScheduledTask '{SYNC_TASK}' -Confirm:$false -EA SilentlyContinue; Get-Process syncthing -EA SilentlyContinue | Stop-Process -Force");
-        exec_silent("powershell.exe", &["-NoProfile", "-Command", &ps])?;
-        return Ok("Syncthing spento. La configurazione resta.".into());
-    }
-    if !Path::new(SYNCTHING).is_file() {
-        return Err("Syncthing non è installato: Orbit, Aggiornamenti, Ripristina.".into());
-    }
-    let ps = format!(
-        r#"$ErrorActionPreference='Stop'
-$me = [Security.Principal.WindowsIdentity]::GetCurrent().Name
-$a = New-ScheduledTaskAction -Execute '{SYNCTHING}' -Argument 'serve --no-browser --no-console --no-upgrade'
-$t = New-ScheduledTaskTrigger -AtLogOn -User $me
-$s = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew -Hidden
-$p = New-ScheduledTaskPrincipal -UserId $me -LogonType Interactive -RunLevel Limited
-Register-ScheduledTask -TaskName '{SYNC_TASK}' -Action $a -Trigger $t -Settings $s -Principal $p -Description 'Orbit: Syncthing con l''accesso' -Force | Out-Null
-Start-ScheduledTask -TaskName '{SYNC_TASK}'"#
-    );
-    exec_silent("powershell.exe", &["-NoProfile", "-Command", &ps]).map(|_| "Syncthing acceso: il pannello è su http://127.0.0.1:8384".into())
+fn gpu_pref() -> String {
+    // accesa se almeno un programma ha la scheda piu' potente
+    on(key(HKEY_CURRENT_USER, r"Software\Microsoft\DirectX\UserGpuPreferences").is_some_and(|k| k.enum_values().flatten().any(|(n, _)| k.get_value::<String, _>(&n).is_ok_and(|v| v.contains("GpuPreference=2;")))))
 }
 
 pub fn service_running(name: &str) -> bool {

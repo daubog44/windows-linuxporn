@@ -1,14 +1,13 @@
-# CachyWin v42 - WinRust tools around the Smooth shell (docs/WINRUST.md).
+# CachyWin v44 - WinRust tools around the Smooth shell (docs/WINRUST.md).
 #   -Install   first logon, elevated, in the user's session (AutoSetup): offline installer from C:\Installers\Apps
 #   -Remove    same context: removes every WinRust component (the session shell is CachyWin-Smooth.ps1's business)
 #   (none)     drift check, also as SYSTEM (weekly maintenance / self-heal): keeps the pinned version, repairs nothing per-user
-# topbar is only the fallback bar (tasks disabled; CachyWin-Smooth.ps1 -Mode rollback enables them).
-# Not installed on purpose: rust-explorer (RustyFiles), rtaskmgr-win32 (Argus is the task manager), rust-shortcuts.
+# Not installed on purpose: topbar (Smooth is the bar; images up to v43 had it, -Install removes it), rust-explorer (RustyFiles), rtaskmgr-win32 (Argus is the task manager), rust-shortcuts.
 param([switch]$Install, [switch]$Remove)
 $ErrorActionPreference = 'Continue'
 $version = '0.8.9'
 $sha256 = '483504E50015D844014096CC09907E15EB9687ACD47664D4C0257CEBF44CDC19'
-$plugins = @('topbar', 'rust-search', 'rust-settings', 'wiztree', 'photoview', 'wintools', 'debloat', 'purge')
+$plugins = @('rust-search', 'rust-settings', 'wiztree', 'photoview', 'wintools', 'debloat', 'purge')
 $root = 'C:\ProgramData\CachyWin'
 $ifeo = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options'
 $argus = 'C:\Program Files\Argus\argus.exe'
@@ -34,6 +33,7 @@ if ($Install) {
   if ($exe) {
     # images up to v41 had its task manager
     if (Test-Path 'C:\Program Files\rtaskmgr') { $null = Invoke-WinRust $exe @('uninstall', 'rtaskmgr-win32') }
+    if (Test-Path 'C:\Program Files\topbar') { $null = Invoke-WinRust $exe @('uninstall', 'topbar') }
     $res.rc = Invoke-WinRust $exe (@('install') + $plugins + '--yes')
     # kept for -Remove and repairs: C:\Installers is deleted at the end of AutoSetup
     if ($exe -notlike "$root\*") { Copy-Item $exe "$root\WinRust-$version.exe" -Force }
@@ -62,8 +62,8 @@ if ($Install -and (Test-Path $wt) -and -not (Test-Path "$env:WINDIR\System32\not
 }
 if ($Remove) { Remove-Item $np -Force -EA SilentlyContinue }
 
-# topbar appends a block to every user's Microsoft.PowerShell_profile.ps1: its `Get-Command zoxide` (not shipped) scans all
-# modules, +1.1 s at every terminal start, and it turns `cat` into bat. ll & co. are already in our profile.ps1.
+# images up to v43: topbar appended a block to every user's Microsoft.PowerShell_profile.ps1: its `Get-Command zoxide` (not shipped) scans all
+# modules, +1.1 s at every terminal start, and it turned `cat` into bat. ll & co. are already in our profile.ps1.
 $block = '(?s)\r?\n?# >>> topbar >>>.*?# <<< topbar <<<[ \t]*(\r?\n)?'
 $res.profilesCleaned = 0
 foreach ($pf in Get-ChildItem 'C:\Users\*\Documents\WindowsPowerShell\Microsoft.PowerShell_profile.ps1' -EA SilentlyContinue) {
@@ -82,7 +82,7 @@ if ($t -and $t.State -ne 'Disabled') { $t | Disable-ScheduledTask -EA SilentlyCo
 $res.autoUpdateOff = (-not $t) -or ($t.State -eq 'Disabled')
 $res.barOff = @(Get-ScheduledTask -TaskName 'topbar', 'reshell' -EA SilentlyContinue | Where-Object State -ne 'Disabled').Count -eq 0
 $pf = 'C:\Program Files'
-$files = [ordered]@{ 'topbar' = "$pf\topbar\topbar.exe"; 'rust-search' = "$pf\rs-search\rs.exe"; 'rust-settings' = "$pf\rust-settings\rust-settings.exe"; 'wiztree' = "$pf\winrust-disk\wiztree.exe"
+$files = [ordered]@{ 'rust-search' = "$pf\rs-search\rs.exe"; 'rust-settings' = "$pf\rust-settings\rust-settings.exe"; 'wiztree' = "$pf\winrust-disk\wiztree.exe"
   'photoview' = "$pf\photoview\photoview.exe"; 'wintools' = "$pf\wintools\wintools.exe"; 'debloat' = "$pf\debloat\debloat.exe"; 'purge' = "$pf\purge\purge.exe" }
 $res.components = @($files.Keys | Where-Object { Test-Path $files[$_] })
 $res.missing = @($files.Keys | Where-Object { -not (Test-Path $files[$_]) })

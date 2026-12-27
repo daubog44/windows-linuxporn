@@ -1,12 +1,11 @@
 # Sincronizzare
 
-Obsidian funziona senza rete e senza account. Per avere le stesse note su telefono, NAS o un altro PC c'è **Syncthing**, già
-installato ma spento.
+Obsidian funziona senza rete e senza account. Per avere le stesse note su più PC, tieni il vault in una cartella condivisa del NAS:
 
-1. Orbit, *Avvio e servizi*: accendi Syncthing. La sua pagina è `http://127.0.0.1:8384`.
-2. Aggiungi l'altro dispositivo con il suo codice e condividi questa cartella.
-3. Il file `.stignore` di questa cartella lascia fuori la disposizione delle finestre, che è diversa su ogni dispositivo.
+1. Crea la cartella sul NAS e assegnale una lettera su ogni PC.
+2. Copia lì queste note, se vuoi tenerle.
+3. In Obsidian scegli *Apri cartella come vault* e indica quella cartella.
 
-Syncthing **sincronizza, non fa copie di sicurezza**: una nota cancellata qui sparisce anche altrove. Per le copie c'è Orbit, *Backup*.
+Non modificare la stessa nota da due PC insieme: vince l'ultimo che salva. Il NAS non è una copia di sicurezza: fanne una altrove.
 
 Torna a [[Benvenuto]].

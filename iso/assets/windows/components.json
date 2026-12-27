@@ -2,21 +2,21 @@
  "components": [
   {
    "id": "orbit",
-   "version": "0.44.1",
+   "version": "0.44.2",
    "files": [
     {
      "path": "orbit.exe",
-     "sha256": "3d8d27a43745cf3cce08c1293353fab93b9a5ad77c2ffc8f4fac54ca0078eef9"
+     "sha256": "9a7b313691e73a423d9b02c89a97d61c1066c78e0e4121012ff51899b546cf1f"
     }
    ]
   },
   {
    "id": "cachywin-control",
-   "version": "0.44.1",
+   "version": "0.44.2",
    "files": [
     {
      "path": "cachywin-control.exe",
-     "sha256": "3d8d27a43745cf3cce08c1293353fab93b9a5ad77c2ffc8f4fac54ca0078eef9"
+     "sha256": "9a7b313691e73a423d9b02c89a97d61c1066c78e0e4121012ff51899b546cf1f"
     }
    ]
   },
@@ -42,7 +42,7 @@
   },
   {
    "id": "scripts",
-   "version": "0.44.0",
+   "version": "0.44.2",
    "files": [
     {
      "path": "CachyWin-AppConfig.ps1",
@@ -58,7 +58,7 @@
     },
     {
      "path": "CachyWin-DiskCompact.ps1",
-     "sha256": "af11f71dad4b4c6d46834b1eef445e5ecdbfaf0f8f9c1d1e6d4b1888c78c7736"
+     "sha256": "c5fef2adb5e4fe191c181fff9fefd2a5430149179a239836b7b0697447d2a8b9"
     },
     {
      "path": "CachyWin-Dotfiles.ps1",
@@ -70,7 +70,7 @@
     },
     {
      "path": "CachyWin-GpuVulkan.ps1",
-     "sha256": "4bff59db546c9b147f6710cd5f42cf7d8a5e32961ec6ffe47fff1e00a8ba7c3b"
+     "sha256": "10adb92410f7121e69e4649bab040e1ccc8c0a3cda3ab44677f6a8e89b69fb1c"
     },
     {
      "path": "CachyWin-Maintenance.ps1",
@@ -86,7 +86,7 @@
     },
     {
      "path": "CachyWin-Smooth.ps1",
-     "sha256": "17b97f335d5fa4779aa8d4f222c8373ef3ef71c198d1dd4a96d280498dbb1e9a"
+     "sha256": "a839ea8a169efb8bbb3453f18d2a9f0c615d6eda0cfd02e47e6c8fa52d475384"
     },
     {
      "path": "CachyWin-Theme.ps1",
@@ -98,7 +98,7 @@
     },
     {
      "path": "CachyWin-WinRust.ps1",
-     "sha256": "bb9666e97b1d23baa210945bf2215fdfb14ba5f85a7dcf84065ace6066a5559f"
+     "sha256": "c39ad0871ec69b37e7f60116dd714054c271ec7ca30eecccd332de987613824c"
     },
     {
      "path": "Check-Hardware-UEFI.ps1",
@@ -140,7 +140,7 @@
   },
   {
    "id": "appconfig",
-   "version": "0.44.0",
+   "version": "0.44.2",
    "files": [
     {
      "path": "appconfig\\claude\\CLAUDE.md",
@@ -264,7 +264,7 @@
     },
     {
      "path": "appconfig\\notes\\Benvenuto.md",
-     "sha256": "961dc6148940da043499ebeca43a3371692c589865b36a690910bcdcf0d8a088"
+     "sha256": "c334811260356557c406dc26c3a2b8191bdbb6c9f537afcfbf923a1391d88fb2"
     },
     {
      "path": "appconfig\\notes\\Come usare le note.md",
@@ -280,11 +280,11 @@
     },
     {
      "path": "appconfig\\notes\\Sincronizzare.md",
-     "sha256": "ba5ab251c9fcfb75249123aa7add0495669178a0ddab3f6a72ad0e47f958ef99"
+     "sha256": "8af9950cf0d5a719aeda3b9a0724ad1e3be989778529a0e381d7bd3be50e1ee7"
     },
     {
      "path": "appconfig\\powershell-profile.ps1",
-     "sha256": "6506ac02963a0dca751b0d829d61fb94d6398318a84cd270f1dd8b148d754e06"
+     "sha256": "feae7b88e67dace03cc2eda6c0e28e56477b572bf7987f360e57d22275a26276"
     },
     {
      "path": "appconfig\\rustyfiles-settings.toml",
@@ -296,7 +296,7 @@
     },
     {
      "path": "appconfig\\starship.toml",
-     "sha256": "6f3a0e105caab595ddd169933ca116fed3e3c5d695b6674dc5be3b8d29f2d62c"
+     "sha256": "dcbb622f56ff5f6e8938e8b13d0c00a6bc62b6fb4ee2450a00aecc7b4b6f6772"
     },
     {
      "path": "appconfig\\text-grab-user.config",
@@ -334,7 +334,7 @@
   },
   {
    "id": "themes",
-   "version": "0.44.0",
+   "version": "0.44.2",
    "files": [
     {
      "path": "themes\\aurora.json",
@@ -436,7 +436,7 @@
   },
   {
    "id": "policy",
-   "version": "0.44.0",
+   "version": "0.44.2",
    "files": [
     {
      "path": "cachywin_lgpo.txt",
@@ -446,11 +446,11 @@
   },
   {
    "id": "appstore-catalog",
-   "version": "0.44.0",
+   "version": "0.44.2",
    "files": [
     {
      "path": "appstore-catalog.json",
-     "sha256": "8c13e84f689777a0fd3d312b31ff1350ed07446be9d7407fb1165789ee0b7daa"
+     "sha256": "b8e29e9ab5a0b9a0084248ae2d338a9df326843cbb3cfd9e0d72bbc5d0f0e63a"
     }
    ]
   }

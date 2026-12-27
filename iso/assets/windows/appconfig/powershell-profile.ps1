@@ -1,4 +1,4 @@
-# CachyWin v42 - Windows PowerShell 5.1 profile (Documents\WindowsPowerShell\profile.ps1, all hosts)
+# CachyWin v44 - Windows PowerShell 5.1 profile (Documents\WindowsPowerShell\profile.ps1, all hosts)
 # Kept tiny so WezTerm/Zed terminals open instantly; uses the Rust CLI pack in C:\Program Files\CachyWin\bin.
 
 # --- PSReadLine (2.0 ships with Windows): history search on Up/Down, menu completion on Tab, no beep ---
@@ -29,10 +29,10 @@ if (Test-Path "$env:LOCALAPPDATA\Programs\Zed\bin\zed.exe") {
 
 # --- Prompt: Starship (~\.config\starship.toml). Its init script is kept in a file, renewed when starship.exe changes: starting
 #     starship.exe twice at every shell start is what makes the documented one-liner slow. Even so the first prompt costs ~0.4 s more
-#     (docs/SHELL.md), so it is on in WezTerm only. User variable CACHYWIN_STARSHIP: 1 = every console, 0 = never. ---
+#     (docs/SHELL.md), but it is on in every interactive console. User variable CACHYWIN_STARSHIP=0 turns it off. ---
 $starship = 'C:\Program Files\Starship\starship.exe'
-$wantStarship = if ($env:CACHYWIN_STARSHIP) { $env:CACHYWIN_STARSHIP -eq '1' } else { $env:TERM_PROGRAM -eq 'WezTerm' }
-if ($wantStarship -and $Host.Name -eq 'ConsoleHost' -and [IO.File]::Exists($starship)) {
+# PSReadLine is loaded only by an interactive console: -Command and -File runs skip the prompt altogether
+if ($env:CACHYWIN_STARSHIP -ne '0' -and $Host.Name -eq 'ConsoleHost' -and (Get-Module PSReadLine) -and [IO.File]::Exists($starship)) {
   $init = "$env:LOCALAPPDATA\CachyWin\starship-init.ps1"
   if ([IO.File]::GetLastWriteTimeUtc($init) -lt [IO.File]::GetLastWriteTimeUtc($starship)) {
     $null = [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($init))
