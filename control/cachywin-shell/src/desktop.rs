@@ -2,7 +2,7 @@
 //! one sits below everything and paints %LOCALAPPDATA%\CachyWin\wallpaper.bmp (kept up to date by `wallpaper`), filling each
 //! monitor and cropping what does not fit. The picture is read only while painting; without it the background is black.
 //! The icons on top of it are in `icons`.
-use crate::{icons, wallpaper};
+use crate::{icons, wallpaper, watch};
 use std::{env, path::PathBuf, ptr::{null, null_mut}, sync::atomic::{AtomicIsize, Ordering::Relaxed}};
 use windows_sys::Win32::{
     Foundation::{HWND, LPARAM, LRESULT, RECT, WPARAM},
@@ -92,12 +92,18 @@ unsafe extern "system" fn wndproc(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRES
             WM_PAINT => paint(h),
             WM_ERASEBKGND => return 1,
             WM_MOUSEACTIVATE => return MA_NOACTIVATE as LRESULT,
-            WM_DISPLAYCHANGE | WM_DPICHANGED => place(h),
+            WM_DISPLAYCHANGE | WM_DPICHANGED => {
+                place(h);
+                watch::moved();
+            }
             WM_SETTINGCHANGE if w as u32 == SPI_SETDESKWALLPAPER => wallpaper::sync(h),
             wallpaper::READY => {
                 InvalidateRect(h, null(), 0);
             }
-            WM_SETTINGCHANGE if w as u32 == SPI_SETWORKAREA => place(h), // the bar took or gave back its space
+            WM_SETTINGCHANGE if w as u32 == SPI_SETWORKAREA => { // the bar took or gave back its space, or Windows forgot it
+                place(h);
+                watch::moved();
+            }
             icons::REFRESH => icons::refresh(h),
             WM_LBUTTONDOWN | WM_LBUTTONUP | WM_MOUSEMOVE | WM_RBUTTONDOWN | WM_RBUTTONUP | WM_LBUTTONDBLCLK => icons::mouse(h, m, ((l & 0xffff) as i16 as i32, (l >> 16 & 0xffff) as i16 as i32)),
             WM_MOUSELEAVE => icons::leave(h),

@@ -5,23 +5,23 @@
 //! runtime is up, with its file or address; an app that still has no window after that is opened again.
 //! An app opened by its id (Start, search) fails at once instead, before any process exists: Windows writes that in the
 //! TWinUI log, and that event starts the runtime too.
-use std::{collections::HashSet, path::PathBuf, process::Command, sync::{atomic::{AtomicBool, Ordering}, Mutex, OnceLock}, thread::sleep, time::Duration};
+use std::{path::PathBuf, process::Command, sync::{atomic::{AtomicBool, Ordering}, Mutex, OnceLock}, thread::sleep, time::Duration};
 use windows_sys::Win32::{
-    Foundation::{CloseHandle, HANDLE, HWND, INVALID_HANDLE_VALUE, LPARAM},
+    Foundation::{CloseHandle, HANDLE, HWND, LPARAM},
     Security::{GetTokenInformation, TokenIsAppContainer, TOKEN_QUERY},
     Storage::Packaging::Appx::GetApplicationUserModelId,
     System::{
         EventLog::{EvtRender, EvtRenderEventXml, EvtSubscribe, EvtSubscribeActionDeliver, EvtSubscribeToFutureEvents, EVT_HANDLE, EVT_SUBSCRIBE_NOTIFY_ACTION},
-        Diagnostics::ToolHelp::{CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS},
+        ProcessStatus::EnumProcesses,
         RemoteDesktop::ProcessIdToSessionId,
-        Threading::{OpenProcess, OpenProcessToken, PROCESS_QUERY_LIMITED_INFORMATION},
+        Threading::{OpenProcess, OpenProcessToken, QueryFullProcessImageNameW, PROCESS_QUERY_LIMITED_INFORMATION},
     },
     UI::WindowsAndMessaging::{EnumWindows, GetClassNameW, GetShellWindow, IsWindowVisible},
 };
 
 static RUNTIME: OnceLock<PathBuf> = OnceLock::new();
 static STARTED: AtomicBool = AtomicBool::new(false);
-static SEEN: Mutex<Option<HashSet<u32>>> = Mutex::new(None);
+static SEEN: Mutex<Vec<u32>> = Mutex::new(vec![]); // sorted
 
 pub fn listen(runtime: PathBuf) {
     if runtime.is_file() {
@@ -41,7 +41,8 @@ pub fn valid(id: &str) -> bool {
     id.contains('!') && id.chars().all(|c| c.is_ascii_alphanumeric() || "._-!".contains(c))
 }
 
-unsafe fn store_app(pid: u32) -> Option<String> {
+/// The app id and the program of a Store app that needs the immersive shell.
+unsafe fn store_app(pid: u32) -> Option<(String, String)> {
     unsafe {
         let p = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
         if p.is_null() {
@@ -54,9 +55,12 @@ unsafe fn store_app(pid: u32) -> Option<String> {
             GetTokenInformation(token, TokenIsAppContainer, (&mut boxed as *mut u32).cast(), 4, &mut len);
             CloseHandle(token);
         }
+        let (mut path, mut len) = ([0u16; 520], 520u32);
+        let exe = if named && QueryFullProcessImageNameW(p, 0, path.as_mut_ptr(), &mut len) != 0 { String::from_utf16_lossy(&path[..len as usize]) } else { String::new() };
+        let exe = exe.rsplit('\\').next().unwrap_or_default().to_string();
         CloseHandle(p);
         let id = String::from_utf16_lossy(&id[..(n as usize).saturating_sub(1).min(259)]);
-        (named && (boxed != 0 || id.starts_with("windows.immersivecontrolpanel")) && valid(&id)).then_some(id)
+        (named && (boxed != 0 || id.starts_with("windows.immersivecontrolpanel")) && valid(&id) && !part_of_windows(&exe)).then_some((id, exe))
     }
 }
 
@@ -129,34 +133,29 @@ pub fn poll() -> bool {
     true
 }
 
+/// What is in `now` and not in `old`, both sorted.
+fn new_ones<'a>(old: &'a [u32], now: &'a [u32]) -> impl Iterator<Item = u32> + 'a {
+    now.iter().copied().filter(move |p| old.binary_search(p).is_err())
+}
+
+/// Only the numbers of the processes are read each time; the details, of the new ones alone.
 unsafe fn new_app() -> Option<(String, String)> {
     unsafe {
-        let snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
-        if snap == INVALID_HANDLE_VALUE {
+        let mut seen = SEEN.lock().ok()?;
+        let mut now = vec![0u32; (seen.len() + 256).max(512)];
+        let mut bytes = 0;
+        if EnumProcesses(now.as_mut_ptr(), (now.len() * 4) as u32, &mut bytes) == 0 {
             return None;
         }
+        now.truncate(bytes as usize / 4);
+        now.sort_unstable();
         let mut mine = 0;
         ProcessIdToSessionId(std::process::id(), &mut mine);
-        let mut e: PROCESSENTRY32W = std::mem::zeroed();
-        e.dwSize = size_of::<PROCESSENTRY32W>() as u32;
-        let mut seen = SEEN.lock().ok()?;
-        let old = seen.take().unwrap_or_default();
-        let (mut now, mut found) = (HashSet::new(), None);
-        let mut more = Process32FirstW(snap, &mut e) != 0;
-        while more {
-            let pid = e.th32ProcessID;
-            now.insert(pid);
-            if found.is_none() && !old.contains(&pid) {
-                let exe = String::from_utf16_lossy(&e.szExeFile).trim_end_matches('\0').split('\0').next().unwrap_or_default().to_string();
-                let mut s = u32::MAX;
-                if ProcessIdToSessionId(pid, &mut s) != 0 && s == mine && !part_of_windows(&exe) {
-                    found = store_app(pid).map(|id| (id, exe));
-                }
-            }
-            more = Process32NextW(snap, &mut e) != 0;
-        }
-        CloseHandle(snap);
-        *seen = Some(now);
+        let found = new_ones(&seen, &now).find_map(|pid| {
+            let mut s = u32::MAX;
+            (ProcessIdToSessionId(pid, &mut s) != 0 && s == mine).then(|| store_app(pid)).flatten()
+        });
+        *seen = now;
         found
     }
 }
@@ -169,6 +168,12 @@ mod tests {
     fn only_ids_of_apps() {
         assert!(valid("windows.immersivecontrolpanel_cw5n1h2txyewy!microsoft.windows.immersivecontrolpanel"));
         assert!(!valid("x\" /select!a") && !valid("notepad") && !valid(""));
+    }
+
+    #[test]
+    fn only_new_processes_are_looked_at() {
+        assert_eq!(new_ones(&[4, 8, 12], &[4, 10, 12, 16]).collect::<Vec<_>>(), [10, 16]);
+        assert_eq!(new_ones(&[], &[4]).count(), 1);
     }
 
     #[test]

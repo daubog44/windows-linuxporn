@@ -15,6 +15,7 @@ mod icons;
 mod shot;
 mod space;
 mod wallpaper;
+mod watch;
 use std::{
     env, fs,
     os::windows::process::CommandExt,
@@ -27,9 +28,11 @@ use windows_sys::Win32::{
     System::{
         Registry::{RegSetKeyValueW, HKEY_CURRENT_USER, REG_SZ},
         SystemInformation::GetLocalTime,
+        SystemInformation::GetTickCount,
         Threading::CreateMutexW,
     },
     UI::{
+        Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO},
         Shell::{SHAppBarMessage, ABM_SETSTATE, ABS_ALWAYSONTOP, APPBARDATA},
         WindowsAndMessaging::{FindWindowW, ShowWindow, SW_SHOWNOACTIVATE},
     },
@@ -38,7 +41,9 @@ use windows_sys::Win32::{
 const NO_WINDOW: u32 = 0x0800_0000;
 const START_WAIT: Duration = Duration::from_secs(40); // first bar after sign-in, slow disks included
 const RESTART_WAIT: Duration = Duration::from_secs(20);
-const CHECK: Duration = Duration::from_millis(1500);
+const CHECK: Duration = Duration::from_millis(1500); // while a Store app may still need the immersive shell (see `apps`)
+const AWAY: Duration = Duration::from_secs(5); // the same, with nobody at the keyboard: apps are opened by people
+const IDLE: Duration = Duration::from_secs(30); // only a safety net: the end of the bar and what moves it wake the loop at once
 const MAX_RESTARTS: u32 = 3;
 const SETTLE: Duration = Duration::from_secs(5); // Smooth's own guard restarts it after a crash: a second copy would open its settings
 const STABLE: Duration = Duration::from_secs(120); // a bar this old was fine: its next crash starts a new count
@@ -47,8 +52,28 @@ fn wide(s: &str) -> Vec<u16> {
     s.encode_utf16().chain([0]).collect()
 }
 
+fn bar_window() -> windows_sys::Win32::Foundation::HWND {
+    unsafe { FindWindowW(windows_sys::w!("SmoothShellHost"), std::ptr::null()) }
+}
+
+/// How long the loop may sleep: it only has to look for Store apps until the first one started the immersive shell.
+fn pause(hosted: bool, since_input: Duration) -> Duration {
+    if hosted {
+        IDLE
+    } else if since_input > Duration::from_secs(60) {
+        AWAY
+    } else {
+        CHECK
+    }
+}
+
+fn since_input() -> Duration {
+    let mut i = LASTINPUTINFO { cbSize: size_of::<LASTINPUTINFO>() as u32, dwTime: 0 };
+    unsafe { if GetLastInputInfo(&mut i) != 0 { Duration::from_millis(u64::from(GetTickCount().wrapping_sub(i.dwTime))) } else { Duration::ZERO } }
+}
+
 fn bar_up() -> bool {
-    unsafe { !FindWindowW(wide("SmoothShellHost").as_ptr(), std::ptr::null()).is_null() }
+    !bar_window().is_null()
 }
 
 fn wait_bar(max: Duration) -> bool {
@@ -171,15 +196,21 @@ fn main() {
                 space::keep(); // before the programs of the autostart open
                 autostart::all(); // after the bar: tray icons need it; a no-op when done already
                 let since = Instant::now();
-                let mut n = 0u32;
+                let mut bar_watch = watch::Watch::new(bar_window());
                 while bar_up() {
-                    if n % 2 == 0 {
-                        space::keep();
-                    }
-                    n += 1;
                     hosted = hosted || apps::poll();
-                    sleep(CHECK);
+                    match bar_watch.wait(pause(hosted, since_input())) {
+                        watch::Woke::Moved => {
+                            sleep(Duration::from_millis(400)); // these come in bursts
+                            space::keep();
+                        }
+                        watch::Woke::Safety => space::keep(),
+                        // its own guard may have started another one already: watch that
+                        watch::Woke::BarGone => bar_watch = watch::Watch::new(bar_window()),
+                        watch::Woke::Time => {}
+                    }
                 }
+                drop(bar_watch);
                 if !retry(&mut restarts, since.elapsed()) {
                     explorer("smooth kept closing");
                     break;
@@ -217,6 +248,13 @@ mod tests {
             assert!(retry(&mut r, Duration::from_secs(5)));
         }
         assert!(!retry(&mut r, Duration::from_secs(5)));
+    }
+
+    #[test]
+    fn sleeps_longer_when_nothing_can_happen() {
+        assert_eq!(pause(false, Duration::ZERO), CHECK);
+        assert_eq!(pause(false, Duration::from_secs(61)), AWAY);
+        assert_eq!(pause(true, Duration::ZERO), IDLE);
     }
 
     #[test]
