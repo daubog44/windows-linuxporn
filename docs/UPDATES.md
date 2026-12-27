@@ -23,8 +23,10 @@ unicamente con `--set-updates --auto-apply on`. Lo registrano il finalizer, il s
 
 ## Come funziona
 
-1. Scarica `update-manifest.json` e `.sig` (canale `stable`: release GitHub `updates-stable` di `daubog44/CachyWin`;
-   oppure un altro URL o una cartella, per uso offline).
+1. Scarica `update-manifest.json` e `.sig` (canale `stable`: release GitHub `updates-stable` di `daubog44/windows-linuxporn`;
+   oppure un altro URL o una cartella, per uso offline). Le ISO fino alla v43 incorporavano il repo di compatibilita'
+   `daubog44/CachyWin`, dove la stessa release `updates-stable` viene ripubblicata: quelle installazioni continuano ad
+   aggiornarsi senza modifiche.
 2. Verifica la firma **Ed25519** con la chiave pubblica compilata nell'exe, e che `sequence` non sia piu' vecchio dell'ultimo visto.
 3. Scarica i componenti in `C:\ProgramData\CachyWin\updates\staging`, controlla dimensione e SHA256 dell'archivio e di ogni file.
    Se qualcosa non torna si ferma: nessun file installato e' stato toccato.

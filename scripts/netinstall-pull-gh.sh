@@ -18,7 +18,7 @@ while [ $# -gt 0 ]; do case "$1" in
   --base) BASE="$2"; shift 2;; --out) OUT="$2"; shift 2;; --pub) PUBPIN="$2"; shift 2;;
   --media) MEDIA=1; shift;; *) echo "arg ignoto: $1"; exit 2;; esac; done
 # Base di default: Release del proprietario (puo' essere sovrascritta con --base o GH_GLOBAL_BASE).
-BASE="${BASE:-${GH_GLOBAL_BASE:-https://github.com/daubog44/CachyWin/releases/download/netinstall-v40}}"
+BASE="${BASE:-${GH_GLOBAL_BASE:-https://github.com/daubog44/windows-linuxporn/releases/download/netinstall-v43}}"
 BASE="${BASE%/}"
 dl() { curl -fL --retry 6 --retry-delay 5 -C - -o "$2" "$1"; }   # resume + retry
 mkdir -p "$OUT/blobs"

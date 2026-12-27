@@ -1,0 +1,135 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version (e.g. v43)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Create / update GitHub Release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve version
+        id: v
+        run: |
+          if [ "${{ github.event_name }}" = "push" ]; then
+            VER="${GITHUB_REF_NAME}"
+          else
+            VER="${{ inputs.version }}"
+          fi
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+          echo "Release version: $VER"
+
+      - name: Validate manifest for this version
+        env:
+          REL_VERSION: ${{ steps.v.outputs.version }}
+        run: |
+          python3 - "$REL_VERSION" <<'PY'
+          import json, re, sys
+          ver = sys.argv[1]
+          m = json.load(open("releases/manifest.json", encoding="utf-8-sig"))
+          entries = [r for r in m["releases"] if r.get("version") == ver]
+          if not entries:
+              sys.exit(f"ERROR: no manifest entry for {ver}")
+          hex64 = re.compile(r"^[0-9a-f]{64}$")
+          for r in entries:
+              for k in ("iso", "usbImg"):
+                  b = r.get(k)
+                  if b and not hex64.match(b.get("sha256", "")):
+                      sys.exit(f"ERROR: {ver}/{r.get('variant','normal')}.{k} bad sha256")
+          print(f"manifest OK for {ver}: {len(entries)} entries")
+          PY
+
+      - name: Build SHA256SUMS.manifest.txt from the manifest
+        env:
+          REL_VERSION: ${{ steps.v.outputs.version }}
+        run: |
+          python3 - "$REL_VERSION" > SHA256SUMS.manifest.txt <<'PY'
+          import json, os, sys
+          ver = sys.argv[1]
+          m = json.load(open("releases/manifest.json", encoding="utf-8-sig"))
+          for r in m["releases"]:
+              if r.get("version") != ver:
+                  continue
+              for k in ("iso", "usbImg"):
+                  b = r.get(k)
+                  if b and b.get("sha256"):
+                      name = os.path.basename(b.get("file", "")) or f"{ver}_{k}"
+                      print(f"{b['sha256']}  {name}")
+          PY
+          echo "--- SHA256SUMS.manifest.txt ---"; cat SHA256SUMS.manifest.txt
+
+      - name: Extract release notes from CHANGELOG
+        env:
+          REL_VERSION: ${{ steps.v.outputs.version }}
+        run: |
+          python3 - "$REL_VERSION" > RELEASE_NOTES.md <<'PY'
+          import re, sys
+          ver = sys.argv[1]
+          text = open("CHANGELOG.md", encoding="utf-8").read()
+          # section header like "## v43 (...)" up to the next "## " at column 0
+          pat = re.compile(r"^## +" + re.escape(ver) + r"\b.*?(?=^## |\Z)", re.M | re.S)
+          mt = pat.search(text)
+          body = mt.group(0).strip() if mt else f"Release {ver}."
+          print(body)
+          print()
+          print("---")
+          print(f"Hash completi e parti: vedi `SHA256SUMS.txt` (file interi + parti) e `releases/manifest.json`.")
+          print(f"Download assistito: `bash scripts/download-release.sh {ver} iso` (scarica, riassembla, verifica).")
+          PY
+          echo "--- notes ---"; head -20 RELEASE_NOTES.md
+
+      - name: Create or update the Release (notes, manifest, screenshots, helper)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REL_VERSION: ${{ steps.v.outputs.version }}
+        run: |
+          set -e
+          ASSETS="releases/manifest.json SHA256SUMS.manifest.txt scripts/download-release.sh"
+          for png in docs/screenshots/v43-desktop.png docs/screenshots/v43-rose-pine.png docs/screenshots/v43-wallpapers.png; do
+            [ -f "$png" ] && ASSETS="$ASSETS $png"
+          done
+          if gh release view "$REL_VERSION" >/dev/null 2>&1; then
+            gh release edit "$REL_VERSION" --notes-file RELEASE_NOTES.md
+            gh release upload "$REL_VERSION" $ASSETS --clobber
+          else
+            gh release create "$REL_VERSION" $ASSETS \
+              --title "CachyWin $REL_VERSION" \
+              --notes-file RELEASE_NOTES.md
+          fi
+          echo "Release ready: https://github.com/${{ github.repository }}/releases/tag/$REL_VERSION"
+
+  verify:
+    name: Verify release assets (non-blocking)
+    needs: release
+    runs-on: ubuntu-latest
+    if: always()
+    steps:
+      - uses: actions/checkout@v4
+      - name: Resolve version
+        id: v
+        run: |
+          if [ "${{ github.event_name }}" = "push" ]; then echo "version=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"; else echo "version=${{ inputs.version }}" >> "$GITHUB_OUTPUT"; fi
+      - name: Report which big ISO assets are present
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REL_VERSION: ${{ steps.v.outputs.version }}
+        run: |
+          echo "Assets currently on release $REL_VERSION:"
+          gh release view "$REL_VERSION" --json assets --jq '.assets[].name' 2>/dev/null | sort || echo "(release not found yet)"
+          echo
+          echo "Note: large ISO/USB parts are uploaded by the builder (scripts/github-release.sh)."
+          echo "If a variant is missing, run that script on the build host; this job never fails on missing media."

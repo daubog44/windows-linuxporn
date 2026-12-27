@@ -8,7 +8,7 @@
 #   scripts/update-publish.sh publish [stesse opzioni]
 #       build + upload su GitHub Releases (tag updates-<canale>); senza credenziali stampa i comandi e si ferma
 #
-# Env: UPDATE_KEY (/root/cachywin-keys/update_ed25519.pem), GH_REPO (daubog44/CachyWin)
+# Env: UPDATE_KEY (/root/cachywin-keys/update_ed25519.pem), GH_REPO (daubog44/windows-linuxporn)
 set -euo pipefail
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 CMD="${1:-}"; shift || true
@@ -18,7 +18,7 @@ while [ $# -gt 0 ]; do case "$1" in
   --version) VERSION="$2"; shift 2;; --check) CHECK=1; shift;; *) echo "opzione sconosciuta: $1"; exit 2;; esac; done
 case "$CHANNEL" in stable|beta) ;; *) echo "canale: stable o beta"; exit 2;; esac
 KEY="${UPDATE_KEY:-/root/cachywin-keys/update_ed25519.pem}"
-SLUG="${GH_REPO:-daubog44/CachyWin}"; TAG="updates-$CHANNEL"
+SLUG="${GH_REPO:-daubog44/windows-linuxporn}"; TAG="updates-$CHANNEL"
 OUT="${OUT:-/root/cachywin-updates/$CHANNEL}"
 
 run_py() { python3 - "$REPO" "$@" <<'PY'

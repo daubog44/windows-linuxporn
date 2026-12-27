@@ -55,19 +55,19 @@ E2E_VARIANT=netinstall E2E_ISO=/var/lib/vz/template/iso/_v43_net.iso E2E_EXPECT_
 
 ## Pubblicazione globale (GitHub Releases)
 Per rendere il netinstall disponibile **fuori dalla LAN** si pubblica il payload su **GitHub Releases**
-dell'account del proprietario (`daubog44/CachyWin`, repo pubblico). GitHub limita ogni asset a **2 GiB**,
+dell'account del proprietario (`daubog44/windows-linuxporn`, repo pubblico). GitHub limita ogni asset a **2 GiB**,
 quindi i blob piu' grandi (`install.swm` ~3,7 GB) vengono **divisi in parti < 2 GiB**, con **SHA256 per parte**
 in un manifest firmato Ed25519.
 
 - **Pubblica:** `bash scripts/netinstall-publish-gh.sh v43`
   - divide i blob in parti `b-<sha256>.NNN` (<2 GiB), genera e firma `gh-manifest.json` (schema 2: ogni blob →
-    parti con size+sha256, piu' `globalBaseUrl` primario e `lanFallback`), e carica su `netinstall-v42`:
+    parti con size+sha256, piu' `globalBaseUrl` primario e `lanFallback`), e carica su `netinstall-v43`:
     `manifest.json`/`manifest.sig` (schema-1, **identici al mirror LAN**), `gh-manifest.json`/`.sig`,
-    `netinstall.pub`, le parti dei blob e `_v42_net.iso`/`_v42_net_usb.img`.
+    `netinstall.pub`, le parti dei blob e `_v43_net.iso`/`_v43_net_usb.img`.
   - fa un **self-test** locale (firma + reassembly di ogni parte) prima di caricare.
   - se trova `gh` autenticato (o `GITHUB_TOKEN`) crea/aggiorna la release; **altrimenti** prepara gli asset in
-    `/var/lib/vz/netinstall/v42/gh/` e stampa i comandi `gh` esatti (modalita' PIANO).
-- **Consuma (ovunque, con Internet):** `bash scripts/netinstall-pull-gh.sh --base https://github.com/daubog44/CachyWin/releases/download/netinstall-v42 --out /var/lib/vz/netinstall/v42`
+    `/var/lib/vz/netinstall/v43/gh/` e stampa i comandi `gh` esatti (modalita' PIANO).
+- **Consuma (ovunque, con Internet):** `bash scripts/netinstall-pull-gh.sh --base https://github.com/daubog44/windows-linuxporn/releases/download/netinstall-v43 --out /var/lib/vz/netinstall/v43`
   - scarica le parti (curl HTTPS, con ripresa), verifica **ogni parte** e l'**hash pieno** di ogni blob contro il
     manifest **schema-1 firmato**, e ricostruisce un **mirror LAN identico** (`manifest.json` + `manifest.sig` +
     `blobs/<sha256>`). Con `--pub` si fissa la chiave attesa (consigliato; l'ancora e' la chiave bakeata in `boot.wim`).

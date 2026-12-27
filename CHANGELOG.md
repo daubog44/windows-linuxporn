@@ -3,6 +3,28 @@
 Documentazione tecnica completa delle modifiche, degli script, delle chiavi di registro e dei benchmark verificati end-to-end in ambiente Proxmox/KVM (VM `9002`, installazione 100% offline con `link_down=1` e zero interazioni manuali).
 
 ---
+## Pubblicazione pubblica su GitHub (2026-12-27, post-v43)
+
+Lavoro di repository dopo il tag `v43`. **Gli ISO v43 non vengono ricostruiti: gli hash restano quelli.**
+
+- **Repository pubblico** `daubog44/windows-linuxporn`: README in stile *Linuxporn* con screenshot
+  (`docs/screenshots/v43-*.png`), badge CI/Release, `LICENSE` **MIT** per codice e documentazione del progetto
+  (componenti di terze parti e `iso/assets/oem/` restano dei rispettivi titolari).
+- **CI/CD** (`.github/workflows/`): `ci.yml` (push/PR) fa `bash -n` di tutti gli script, parsing dei `.ps1` con
+  `pwsh`, validazione JSON, controllo di `releases/manifest.json`, *secret scan* e `cargo test` dei crate
+  (`cachywin-shell`, `cachywin-control`) su windows-latest; `release.yml` (tag `v*` / dispatch) estrae le note dal
+  changelog, genera `SHA256SUMS` e crea/aggiorna la Release con manifest e screenshot.
+- **Pubblicazione release**: `scripts/github-release.sh` divide le immagini ISO/USB in parti `.part-aa…` < 1900 MiB
+  (estratte con `dd`, senza raddoppiare lo spazio), scrive `SHA256SUMS.txt` (file interi + parti) e carica con
+  `GH_TOKEN` in modo idempotente; `scripts/download-release.sh` scarica, riassembla e verifica lo SHA256.
+- **Slug del repository**: i default passano a `daubog44/windows-linuxporn` in `control/cachywin-control/src/update.rs`
+  (`RELEASES`), `scripts/update-publish.sh`, `scripts/netinstall-publish-gh.sh`, `scripts/netinstall-pull-gh.sh` e nei
+  docs (`UPDATES.md`, `NETINSTALL.md`). **Orbit 0.44.1** ricompilato (`orbit.exe`/`cachywin-control.exe`, sha256
+  `3d8d27a43745cf3cce08c1293353fab93b9a5ad77c2ffc8f4fac54ca0078eef9`). Le ISO fino alla v43 gia' spedite puntano
+  l'updater a `daubog44/CachyWin`: resta attivo il repo di **compatibilita'** `daubog44/CachyWin`, dove la release
+  `updates-stable` viene ripubblicata, cosi' quelle installazioni continuano ad aggiornarsi.
+
+---
 ## v43 (2026-12-27) - Claude Code, dotfiles, UniGetUI come negozio, Vulkan
 
 Tre varianti costruite e provate con installazione pulita 100% offline su VM 9002 (regole 4 e 9): **ISO normale universale, golden

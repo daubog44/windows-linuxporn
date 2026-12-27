@@ -8,7 +8,7 @@
 # netinstall. GitHub Releases ha un limite di 2 GiB per asset, quindi i blob piu' grandi (install.swm ~3,7 GB,
 # payload WSL) vengono DIVISI in parti < 2 GiB, con SHA256 per parte in un manifest firmato Ed25519.
 #
-# COSA VIENE PUBBLICATO (release tag netinstall-<ver> su daubog44/CachyWin):
+# COSA VIENE PUBBLICATO (release tag netinstall-<ver> su daubog44/windows-linuxporn):
 #   - manifest.json + manifest.sig    schema-1, IDENTICI al mirror LAN (e' cio' che il netget WinPE verifica:
 #                                     la fiducia viene dalla firma Ed25519 con la chiave bakeata in boot.wim)
 #   - gh-manifest.json + .sig         schema-2 firmato: mappa ogni blob nelle sue parti (<2 GiB) con size+sha256
@@ -26,7 +26,7 @@
 # prepara tutti gli asset in $STAGE e stampa i comandi esatti da lanciare (modalita' PIANO), uscendo 0.
 set -euo pipefail
 VER="${VER:-${1:-v40}}"
-REPO_SLUG="${GH_REPO:-daubog44/CachyWin}"
+REPO_SLUG="${GH_REPO:-daubog44/windows-linuxporn}"
 TAG="${GH_TAG:-netinstall-$VER}"
 ISO_DIR="${ISO_DIR:-/var/lib/vz/template/iso}"
 MIRROR="${NET_MIRROR_ROOT:-/var/lib/vz/netinstall}/$VER"

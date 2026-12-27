@@ -16,7 +16,7 @@ use std::io::Read;
 use std::path::{Component as PathPart, Path, PathBuf};
 
 const PUBLIC_KEY: &str = "4f91b5652425610ea295b5ec553c1d6364c811a068584329f66460ff3acf6e88";
-const RELEASES: &str = "https://github.com/daubog44/CachyWin/releases/download";
+const RELEASES: &str = "https://github.com/daubog44/windows-linuxporn/releases/download";
 const MANIFEST: &str = "update-manifest.json";
 const SIGNATURE: &str = "update-manifest.sig";
 const MAX_MANIFEST: u64 = 4 << 20;
