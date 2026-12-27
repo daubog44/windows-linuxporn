@@ -240,7 +240,42 @@ Aperto, in ordine:
 4. **Prima pubblicazione su GitHub** di netinstall v42 e update-manifest (credenziali assenti, pronto in modalita' PIANO come nella v41):
    `scripts/netinstall-publish-gh.sh v42` e `scripts/update-publish.sh build && scripts/update-publish.sh publish`.
 
-## 9. Backlog prioritizzato
+## 9. Claude Code, dotfiles, UniGetUI (v43 — SVILUPPO CHIUSO, ISO DA COSTRUIRE)
+
+Elenco completo in `CHANGELOG.md`. Provato su VM 9002 sopra una v42 installata, **non ancora con un'installazione pulita**.
+
+Per la build:
+1. Servono ~38 GB liberi sull'host (`NEED_GB`), ce ne sono ~24. Il catalogo passa a 32 file, 2227 MiB (circa +380 MB).
+2. I controlli E2E *v43 dev tools*, *upscayl vulkan* e *catalog apps* (24 app) passano sulla VM; mai girati in un'E2E completa.
+3. `build-v36.sh` e `verify-v36.sh` hanno passato solo il controllo di sintassi. Rifare anche golden e netinstall.
+
+Aperto: lista per il PC reale in `docs/PHYSICAL_PC_TEST.md`; risparmio di RTK in una sessione vera (serve un accesso a Claude).
+
+### Confronto delle shell per la v44
+
+VM 9002, 4 GB, un riavvio per ogni shell, misura fra 3 e 5 minuti dopo l'avvio. Una sola misura ciascuna: differenze di 20-30 MB non contano.
+
+| | Smooth + cachywin-shell | RustyFiles 1.3.4 | WinRust 0.8.9 |
+| --- | --- | --- | --- |
+| RAM in uso | **960 MB** | 1080 MB | 1073 MB (1) |
+| Processi totali | 61 | 62 | 66 |
+| Processi dell'utente, memoria riservata | **44 MB** (2) | 115 MB | 78 MB |
+| CPU a riposo, 40 s | 0 ms | 0 ms | 0 ms |
+| Start e ricerca di un'app | sì | sì, con azioni e impostazioni | sì |
+| Impostazioni di Windows | sì | sì | sì |
+| Icone sul desktop | sì | sì, con Cestino | sì, con Cestino |
+| Dopo un arresto forzato | 2,2 s | **0,4 s** | 4-6 s |
+| GlazeWM | parte da solo | va avviato a parte | non provato |
+
+(1) Dopo aver chiuso una finestra di RustyFiles comparsa all'accesso; con quella aperta 1112 MB. (2) Comprende GlazeWM, che nelle altre due non era avviato.
+
+RustyFiles e WinRust tengono accesi anche `StartMenuExperienceHost` e `ShellAppRuntime` di Windows. WinRust disattiva Explorer per tutti e
+cambia servizi di Windows (DoSvc, InventorySvc). Non provati: ricerca di un file, più monitor, uso prolungato.
+
+**Proposta:** resta Smooth. RustyFiles è l'alternativa migliore: nella v44 aggiungerla come quarto modo di `CachyWin-Smooth.ps1`
+(Shell = `rustyfiles-shellguard.exe`, senza argomenti), con l'avvio di GlazeWM. I suoi autori la chiamano ancora sperimentale. WinRust come shell: no.
+
+## 10. Backlog prioritizzato
 
 - **P1** Revisione dei 103 task rimanenti · WebView2 runtime aggiornato · tempo di boot · verifica che il CLR non si carichi più.
 - **P2** `wslsettings` · servizi rimanenti con test · AutoLogger/minifilter · rimozione Photo Viewer legacy.

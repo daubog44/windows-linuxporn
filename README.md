@@ -47,7 +47,8 @@ schtasks /Run /TN CachyWin-Maintenance        # esegue subito il task settimanal
 
 [Barra e scrivania](docs/SHELL.md) · [App incluse](docs/APPS.md) · [Scorciatoie](docs/SHORTCUTS.md) · [Aggiornamenti](docs/UPDATES.md) ·
 [Backup](docs/BACKUP.md) · [Servizi](docs/SERVICES.md) · [Manutenzione](docs/MAINTENANCE.md) · [Cartella Dev e NAS](docs/DEV_NAS.md) ·
-[WinRust](docs/WINRUST.md) · [Differenze dalla ISO standard](docs/BASELINE_VS_STANDARD.md) · [Roadmap](docs/ROADMAP.md)
+[WinRust](docs/WINRUST.md) · [Claude Code](docs/CLAUDE_CODE.md) · [Note](docs/NOTES.md) · [GPU e Vulkan](docs/GPU_VULKAN.md) ·
+[Dotfiles](dotfiles/README.md) · [Prova su PC reale](docs/PHYSICAL_PC_TEST.md) · [Differenze dalla ISO standard](docs/BASELINE_VS_STANDARD.md) · [Roadmap](docs/ROADMAP.md)
 
 ## Stato v36
 

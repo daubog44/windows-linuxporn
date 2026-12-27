@@ -83,6 +83,10 @@ sono distribuiti solo dallo Store.
 winget (chiede un account Microsoft Entra). Le
 informazioni su un file multimediale si leggono in Screenbox o LosslessCut.
 
+**Nilesoft Shell non è nel catalogo.** Provata la 1.9.18 su VM 9002: in RustyFiles, il gestore file predefinito, la sua DLL si carica ma il
+menu non cambia, perché RustyFiles disegna il proprio. Si carica anche nelle finestre "Apri" (lì il menu non è stato visto). La DLL entra in
+ogni programma con un menu dei file e non è firmata. Chi usa Explorer può metterla da UniGetUI.
+
 ## Aggiungere o aggiornare un'app
 
 1. Cambiare la voce nel catalogo: versione, `url`, `sha256`, `size`.

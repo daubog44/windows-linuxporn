@@ -3,6 +3,38 @@
 Documentazione tecnica completa delle modifiche, degli script, delle chiavi di registro e dei benchmark verificati end-to-end in ambiente Proxmox/KVM (VM `9002`, installazione 100% offline con `link_down=1` e zero interazioni manuali).
 
 ---
+## v43 (in sviluppo, ISO non ancora costruita) - Claude Code, dotfiles, UniGetUI come negozio, Vulkan
+
+Provato su VM 9002 sopra una v42 installata: `orbit --verify` in modo ibrido **PASS=78 WARN=1 FAIL=0** (il WARN era un'attività pianificata di
+prova). Mancano build, installazione pulita, golden e netinstall. Orbit **0.44.0**, cachywin-shell **0.4.2**.
+
+**Claude Code** (`docs/CLAUDE_CODE.md`)
+- Claude Code 2.1.358, RTK 1.4.0 e GitHub CLI installati senza rete e nel PATH. **Nessun accesso incluso.**
+- Voce nel menu Start e in WezTerm, impostazioni di partenza, quattro plugin ufficiali. RTK accorcia da solo l'output dei comandi
+  (`git log -20`: da 10643 a 5029 byte).
+
+**Aspetto e dotfiles** (`dotfiles/README.md`)
+- Temi Catppuccin Mocha e Macchiato, Rosé Pine, Aurora, Brace: ora 10. Nove sfondi 4K nuovi: ora 14. Colori ricavati dal proprio sfondo.
+- `CachyWin-Dotfiles.ps1`: applica, salva, esporta e ripristina le configurazioni, con copia di quelle precedenti.
+- Corretto: qualche cambio di tema di fila faceva tornare la sessione a Explorer.
+
+**App** (`docs/APPS.md`)
+- Il negozio è **UniGetUI**: tolta la pagina App Store di Orbit, il Microsoft Store resta assente.
+- I motori di Filee (Pandoc, Ghostscript, FFmpeg) valgono per tutti gli utenti, non solo per chi ha installato.
+- Obsidian apre un archivio di esempio; Syncthing resta spento finché non si accende (`docs/NOTES.md`).
+- `-Restore` rimette le app mancanti; aggiornare o ripristinare non cancella più l'esito delle altre in `apps-last.json`.
+- Valutati e non inclusi: FluentInfo (solo Store), Nilesoft Shell (non ha effetto in RustyFiles, DLL non firmata).
+
+**Scheda video** (`docs/GPU_VULKAN.md`): Vulkan controllato e riparato da solo, calcolato dal processore se nessuna scheda lo offre. Upscayl
+funziona anche nella VM (13 s per un'immagine piccola). Nessun driver si installa senza conferma.
+
+**Consumi**
+- WSL si ferma quando non lo usa nessuno: RAM da 2123 a 1146 MB. Pulsante *Spegni WSL* in Orbit.
+- cachywin-shell a riposo: da 163 a 50 milioni di cicli al minuto.
+
+**Verifica**: nove controlli nuovi in `orbit --verify`, due nell'E2E. Confronto fra tre shell in `docs/ROADMAP.md`; lista per il PC reale in
+`docs/PHYSICAL_PC_TEST.md`.
+
 ## v42 (2026-12-27) - Smooth al posto della barra WinRust, Orbit, 19 pacchetti offline, temi
 
 Tre varianti costruite e provate con installazione pulita 100% offline su VM 9002 (regole 4 e 9): **ISO normale, golden e netinstall con

@@ -25,6 +25,8 @@ viene inserito dentro `boot.wim`: la WinPE resta snella (vive solo sul supporto,
 | Pubblicazione globale | `scripts/netinstall-publish-gh.sh` (split <2 GiB + firma + upload/PIANO), `scripts/netinstall-pull-gh.sh` (ricostruisce il mirror LAN da GitHub) |
 | Contenuto mirror | `/var/lib/vz/netinstall/<ver>/` = `manifest.json`, `manifest.sig`, `blobs/<sha256>` (es. `v42/`) |
 
+Le app nuove della v43 (Claude Code, RTK, GitHub CLI, Vulkan) non chiedono passaggi in più: la build prende i pacchetti dalla ISO offline.
+
 ## Flusso
 1. WinPE avvia la rete e scarica il manifest. **Finché firma e mirror non sono validi il disco non viene toccato**: riprova ogni 15 s.
 2. `prep.cmd` (lo stesso della ISO offline) sceglie e prepara il disco: **come la ISO offline, cancella il disco scelto**.
