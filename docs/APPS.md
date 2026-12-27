@@ -23,7 +23,6 @@ ogni voce ha indirizzo ufficiale, dimensione e SHA-256, controllati quando si pr
 | [RustDesk](https://rustdesk.com/) | 1.5.5 | AGPL-3.0 | Assistenza remota | 26 | apertura |
 | [UniGetUI](https://github.com/Devolutions/UniGetUI) | 2027.1.0 | MIT | **Il negozio**: winget, npm, pip, uv, cargo | 40 | ricerca (70 risultati da 5 gestori), installazione e rimozione di jq |
 | [Obsidian](https://obsidian.md/) | 1.16.2 | Gratuito, proprietario | Note Markdown | 239 | apertura del vault di esempio ([NOTES.md](NOTES.md)) |
-| [Syncthing](https://syncthing.net/) | 2.2.0 | MPL-2.0 | Sincronizzare cartelle | 14 | attivazione, pannello, spegnimento |
 | [Claude Code](https://claude.com/claude-code) | 2.1.358 | Proprietario | Assistente nel terminale ([guida](CLAUDE_CODE.md)) | 313 | avvio, plugin, `claude doctor`; senza accesso |
 | [RTK](https://github.com/rtk-ai/rtk) | 1.4.0 | Apache-2.0 | Accorcia l'output per Claude | 6 | hook e comandi |
 | [GitHub CLI](https://cli.github.com/) | 2.108.0 | MIT | `gh` | 15 | avvio |
@@ -58,12 +57,11 @@ I programmi della tabella si aggiornano da Orbit, *Aggiornamenti*, alla versione
 ## Installate ma non configurate
 
 - **Obsidian**: apre un vault di esempio in `Documenti\Note`.
-- **Syncthing**: spento. Si accende da Orbit, *Avvio e servizi*: parte a ogni accesso e apre il pannello su `127.0.0.1`. Occupa da 58 a 112 MB.
 - **UniGetUI**: niente avvio automatico, icona residente, statistiche o aggiornamento da sé.
 - **RustDesk**: nessun accesso non presidiato finché non lo si attiva nell'app.
 - **Veeam Agent, Backrest e restic** non sono nella ISO: si installano da Orbit ([BACKUP.md](BACKUP.md)).
 
-LocalSend e Syncthing ricevono solo su reti private e di dominio. Su una rete pubblica Windows chiede il permesso.
+LocalSend riceve solo su reti private e di dominio. Su una rete pubblica Windows chiede il permesso.
 
 ## Tolte nella v42
 
@@ -79,13 +77,8 @@ EarTrumpet, EcoPaste e Kopia non sono installati: volume e appunti li dà Smooth
 di Microsoft mancavano già nell'immagine di base; mancano anche **Orologio, Fotocamera e Registratore vocale**: LTSC non li contiene e
 sono distribuiti solo dallo Store.
 
-**FluentInfo non è incluso.** Esiste solo nel Microsoft Store (9N949BZL5KM2), senza un pacchetto da scaricare e verificare: provati nella v43 pinget (non scarica dallo Store) e
-winget (chiede un account Microsoft Entra). Le
-informazioni su un file multimediale si leggono in Screenbox o LosslessCut.
-
-**Nilesoft Shell non è nel catalogo.** Provata la 1.9.18 su VM 9002: in RustyFiles, il gestore file predefinito, la sua DLL si carica ma il
-menu non cambia, perché RustyFiles disegna il proprio. Si carica anche nelle finestre "Apri" (lì il menu non è stato visto). La DLL entra in
-ogni programma con un menu dei file e non è firmata. Chi usa Explorer può metterla da UniGetUI.
+**FluentInfo non è incluso.** È solo nel Microsoft Store (9N949BZL5KM2): pinget non scarica dallo Store e `winget download` chiede un account
+Microsoft Entra. Le informazioni su un file multimediale si leggono in Screenbox o LosslessCut.
 
 ## Aggiungere o aggiornare un'app
 

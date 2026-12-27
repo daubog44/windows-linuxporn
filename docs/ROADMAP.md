@@ -280,8 +280,7 @@ VM 9002, 4 GB, un riavvio per ogni shell, misura fra 3 e 5 minuti dopo l'avvio. 
 RustyFiles e WinRust tengono accesi anche `StartMenuExperienceHost` e `ShellAppRuntime` di Windows. WinRust disattiva Explorer per tutti e
 cambia servizi di Windows (DoSvc, InventorySvc). Non provati: ricerca di un file, più monitor, uso prolungato.
 
-**Proposta:** resta Smooth. RustyFiles è l'alternativa migliore: nella v44 aggiungerla come quarto modo di `CachyWin-Smooth.ps1`
-(Shell = `rustyfiles-shellguard.exe`, senza argomenti), con l'avvio di GlazeWM. I suoi autori la chiamano ancora sperimentale. WinRust come shell: no.
+**Deciso per la v44:** Smooth è l'unica shell. RustyFiles resta il gestore dei file; i suoi autori chiamano la modalità shell ancora sperimentale.
 
 ## 10. Backlog prioritizzato
 

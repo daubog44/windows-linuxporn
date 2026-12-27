@@ -47,6 +47,7 @@ tracciato nelle versioni v12 → v43.
 - v40-v41 shell: **WinRust topbar** al posto di Explorer per l'utente di setup, tramite `cachywin-shell.exe` in `HKCU\...\Winlogon\Shell` (Explorer resta di riserva); `taskmgr.exe` -> `rtaskmgr-win32`. Dettagli in `docs/WINRUST.md`.
 - v40 disco: LZX sulle cartelle statiche delle app (`CachyWin-DiskCompact.ps1`); WinSxS e `Windows\` esclusi (install pulita: C: 11,95 → 10,01 GB, +205 MB LZX su 15/15 cartelle).
 - **v42 shell: Smooth 0.5.0** con `cachywin-shell` 0.4.1, senza Explorer; Explorer pronto come riserva (`docs/SHELL.md`). `taskmgr.exe` -> Argus.
+- v44 shell: tolti i modi `explore` e `rollback` e la barra di WinRust.
 - v42 servizi: altri cinque spenti (`docs/SERVICES.md`). Strumento di cattura di Windows rimosso.
 - v42 aspetto: cinque temi e cinque sfondi (`CachyWin-Theme.ps1`), predefinito "Fluent Dark + vetro"; il tema decide anche la trasparenza.
 - v39 app preconfigurate: `CachyWin-AppConfig.ps1` (policy Helium Memory Saver massimo + zen/tab verticali, Zed, WezTerm, GlazeWM) per l'utente di setup e `C:\Users\Default`; **GlazeWM** (tiling WM Rust) avviato a ogni logon.
@@ -64,13 +65,28 @@ tracciato nelle versioni v12 → v43.
   NVIDIA per-app profile `.nip` + P2 state, MPO toggle, `UserGpuPreferences` (dove applicabile).
 - ETW: 15 AutoLogger disattivati, `NetCore`/`SpoolerLogger` lock ACL TrustedInstaller-safe, 6 attivi a idle.
 
+### Tweak del kernel esaminati per la v44
+
+Letti su VM 9002 (installazione v43) o negli script. Nessuno è nuovo e il beneficio di ciascuno **non è stato misurato**.
+
+| Voce | Stato |
+| --- | --- |
+| `disabledynamictick` | già `Yes`; su un portatile può consumare più batteria |
+| `tscsyncpolicy` | già `Enhanced` |
+| `useplatformclock`, `useplatformtick` | assenti, cioè il valore di Windows: forzarli può rallentare la lettura dell'ora |
+| `Win32PrioritySeparation` | già 38 |
+| `disablelastaccess`, `disable8dot3` | già attivi |
+| HAGS | già attivo, si cambia da Orbit |
+| Piano energetico | già Ultimate Performance con la corrente |
+| VBS e mitigazioni della CPU | già spente dalla v35: **riduce la sicurezza**, da rivalutare sui PC con dati importanti |
+
 ## D. App e toolchain (100% offline nella ISO)
 - Browser: Helium (default http/https/pdf via UserChoice+GPO), Edge assente.
-- Rust/GPUI: **Orbit** (ex CachyWin Control, 0.44.0, Rust + GPUI 0.2.2, undici pagine, verify CLI),
+- Rust/GPUI: **Orbit** (ex CachyWin Control, 0.44.2, Rust + GPUI 0.2.2, undici pagine, verify CLI),
   **Argus** (task manager, sostituisce Taskmgr via IFEO), **RustyFiles**, **DigUp**, **Zed** (editor default),
   **WezTerm**, **Oculante**, Git, Node.js, Python 3.14, QEMU-GA.
 - v42, dal catalogo offline (`docs/APPS.md`): Smooth, Starship, Screenbox, NanaZip, FluentWeather, PDFgear, LosslessCut, LocalSend, Upscayl, Filee,
-  Text Grab, Krokiet, FluentCleaner, RustDesk, UniGetUI, Obsidian, Syncthing. Tolti Lite XL, Everything, 7-Zip, MPC-HC.
+  Text Grab, Krokiet, FluentCleaner, RustDesk, UniGetUI, Obsidian. Tolti Lite XL, Everything, 7-Zip, MPC-HC.
 - v43: Claude Code 2.1.358 (senza accesso), RTK 1.4.0, GitHub CLI, Vulkan Runtime e Mesa lavapipe; UniGetUI è il negozio, Microsoft Store e
   pagina App Store assenti; 10 temi, 14 sfondi 4K, dotfiles con copia e ritorno; WSL si spegne da solo quando non serve.
 - Rust Dev Pack in `C:\Program Files\CachyWin\bin` + PATH: uv, uvx, sccache, rg, fd, bat, eza, biome, npiperelay.

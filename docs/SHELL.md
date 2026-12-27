@@ -1,4 +1,4 @@
-# Barra e scrivania (v43)
+# Barra e scrivania (v44)
 
 La barra di sistema è **Smooth** 0.5.0 (GPL-3.0, [sorgenti](https://github.com/fursonek/smooth)), al posto della barra di WinRust.
 La sessione la tiene `cachywin-shell`, un piccolo programma nostro, al posto di Explorer.
@@ -16,23 +16,16 @@ Tutte le combinazioni: [SHORTCUTS.md](SHORTCUTS.md).
 **Perché resta rust-search.** Smooth cerca i file attraverso Windows Search, che qui è spento perché indicizza di continuo.
 rust-search legge l'indice NTFS e trova i file subito. Win+S resta per app, impostazioni e web.
 
-## Cambiare modo
+## Una sola shell
 
-Da Orbit, pagina Ottimizzazioni, voce *Barra e scrivania*, oppure da PowerShell come amministratore:
+Dalla v44 c'è solo questa: i modi `explore` e `rollback` e la barra di WinRust non ci sono più. Explorer resta in Windows e si apre da
+solo se Smooth non parte. Per rimettere la shell (da amministratore, vale dal prossimo accesso e solo per l'utente che lo esegue):
 
 ```
-& 'C:\Program Files\CachyWin\CachyWin-Smooth.ps1' -Mode hybrid     # predefinito: Smooth, senza Explorer
-& 'C:\Program Files\CachyWin\CachyWin-Smooth.ps1' -Mode explore    # Explorer, con la barra Smooth
-& 'C:\Program Files\CachyWin\CachyWin-Smooth.ps1' -Mode rollback   # Explorer con la barra di WinRust, senza Smooth
+& 'C:\Program Files\CachyWin\CachyWin-Smooth.ps1' -Mode hybrid
 ```
 
-Il cambio vale dal prossimo accesso e riguarda solo l'utente che lo esegue. Gli altri account tengono Explorer.
-
-| Modo (VM 9002, 4 GB, a riposo) | RAM usata | Processi |
-| --- | --- | --- |
-| v41, barra WinRust | 932 MB | 62 |
-| **hybrid** | 907 MB; 926 MB a 10 minuti con tutte le app della v42 | 60 |
-| explore | 1069 MB | 66 |
+Gli altri account tengono Explorer. A riposo su VM 9002 con 4 GB (misura della v42): 907 MB, 60 processi; 926 MB a 10 minuti.
 
 ## Se qualcosa non va
 
@@ -68,7 +61,7 @@ Dieci temi in Orbit, *Aspetto*: Fluent Dark + vetro (predefinito, applicato al p
 Pine, Aurora, Brace, Tokyo Night, Minimal, Fluent chiaro. Quattordici sfondi 4K originali. **Colori dal tuo sfondo** ricava accento e sfondo
 dall'immagine sul desktop in circa 2 secondi e non lascia processi accesi. File di configurazione: [dotfiles](../dotfiles/README.md).
 
-Non inclusi: sfondi animati (Lively costa memoria e GPU; si installa da UniGetUI), pacchetti di icone e cursori, loghi di avvio (richiedono di
+Non inclusi: sfondi animati, pacchetti di icone e cursori, loghi di avvio (richiedono di
 modificare file firmati da Microsoft).
 
 ## Consumo di `cachywin-shell`
@@ -89,15 +82,20 @@ Explorer.
 ## Starship
 
 Il prompt Starship 1.28.1 è in `C:\Program Files\Starship`, la configurazione in `%USERPROFILE%\.config\starship.toml`.
-È attivo **solo in WezTerm**, perché rallenta l'apertura. Mediane di 10 aperture di PowerShell 5.1 in una console vera, VM 9002:
+È attivo in tutte le console PowerShell interattive. Gli script non lo caricano. Per spegnerlo: variabile d'ambiente dell'utente
+`CACHYWIN_STARSHIP=0`.
 
-| Console | Primo prompt pronto |
+Mostra cartella, ramo e stato di git, linguaggio del progetto, durata dei comandi lunghi e codice di errore. Utente e computer compaiono solo in
+SSH o da amministratore. I simboli sono tutti in JetBrains Mono e Consolas.
+
+Rallenta l'apertura. Mediane di 10 aperture di PowerShell 5.1 nella sessione di DevUser, VM 9002:
+
+| Console (v44) | Primo prompt pronto |
 | --- | --- |
-| senza profilo | 606 ms |
-| profilo CachyWin, prompt semplice | 1105 ms |
-| profilo CachyWin, Starship | 1495 ms (+390 ms) |
+| prompt semplice | 1308 ms |
+| Starship | 1800 ms (+492 ms) |
 
-Per scegliere, variabile d'ambiente dell'utente `CACHYWIN_STARSHIP`: `1` in ogni console, `0` mai.
+La primissima apertura dopo un aggiornamento di Starship prepara la cache: 2,7 s.
 
 ## Non provato
 

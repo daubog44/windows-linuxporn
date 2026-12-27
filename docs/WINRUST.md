@@ -1,6 +1,6 @@
-# WinRust (v42)
+# WinRust (v44)
 
-Dalla v42 la barra è Smooth ([SHELL.md](SHELL.md)). Di WinRust 0.8.9 restano otto componenti:
+Dalla v42 la barra è Smooth ([SHELL.md](SHELL.md)). Di WinRust 0.8.9 restano sette componenti:
 
 | Componente | Uso | Cartella in `C:\Program Files` |
 | --- | --- | --- |
@@ -10,9 +10,8 @@ Dalla v42 la barra è Smooth ([SHELL.md](SHELL.md)). Di WinRust 0.8.9 restano ot
 | wiztree | spazio su disco | `winrust-disk` |
 | photoview | visualizzatore di riserva (predefinito: Oculante) | `photoview` |
 | debloat, purge | rimozione di componenti e disinstallazione completa di programmi, solo a mano | `debloat`, `purge` |
-| topbar | barra di riserva, spenta: la usa solo `CachyWin-Smooth.ps1 -Mode rollback` | `topbar` |
 
-Non si installano: `rtaskmgr-win32` (il gestore delle attività è Argus), `rust-shortcuts` (le scorciatoie le danno GlazeWM, Smooth e
+Non si installano: `topbar` (la barra è Smooth; nelle immagini fino alla v43 c'era, spenta), `rtaskmgr-win32` (il gestore delle attività è Argus), `rust-shortcuts` (le scorciatoie le danno GlazeWM, Smooth e
 `cachywin-shell`), `rust-explorer` (il gestore dei file è RustyFiles e quel componente cambia servizi di Windows).
 
 `C:\Program Files\CachyWin\bin\notepad.exe` è un collegamento fisico a `wintools.exe`: `notepad` funziona da Win+R e dal terminale.
@@ -20,7 +19,7 @@ Non si installano: `rtaskmgr-win32` (il gestore delle attività è Argus), `rust
 ## Installare, togliere, aggiornare
 
 - Primo accesso: `V36-AutoSetup.ps1` esegue `CachyWin-WinRust.ps1 -Install`, offline da `C:\Installers\Apps`.
-- `CachyWin-WinRust.ps1 -Remove` (elevato, dalla sessione dell'utente) toglie tutti i componenti. La barra la decide `CachyWin-Smooth.ps1`.
+- `CachyWin-WinRust.ps1 -Remove` (elevato, dalla sessione dell'utente) toglie tutti i componenti.
 - L'aggiornamento automatico di WinRust è spento e la manutenzione settimanale lo ricontrolla.
 - Versione nuova: confrontare l'hash con `manifest.txt` della release, mettere il file in
   `iso/assets/Installers/Apps/WinRust-<versione>.exe`, aggiornare versione e SHA-256 in `CachyWin-WinRust.ps1` e `iso/verify-v36.sh`.

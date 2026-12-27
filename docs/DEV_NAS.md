@@ -8,6 +8,25 @@ NAS senza cambiare abitudini:
 
 Cambia solo il collegamento: nessun file viene copiato o cancellato. Nella ISO non c'è alcun indirizzo di NAS.
 
+## Il NAS come copia principale
+
+| Cosa | Dove sta l'originale | Sul PC |
+| --- | --- | --- |
+| Codice | repository git sul NAS (Forgejo o un repository `--bare` in una cartella) | copia di lavoro, con `git push` a fine lavoro |
+| Codice, un solo PC | volume iSCSI | niente: si lavora sul volume |
+| Note di Obsidian | cartella condivisa del NAS ([NOTES.md](NOTES.md)) | niente: il vault si apre da lì |
+| Compilazioni, pacchetti scaricati | si rigenerano | disco locale |
+
+Per il codice è meglio git di una cartella SMB aperta direttamente: funziona anche senza rete e conserva la storia.
+Il NAS diventa l'unico originale, quindi **va copiato altrove**.
+
+```powershell
+git init --bare \\nas.local\dev\progetto.git          # una volta sola
+git remote add nas \\nas.local\dev\progetto.git; git push -u nas main
+```
+
+Se git risponde `dubious ownership`, seguire il comando `safe.directory` che propone, solo per quella cartella.
+
 ## Quale collegamento scegliere
 
 | | SMB (`\\nas\dev`) | iSCSI (il NAS appare come un disco) |
@@ -64,9 +83,8 @@ I nomi sono d'esempio.
 - **iSCSI**: se la versione installata non lo offre fra le impostazioni, usare SMB oppure un contenitore che pubblichi un target.
 - **Servizi utili per chi sviluppa**, come app Docker, ognuno con i dati in una cartella del NAS compresa nei backup:
   - **Forgejo**: repository git. `git remote add nas http://nas.local:3000/utente/progetto.git`;
-  - **Joplin Server**: sincronizzare le note. In alternativa Obsidian con Syncthing;
   - **Watchtower**: aggiorna da solo i contenitori. Meglio in modalità di solo avviso, per non trovarsi una versione nuova a sorpresa;
-  - **Syncthing**: la stessa app è già sul PC, spenta. Mai sincronizzare la cartella `.git` di un progetto aperto su due PC.
+  - **Syncthing**, solo se serve anche al telefono: gira sul NAS, la ISO non ha un client. Mai sincronizzare la cartella `.git` di un progetto aperto su due PC.
 - **Backup**: la cartella Dev sul NAS non rientra nel backup del PC. Farne una copia altrove.
 
 ## Provato

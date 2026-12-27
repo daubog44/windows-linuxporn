@@ -3,6 +3,22 @@
 Documentazione tecnica completa delle modifiche, degli script, delle chiavi di registro e dei benchmark verificati end-to-end in ambiente Proxmox/KVM (VM `9002`, installazione 100% offline con `link_down=1` e zero interazioni manuali).
 
 ---
+## v44 (in sviluppo) - una sola shell, programmi grafici sulla scheda più potente, Starship ovunque
+
+Nessuna ISO costruita. Prove su VM 9002 con i file nuovi sopra una netinstall v43: `orbit --verify` 80 controlli su 80. Orbit **0.44.2**.
+
+- **Una sola shell**: Smooth con `cachywin-shell`. Tolti i modi `explore` e `rollback` e la barra di WinRust, che `-Install` disinstalla se la
+  trova. Explorer si apre da solo se Smooth non parte.
+- **Syncthing tolto** da catalogo, Orbit, controlli e firewall. Le guide spiegano come tenere codice e note su un NAS (`docs/DEV_NAS.md`,
+  `docs/NOTES.md`); passi non provati con un NAS vero.
+- **GPU**: `CachyWin-GpuVulkan.ps1 -Preference on|off` assegna la scheda più potente ai programmi grafici. Attiva dal primo avvio, si spegne da
+  Orbit, *Ottimizzazioni*. Le scelte già fatte dall'utente restano. Serve solo con due schede: il guadagno non è misurato.
+- **Starship** in ogni console interattiva; `CACHYWIN_STARSHIP=0` lo spegne. Primo prompt: da 1308 a 1800 ms (mediane di 10 aperture).
+  Mostra anche utente (da amministratore o in SSH), rebase in corso e codice di errore.
+- **Kernel**: nessun tweak nuovo. I candidati erano già applicati (tabella in `docs/BASELINE_VS_STANDARD.md`).
+- **FluentInfo** non incluso: winget richiede un account Microsoft Entra per scaricare dallo Store.
+
+---
 ## v43 (2026-12-27) - Claude Code, dotfiles, UniGetUI come negozio, Vulkan
 
 Tre varianti costruite e provate con installazione pulita 100% offline su VM 9002 (regole 4 e 9): **ISO normale universale, golden

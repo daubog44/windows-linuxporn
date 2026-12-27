@@ -37,6 +37,6 @@ Serve un account, quindi sulla VM l'accesso non è stato provato.
 
 ## Se qualcosa non va
 
-- Barra assente: Ctrl+Maiusc+Esc, nuova attività, `explorer.exe`. Poi, da amministratore, `CachyWin-Smooth.ps1 -Mode explore`.
+- Barra assente: Ctrl+Maiusc+Esc, nuova attività, `explorer.exe`. Poi, da amministratore, `CachyWin-Smooth.ps1 -Mode hybrid` e nuovo accesso.
 - Schermo nero dopo un driver: modalità provvisoria, Gestione dispositivi, *Ripristina driver*.
 - Orbit, *Diagnostica*, prepara un rapporto da allegare.
