@@ -1,4 +1,4 @@
-# Servizi e attività pianificate (v42)
+# Servizi e attività pianificate (v43)
 
 Regola: si spegne solo ciò che su questa installazione non serve a nessuno, e mai ciò che serve a Windows Update, manutenzione dei
 componenti, Hyper-V, WSL2, Docker, stampa, Bluetooth, condivisioni SMB, audio, rete o anti-cheat. Tutto si può riaccendere.
@@ -37,6 +37,20 @@ Li applica `CachyWin-MemoryProfile.ps1` al primo avvio; il self-heal (dopo Windo
 | `ssh-agent` | `Start-Service ssh-agent` |
 | `ShellHWDetection` | solo AutoPlay: chiavette e dischi si montano comunque |
 | `WlanSvc` | automatico se il PC ha il Wi-Fi |
+
+## WSL si spegne da solo
+
+Con Docker, WSL tiene occupato circa 1 GB anche quando nessuno lo usa. Il task `CachyWin-WslIdle` controlla ogni 5 minuti e lo spegne dopo
+15 minuti di riposo. Non lo spegne se c'è un terminale WSL aperto o un programma Linux che non sia un servizio di base: container, database,
+compilazioni. Nel dubbio lo lascia acceso.
+
+| VM 9002, 4 GB | RAM usata |
+| --- | --- |
+| WSL acceso con Docker, nessun container | 2123 MB |
+| dopo lo spegnimento | 1146 MB |
+
+Tempi in Orbit, *Avvio e servizi*: 15 minuti, un'ora, mai. Subito: Orbit, *Sviluppo*, **Spegni WSL**. `autoMemoryReclaim=gradual` restituisce
+una parte della memoria anche mentre WSL è acceso.
 
 ## Tenuti di proposito
 

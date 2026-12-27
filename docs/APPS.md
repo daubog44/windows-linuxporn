@@ -1,4 +1,4 @@
-# App incluse (v42)
+# App incluse (v43)
 
 Una sola app per funzione, tutte installate senza rete al primo accesso. L'elenco vero è `iso/assets/windows/appstore-catalog.json`:
 ogni voce ha indirizzo ufficiale, dimensione e SHA-256, controllati quando si prepara la ISO, all'installazione e a ogni aggiornamento.
@@ -14,16 +14,21 @@ ogni voce ha indirizzo ufficiale, dimensione e SHA-256, controllati quando si pr
 | [PDFgear](https://www.pdfgear.com/) | 3.0.2 | Gratuito, proprietario | PDF | 140 | apertura di un PDF |
 | [LosslessCut](https://github.com/mifi/lossless-cut) | 3.70.2 | GPL-2.0 | Tagliare video senza ricodifica | 145 | apertura |
 | [LocalSend](https://localsend.org/) | 1.19.1 | Apache-2.0 | File fra dispositivi della rete locale | 19 | apertura; regole firewall |
-| [Upscayl](https://upscayl.org/) | 2.15.0 | AGPL-3.0 | Ingrandire immagini | 249 | apertura; **ingrandimento non provato**: serve una GPU con Vulkan |
-| [Filee](https://github.com/KnifeLemon/Filee) | 2.8.0 | MIT | Convertire file, anche dal tasto destro | 298 | apertura; motori ffmpeg e Ghostscript; Pandoc installato ma non provato a parte |
+| [Upscayl](https://upscayl.org/) | 2.15.0 | AGPL-3.0 | Ingrandire immagini | 249 | ingrandimento reale con Vulkan software ([GPU_VULKAN.md](GPU_VULKAN.md)) |
+| [Filee](https://github.com/KnifeLemon/Filee) | 2.8.0 | MIT | Convertire file, anche dal tasto destro | 298 | md in docx, odt, rtf e tex in docx con Pandoc, anche da un altro utente |
 | [Windows App Runtime](https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads) | 2.7.2 | Microsoft | Richiesto da Text Grab | 120 | installazione senza rete |
 | [Text Grab](https://github.com/TheJoeFin/Text-Grab) | 4.17.1 | MIT | Copiare testo dallo schermo (Win+Maiusc+T) | 182 | copia del testo in italiano |
 | [Krokiet](https://github.com/qarmin/czkawka) | 12.0.2 | GPL-3.0 | File doppi e immagini simili | 27 | apertura |
 | [FluentCleaner](https://github.com/builtbybel/FluentCleaner) | 26.12.26 | MIT | Pulizia a richiesta | 1 | apertura (versione Classic) |
 | [RustDesk](https://rustdesk.com/) | 1.5.5 | AGPL-3.0 | Assistenza remota | 26 | apertura |
-| [UniGetUI](https://github.com/Devolutions/UniGetUI) | 2027.1.0 | MIT | Interfaccia per winget, npm, pip, cargo | 40 | apertura; nessun avvio automatico |
-| [Obsidian](https://obsidian.md/) | 1.16.2 | Gratuito, proprietario | Note Markdown | 239 | apertura |
+| [UniGetUI](https://github.com/Devolutions/UniGetUI) | 2027.1.0 | MIT | **Il negozio**: winget, npm, pip, uv, cargo | 40 | ricerca (70 risultati da 5 gestori), installazione e rimozione di jq |
+| [Obsidian](https://obsidian.md/) | 1.16.2 | Gratuito, proprietario | Note Markdown | 239 | apertura del vault di esempio ([NOTES.md](NOTES.md)) |
 | [Syncthing](https://syncthing.net/) | 2.2.0 | MPL-2.0 | Sincronizzare cartelle | 14 | attivazione, pannello, spegnimento |
+| [Claude Code](https://claude.com/claude-code) | 2.1.358 | Proprietario | Assistente nel terminale ([guida](CLAUDE_CODE.md)) | 313 | avvio, plugin, `claude doctor`; senza accesso |
+| [RTK](https://github.com/rtk-ai/rtk) | 1.4.0 | Apache-2.0 | Accorcia l'output per Claude | 6 | hook e comandi |
+| [GitHub CLI](https://cli.github.com/) | 2.108.0 | MIT | `gh` | 15 | avvio |
+| [Vulkan Runtime](https://vulkan.lunarg.com/) | 1.4.370.0 | Apache-2.0 | Loader Vulkan e `vulkaninfo` | 18 | installazione senza rete |
+| [Mesa lavapipe](https://github.com/mmozeiko/build-mesa) | 26.3.3 | MIT | Vulkan senza GPU | 12 | Upscayl su VM senza GPU |
 
 Già presenti e confermate: Argus, DigUp, Helium, Zed, WezTerm, Oculante, GlazeWM, [WinRust](WINRUST.md) (Blocco note, ricerca, disco),
 Git, Node.js, Python e gli strumenti da riga di comando in Rust.
@@ -42,10 +47,18 @@ Git, Node.js, Python e gli strumenti da riga di comando in Rust.
 
 Le imposta `CachyWin-FileAssoc.ps1` per l'utente e per i nuovi account; il controllo è in `orbit --verify`.
 
+## Il negozio è UniGetUI
+
+Il Microsoft Store non c'è, e Orbit non ha più una pagina App Store. Per tutto ciò che non è incluso si usa **UniGetUI** (menu Start, oppure
+Orbit, *Aggiornamenti*). Contiene `pinget`, un client winget che funziona da solo: per questo WinGet di Microsoft (219 MB) non è nella ISO.
+Scoop non è incluso: UniGetUI lo riconosce se lo installi.
+
+I programmi della tabella si aggiornano da Orbit, *Aggiornamenti*, alla versione provata. **Ripristina** rimette quelli che mancano.
+
 ## Installate ma non configurate
 
-- **Obsidian**: si apre su "crea o apri una cartella di note".
-- **Syncthing**: spento. Si accende da Orbit, *Avvio e servizi*: parte a ogni accesso e apre il pannello su `127.0.0.1`. Occupa circa 58 MB.
+- **Obsidian**: apre un vault di esempio in `Documenti\Note`.
+- **Syncthing**: spento. Si accende da Orbit, *Avvio e servizi*: parte a ogni accesso e apre il pannello su `127.0.0.1`. Occupa da 58 a 112 MB.
 - **UniGetUI**: niente avvio automatico, icona residente, statistiche o aggiornamento da sé.
 - **RustDesk**: nessun accesso non presidiato finché non lo si attiva nell'app.
 - **Veeam Agent, Backrest e restic** non sono nella ISO: si installano da Orbit ([BACKUP.md](BACKUP.md)).
@@ -66,7 +79,8 @@ EarTrumpet, EcoPaste e Kopia non sono installati: volume e appunti li dà Smooth
 di Microsoft mancavano già nell'immagine di base; mancano anche **Orologio, Fotocamera e Registratore vocale**: LTSC non li contiene e
 sono distribuiti solo dallo Store.
 
-**FluentInfo non è incluso.** Esiste solo nel Microsoft Store (9N949BZL5KM2), senza un pacchetto da scaricare e verificare. Le
+**FluentInfo non è incluso.** Esiste solo nel Microsoft Store (9N949BZL5KM2), senza un pacchetto da scaricare e verificare: provati nella v43 pinget (non scarica dallo Store) e
+winget (chiede un account Microsoft Entra). Le
 informazioni su un file multimediale si leggono in Screenbox o LosslessCut.
 
 ## Aggiungere o aggiornare un'app
@@ -75,4 +89,4 @@ informazioni su un file multimediale si leggono in Screenbox o LosslessCut.
 2. `scripts/fetch-apps.sh` sull'host scarica e controlla i file in `/root/cachywin-apps`; `scripts/update-publish.sh index` aggiorna l'indice.
 3. Provarla sulla VM con `CachyWin-AppStore.ps1 -Setup -From <cartella>`.
 
-Sul PC, le versioni nuove arrivano col catalogo firmato ([UPDATES.md](UPDATES.md)) e si installano da Orbit, *App Store*.
+Sul PC, le versioni nuove arrivano col catalogo firmato ([UPDATES.md](UPDATES.md)) e si installano da Orbit, *Aggiornamenti*.

@@ -15,7 +15,7 @@ verificato, nessun account). Finche' non si configurano, `--verify` li segnala c
 
 ## Preparazione
 
-1. **Immagine**: Backup & App Store -> Livello 1 -> **Configura**. Si apre la procedura di Veeam:
+1. **Immagine**: Backup -> Livello 1 -> **Configura**. Si apre la procedura di Veeam:
    - disco USB o NAS: *Entire computer*;
    - NAS: indicare `\\nas\condivisione\cartella` con utente e password; la cartella deve gia' esistere;
    - secondo disco **interno**: Veeam rifiuta *Entire computer*; scegliere *Volume level backup* e spuntare *Operating system*;
@@ -47,7 +47,7 @@ in Backrest (cartelle, esclusioni, conservazione, repository) vale quindi anche 
 - **Lasciare disattivata la pianificazione dentro Backrest**: funzionerebbe solo mentre e' acceso.
 - Il task gira elevato (serve a VSS), quindi rifiuta le opzioni che farebbero eseguire altri programmi (`--password-command`, `-o`, hook,
   `rclone:`). Questi casi si usano solo da Backrest.
-- Backrest 1.15.1 richiede restic 0.20.0: l'App Store li installa e li aggiorna insieme in `C:\Program Files\Backrest`. Backrest e' GPL-3.0
+- Backrest 1.15.1 richiede restic 0.20.0: Orbit li installa e li aggiorna insieme in `C:\Program Files\Backrest`. Backrest e' GPL-3.0
   (licenza copiata accanto all'eseguibile), restic BSD-2-Clause; vengono scaricati dai siti ufficiali, non sono nella ISO.
 - La password del repository e' in chiaro in `config.json`, leggibile dall'utente e dagli amministratori: e' il funzionamento di Backrest.
 
@@ -76,7 +76,7 @@ Backrest risponde 2 secondi dopo il clic. Il browser non e' compreso.
 
 - **Backrest Backup** -> piano `documenti` -> copia -> *Snapshot Browser* -> file -> Restore. Oppure `-RestoreFiles -To C:\Recupero`: tutto in una cartella nuova,
   senza mai sovrascrivere gli originali.
-- Da un PC nuovo: installare Backrest dall'App Store, poi **Configura** con la stessa destinazione e la stessa password: riconosce il
+- Da un PC nuovo: installare Backrest da Orbit, poi **Configura** con la stessa destinazione e la stessa password: riconosce il
   repository esistente. Senza CachyWin basta `restic.exe -r <cartella> restore latest --target <cartella>`.
 
 ## Provare il ripristino
@@ -112,7 +112,7 @@ Su VM 9002 (UEFI, Secure Boot, `LicenseStatus=1` anche dopo il ripristino):
 - **Backrest non si spegne durante il lavoro**: con *Backrest Stop* a meta' backup e' rimasto acceso altri 80 s, fino alla fine. Con timeout di un
   minuto e un ripristino di quasi tre, e' rimasto acceso fino alla fine e si e' spento da solo 62 s dopo. Prune e check usano lo stesso
   controllo, ma non sono stati provati uno per uno.
-- Installazione dall'App Store (5 s) e *Rimuovi*: copie e configurazione restano.
+- Installazione da Orbit (5 s) e *Rimuovi*: copie e configurazione restano.
 
 La Recovery ISO della VM **non aveva la rete** (driver VirtIO): **su un PC vero avviare dalla chiavetta e aprire la cartella del NAS con utente
 e password prima di affidarsi al NAS**.
@@ -136,7 +136,7 @@ versione centrale: ha senso con piu' PC, un NAS o VM Proxmox da proteggere da un
 - Consiglio: VM dedicata con il repository su un disco diverso da quello delle VM protette; mai sul PC che deve proteggere.
 - Percorso: installare VBR nella VM, aggiungere l'host Proxmox, creare un *protection group* con i PC: gli agent li distribuisce lui. Un PC
   con il job locale di Agent Free va prima liberato da quel job.
-- Nell'App Store e' una scheda con il collegamento, non un'installazione: **non e' stata provata in questo progetto**. Versioni di
+- Nel catalogo e' una scheda con il collegamento, non un'installazione: **non e' stata provata in questo progetto**. Versioni di
   Windows Server e risorse minime: controllarle sulla pagina dei requisiti Veeam. Non e' confermato se nella Community Edition tre PC
   contino come un workload, come nelle licenze a pagamento.
 
@@ -148,9 +148,9 @@ Fonti: [Community Edition](https://www.veeam.com/products/free/backup-recovery.h
 | Strumento | Esito |
 |---|---|
 | **Veeam Agent Free** | scelto: ripristino bare-metal completo, anche su hardware diverso, gratis e senza account |
-| **UrBackup** (AGPL) | nell'App Store come alternativa open source: richiede un server (NAS, Proxmox o Windows) |
-| **Hasleo Free** | nell'App Store come opzione semplice, non consigliata: ripristino su hardware diverso solo a pagamento |
+| **UrBackup** (AGPL) | nel catalogo come alternativa open source: richiede un server (NAS, Proxmox o Windows) |
+| **Hasleo Free** | nel catalogo come opzione semplice, non consigliata: ripristino su hardware diverso solo a pagamento |
 | Veeam Backup & Replication CE | per gestire piu' macchine da un server (sezione sopra): troppo pesante per un solo PC |
 | Macrium, AOMEI, EaseUS, backup immagine di Windows | esclusi: niente piu' edizione gratuita adeguata, funzioni bloccate o abbandonato da Microsoft |
 | **restic + Backrest** (BSD-2 / GPL-3.0) | scelti: cifrati, deduplicati, interfaccia web, repository leggibile anche con il solo restic |
-| Kopia | alternativa valida, provata all'inizio della v41: interfaccia desktop invece che web. Non e' nell'App Store |
+| Kopia | alternativa valida, provata all'inizio della v41: interfaccia desktop invece che web. Non e' nel catalogo |

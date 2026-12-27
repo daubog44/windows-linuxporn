@@ -58,5 +58,5 @@ Per spegnerlo, togli il blocco `hooks` da `settings.json`. Il servizio `rtk-prox
 - `claude` non trovato: apri un terminale nuovo; se manca davvero, Orbit, *Aggiornamenti*, **Ripristina**.
 - Tornare alla configurazione di partenza: `CachyWin-Dotfiles.ps1 -Apply -Only claude` (prima salva la tua).
 
-Rust non è incluso: Orbit, *Sviluppo*, **Installa Rust** lo mette con rustup. `sccache` c'è già ed è impostato in `~\.cargo\config.toml`.
+Rust non è incluso: Orbit, *Sviluppo*, voce **Rust**, lo mette con rustup. `sccache` c'è già ed è impostato in `~\.cargo\config.toml`.
 GitHub: `gh auth login`.

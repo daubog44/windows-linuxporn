@@ -78,4 +78,4 @@ Le combinazioni di GlazeWM si cambiano in `%USERPROFILE%\.glzr\glazewm\config.ya
 | Ctrl+Maiusc+Z | Ingrandisce il riquadro |
 | Ctrl+Maiusc+W | Chiude il riquadro |
 | Ctrl+Maiusc+T | Nuova scheda |
-| Ctrl+Maiusc+L | Menu delle shell |
+| Ctrl+Maiusc+L | Menu: PowerShell, Claude Code, cmd, WSL |

@@ -1,4 +1,4 @@
-# Barra e scrivania (v42)
+# Barra e scrivania (v43)
 
 La barra di sistema è **Smooth** 0.5.0 (GPL-3.0, [sorgenti](https://github.com/fursonek/smooth)), al posto della barra di WinRust.
 La sessione la tiene `cachywin-shell`, un piccolo programma nostro, al posto di Explorer.
@@ -61,6 +61,30 @@ amministratore, elimina (nel Cestino).
 
 - **Notifiche di Windows**: il servizio è spento da tempo (Orbit, *Notifiche push*). Un programma che aspetta la conferma di una
   notifica può bloccarsi: succedeva a Text Grab, che ora è configurato per non inviarne.
+
+## Temi e sfondi
+
+Dieci temi in Orbit, *Aspetto*: Fluent Dark + vetro (predefinito, applicato al primo avvio), Liquid Glass, Catppuccin Mocha e Macchiato, Rosé
+Pine, Aurora, Brace, Tokyo Night, Minimal, Fluent chiaro. Quattordici sfondi 4K originali. **Colori dal tuo sfondo** ricava accento e sfondo
+dall'immagine sul desktop in circa 2 secondi e non lascia processi accesi. File di configurazione: [dotfiles](../dotfiles/README.md).
+
+Non inclusi: sfondi animati (Lively costa memoria e GPU; si installa da UniGetUI), pacchetti di icone e cursori, loghi di avvio (richiedono di
+modificare file firmati da Microsoft).
+
+## Consumo di `cachywin-shell`
+
+Dalla 0.4.2 aspetta gli eventi invece di ricontrollare ogni 1,5 secondi. A riposo, 60 secondi su VM 9002:
+
+| | 0.4.1 | 0.4.2 |
+| --- | --- | --- |
+| cicli di CPU | 163,3 milioni | 50,1 milioni |
+| tempo di CPU | 78 ms | 0 ms |
+| letture di file | 42 | 2 |
+| errori di pagina | 7216 | 1085 |
+| memoria privata residente | 2284 KB | 2528 KB |
+
+Un tema chiude Smooth apposta: dalla 0.4.2 non conta come crash e la barra torna in circa 0,1 s. Prima, qualche tema di fila faceva passare a
+Explorer.
 
 ## Starship
 

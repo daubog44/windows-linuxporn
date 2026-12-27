@@ -18,7 +18,7 @@ L'elenco esatto è `appconfig/files.json`. Temi e sfondi: `iso/assets/windows/th
 
 ## Uso
 
-Da Orbit, *Temi*, oppure:
+Da Orbit, *Aspetto*, oppure:
 
 ```powershell
 cd 'C:\Program Files\CachyWin'

@@ -1,6 +1,6 @@
 # Scheda video e Vulkan
 
-Vulkan serve a Upscayl e a molti giochi. Orbit, *Scheda video*, dice se c'è, quale scheda lo offre e prova Upscayl davvero.
+Vulkan serve a Upscayl e a molti giochi. Orbit, *GPU e Vulkan*, dice se c'è, quale scheda lo offre e prova Upscayl davvero.
 
 ## Cosa succede da solo
 

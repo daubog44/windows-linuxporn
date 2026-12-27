@@ -1,4 +1,4 @@
-# Aggiornamenti di CachyWin (v42)
+# Aggiornamenti di CachyWin (v43)
 
 Orbit scarica e applica da solo le versioni nuove dei componenti CachyWin, senza reinstallare la ISO.
 Non sostituisce Windows Update e **non tocca mai la parte licenza/OEM**: ogni percorso che le somiglia viene rifiutato
@@ -6,7 +6,7 @@ sia da chi pubblica (`update-publish.sh`) sia da chi installa (`src/update.rs`).
 
 ## Uso
 
-Orbit: pagina **App e aggiornamenti** (Controlla, Applica, Annulla l'ultimo). La pagina iniziale mostra se c'e' qualcosa in attesa.
+Orbit: pagina **Aggiornamenti** (Controlla, Applica, Annulla l'ultimo). La pagina iniziale mostra se c'e' qualcosa in attesa.
 
 ```
 orbit --check-updates                 0 = aggiornato, 10 = aggiornamenti disponibili, 1 = errore, 2 = uso errato
@@ -46,7 +46,7 @@ La cartella e' scrivibile solo da SYSTEM e Administrators.
 
 L'indice e' `scripts/update-components.json`: Orbit, la sua copia
 `cachywin-control.exe` (stesso file, per collegamenti e script vecchi), Shell, Optimizer, script, modelli di configurazione, temi e sfondi,
-policy, catalogo App Store.
+policy, catalogo dei programmi inclusi.
 I driver non ci sono perche' il payload non ne contiene di versionati: basta aggiungere un componente `zip`.
 Tipi come `msi` vengono solo mostrati, mai eseguiti.
 
@@ -62,13 +62,19 @@ SHA-256 di ognuna, Smooth compreso. Quando il catalogo cambia, Orbit mostra le a
 CachyWin-AppStore.ps1 -List                     stato di ogni app
 CachyWin-AppStore.ps1 -Install <id>             installa o aggiorna una sola app
 CachyWin-AppStore.ps1 -Update                   aggiorna quelle installate
+CachyWin-AppStore.ps1 -Restore                  riscarica i programmi inclusi che mancano
 CachyWin-AppStore.ps1 -Setup -From <cartella>   installazione offline (primo accesso)
 ```
 
 ## Da v41 a v42
 
 L'updater della v41 installa Orbit, gli script, i temi e il catalogo nuovi. **Non** cambia la barra e non installa le app: si fanno da Orbit,
-*App Store* (Smooth, poi le altre) e poi *Barra e scrivania*. I file di configurazione mai modificati si rinnovano, gli altri restano.
+*Aggiornamenti* (Smooth, poi le altre) e poi *Barra e scrivania*. I file di configurazione mai modificati si rinnovano, gli altri restano.
+
+## Da v42 a v43
+
+L'updater installa Orbit, la shell, gli script, i temi e il catalogo. Poi Orbit, *Aggiornamenti*, **Ripristina** scarica i programmi nuovi (Claude
+Code, RTK, gh, Vulkan). Il task che spegne WSL e il ripiego Vulkan si attivano alla prima manutenzione settimanale.
 
 ## Pubblicare
 
