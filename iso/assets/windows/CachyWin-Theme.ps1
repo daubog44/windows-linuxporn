@@ -1,13 +1,14 @@
-# CachyWin v42 - temi della scrivania: un preset colora insieme Smooth, GlazeWM, Windows, sfondo, WezTerm, Zed e Orbit.
+# CachyWin v43 - temi della scrivania: un preset colora insieme Smooth, GlazeWM, Windows, sfondo, WezTerm, Zed e Orbit.
 #   -Apply <id|file>            applica; -Only smooth,windows... per farlo solo su alcune parti
 #   -List                       temi disponibili (quello attivo ha l'asterisco)
+#   -FromWallpaper [immagine]   ricava i colori dallo sfondo attuale (o da un'immagine) e applica il tema "Dal mio sfondo"
 #   -Save <nome>                salva come tema lo stato attuale (accento, sfondo, barra, bordi)
 #   -Export <id> -To <file>     tema in un file solo, con lo sfondo dentro
 #   -Import <file>              aggiunge un tema esportato
 #   -Delete <id>                solo i temi dell'utente
 # Temi del sistema: themes\ accanto allo script; dell'utente: %LOCALAPPDATA%\CachyWin\themes. Attivo: ...\CachyWin\theme.json.
 # Cambia solo le chiavi del tema: il resto dei file di configurazione resta com'e'. Senza permessi di amministratore.
-param([string]$Apply, [string[]]$Only, [switch]$List, [string]$Save, [string]$Export, [string]$To, [string]$Import, [string]$Delete)
+param([string]$Apply, [string[]]$Only, [switch]$List, [string]$Save, [string]$Export, [string]$To, [string]$Import, [string]$Delete, [switch]$FromWallpaper, [Parameter(Position = 0)][string]$Image)
 $ErrorActionPreference = 'Stop'
 $sys = Join-Path $PSScriptRoot 'themes'
 $wall = Join-Path $PSScriptRoot 'wallpapers'
@@ -88,7 +89,8 @@ function Invoke-Part([string]$part, $t) {
       if (-not $ok) { return 'non configurato' }
       # legge il file solo all'avvio: cachywin-shell lo fa ripartire subito
       $sm = Get-Process smooth -EA SilentlyContinue | Where-Object SessionId -eq (Get-Process -Id $PID).SessionId
-      if ($sm) { $sm | Stop-Process -Force; if (-not (Get-Process cachywin-shell -EA SilentlyContinue)) { Start-Process $sm[0].Path } }
+      # la nota dice alla shell che non e' un crash: senza, qualche tema di fila la farebbe passare a Explorer
+      if ($sm) { Write-Text (Join-Path $env:LOCALAPPDATA 'CachyWin\smooth-reload') ''; $sm | Stop-Process -Force; if (-not (Get-Process cachywin-shell -EA SilentlyContinue)) { Start-Process $sm[0].Path } }
     }
     'glazewm' {
       $ok = Edit-File $f.glazewm { param($s)
@@ -128,8 +130,50 @@ function Invoke-Part([string]$part, $t) {
     }
   }
 }
+function ConvertTo-Hex([double]$h, [double]$s, [double]$l) {   # HSL (0-360, 0-1, 0-1) -> #rrggbb
+  $a = $s * [math]::Min($l, 1 - $l)
+  '#' + ((0, 8, 4 | ForEach-Object { $k = ($_ + $h / 30) % 12; [int][math]::Round(255 * ($l - $a * [math]::Max(-1, [math]::Min([math]::Min($k - 3, 9 - $k), 1)))) } | ForEach-Object { $_.ToString('x2') }) -join '')
+}
+function Get-Luma([string]$c) { $v = 1, 3, 5 | ForEach-Object { $x = [Convert]::ToInt32($c.Substring($_, 2), 16) / 255; if ($x -le 0.03928) { $x / 12.92 } else { [math]::Pow(($x + 0.055) / 1.055, 2.4) } }; 0.2126 * $v[0] + 0.7152 * $v[1] + 0.0722 * $v[2] }
+# Colori da un'immagine: la tinta che pesa di piu' (saturazione per area) diventa l'accento, schiarita finche' si legge bene sullo
+# sfondo scuro (contrasto 5:1); la seconda tinta lontana almeno 40 gradi va al prompt. Si calcola una volta, senza processi accesi.
+function Get-Palette([string]$file) {
+  Add-Type -AssemblyName System.Drawing
+  $img = [Drawing.Image]::FromFile($file); $b = New-Object Drawing.Bitmap 48, 27
+  try { $g = [Drawing.Graphics]::FromImage($b); $g.InterpolationMode = 'HighQualityBilinear'; $g.DrawImage($img, 0, 0, 48, 27); $g.Dispose() } finally { $img.Dispose() }
+  $w = New-Object 'double[]' 24; $sat = New-Object 'double[]' 24; $vx = New-Object 'double[]' 24; $vy = New-Object 'double[]' 24; $all = 0.0
+  for ($y = 0; $y -lt 27; $y++) { for ($x = 0; $x -lt 48; $x++) {
+    $c = $b.GetPixel($x, $y); $s = $c.GetSaturation(); $l = $c.GetBrightness(); $k = $s * (1 - [math]::Abs(2 * $l - 1)) + 0.0001
+    $i = [int][math]::Floor($c.GetHue() / 15) % 24; $w[$i] += $k; $sat[$i] += $s * $k; $all += $k; $q = $c.GetHue() * [math]::PI / 180; $vx[$i] += $k * [math]::Cos($q); $vy[$i] += $k * [math]::Sin($q)
+  } }
+  $b.Dispose()
+  # somma con le tinte vicine: una sfumatura non si divide in due
+  $n = 0..23 | ForEach-Object { $w[$_] + 0.6 * ($w[($_ + 1) % 24] + $w[($_ + 23) % 24]) }
+  $first = 0..23 | Sort-Object { - $n[$_] } | Select-Object -First 1
+  $second = 0..23 | Where-Object { $d = [math]::Abs($_ - $first); [math]::Min($d, 24 - $d) -ge 3 } | Sort-Object { - $n[$_] } | Select-Object -First 1
+  $gray = $all / (48 * 27) -lt 0.03   # immagine quasi in bianco e nero
+  $hue = { param($i) $a = $i, (($i + 1) % 24), (($i + 23) % 24); $x = 0.0; $y = 0.0; foreach ($j in $a) { $x += $vx[$j]; $y += $vy[$j] }; ([math]::Atan2($y, $x) * 180 / [math]::PI + 360) % 360 }
+  $h1 = & $hue $first; $h2 = if ($n[$second] -gt 0.08 * $all) { & $hue $second } else { ($h1 + 45) % 360 }
+  $sa = if ($gray) { 0.0 } else { [math]::Max(0.6, [math]::Min(0.88, 1.15 * $sat[$first] / $w[$first])) }
+  $bg = ConvertTo-Hex $h1 ([math]::Min(0.32, $sa * 0.5)) 0.085
+  $up = { param($h, $s) $l = 0.62; do { $c = ConvertTo-Hex $h $s $l; $ok = ((Get-Luma $c) + 0.05) / ((Get-Luma $bg) + 0.05) -ge 5; $l += 0.03 } until ($ok -or $l -gt 0.9); $c }
+  [pscustomobject]@{ background = $bg; first = & $up $h1 $sa; second = & $up $h2 $sa }
+}
 try {
   $null = New-Item -ItemType Directory -Force $own
+  if ($FromWallpaper) {
+    $w = if ($Image) { (Resolve-Path -LiteralPath $Image).ProviderPath } else { (Get-ItemProperty 'HKCU:\Control Panel\Desktop').WallPaper }
+    if (-not $w -or -not (Test-Path -LiteralPath $w)) { throw 'nessuno sfondo da cui prendere i colori' }
+    $ext = [IO.Path]::GetExtension($w).ToLowerInvariant(); if ($ext -notin '.jpg', '.jpeg', '.png', '.bmp') { throw 'lo sfondo deve essere jpg, png o bmp' }
+    $c = Get-Palette $w
+    $t = Read-Theme (Join-Path $sys 'fluent-vetro.json')
+    $t.id = 'dal-mio-sfondo'; $t.name = 'Dal mio sfondo'; $t.description = 'Colori ricavati dallo sfondo'
+    $t.accent = $c.first; $t.background = $c.background; $t.starship.first = $c.first; $t.starship.second = $c.second
+    if ((Split-Path $w) -eq $wall) { $t.wallpaper = Split-Path $w -Leaf }
+    else { $t.wallpaper = "dal-mio-sfondo$ext"; $dst = Join-Path $own $t.wallpaper; if ($w -ne $dst) { Copy-Item -LiteralPath $w $dst -Force } }
+    Write-Text (Join-Path $own 'dal-mio-sfondo.json') ($t | ConvertTo-Json -Depth 5)
+    $Apply = 'dal-mio-sfondo'
+  }
   if ($Apply) {
     $t = Read-Theme (Find-Theme $Apply)
     $bad = @(); $notes = @()

@@ -1,0 +1,31 @@
+{
+  "id": "catppuccin-macchiato",
+  "name": "Catppuccin Macchiato",
+  "description": "Pastello piu' morbido, accento azzurro",
+  "dark": true,
+  "accent": "#8aadf4",
+  "background": "#24273a",
+  "transparency": true,
+  "wallpaper": "macchiato-monti.jpg",
+  "smooth": {
+    "glass": "live",
+    "tint": 0.62
+  },
+  "glazewm": {
+    "border": true,
+    "gap": 8
+  },
+  "wezterm": {
+    "scheme": "Catppuccin Macchiato",
+    "opacity": 0.93,
+    "backdrop": "Acrylic"
+  },
+  "zed": {
+    "dark": "Catppuccin Macchiato - No Italics",
+    "light": "Catppuccin Latte - No Italics"
+  },
+  "starship": {
+    "first": "#8aadf4",
+    "second": "#f5bde6"
+  }
+}

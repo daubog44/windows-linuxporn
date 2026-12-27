@@ -1,0 +1,31 @@
+{
+  "id": "catppuccin-mocha",
+  "name": "Catppuccin Mocha",
+  "description": "Pastello su blu notte, accento malva",
+  "dark": true,
+  "accent": "#cba6f7",
+  "background": "#1e1e2e",
+  "transparency": true,
+  "wallpaper": "mocha-malva.jpg",
+  "smooth": {
+    "glass": "live",
+    "tint": 0.66
+  },
+  "glazewm": {
+    "border": true,
+    "gap": 8
+  },
+  "wezterm": {
+    "scheme": "Catppuccin Mocha",
+    "opacity": 0.93,
+    "backdrop": "Acrylic"
+  },
+  "zed": {
+    "dark": "Catppuccin Mocha - No Italics",
+    "light": "Catppuccin Latte - No Italics"
+  },
+  "starship": {
+    "first": "#cba6f7",
+    "second": "#89b4fa"
+  }
+}

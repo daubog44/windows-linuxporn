@@ -60,21 +60,25 @@ foreach ($prof in Get-ChildItem 'C:\Users' -Directory -EA SilentlyContinue) {
 $targets = @('C:\Users\Default') + @(Get-ChildItem 'C:\Users' -Directory -Force -EA SilentlyContinue |
   Where-Object { $_.Name -notin @('Public','Default','Default User','All Users') -and (Test-Path (Join-Path $_.FullName 'NTUSER.DAT')) } |
   ForEach-Object FullName) | Where-Object { Test-Path $_ } | Select-Object -Unique
+$map = @((Get-Content "$cfgDir\files.json" -Raw -Encoding UTF8 | ConvertFrom-Json).files)
 foreach ($tp in $targets) {
-  Copy-Template 'zed-settings.json'   (Join-Path $tp 'AppData\Roaming\Zed\settings.json')
-  Copy-Template 'wezterm.lua'         (Join-Path $tp '.wezterm.lua')
-  Copy-Template 'starship.toml'       (Join-Path $tp '.config\starship.toml')
-  Copy-Template 'smooth-config.toml'  (Join-Path $tp 'AppData\Local\Smooth\config.toml')
-  Copy-Template 'rustyfiles-settings.toml' (Join-Path $tp 'AppData\Roaming\rustyfiles\settings.toml')
-  Copy-Template 'filee-settings.json' (Join-Path $tp 'AppData\Roaming\Filee\settings.json')
-  Copy-Template 'glazewm-config.yaml' (Join-Path $tp '.glzr\glazewm\config.yaml')
-  Copy-Template 'powershell-profile.ps1' (Join-Path $tp 'Documents\WindowsPowerShell\profile.ps1')
+  foreach ($m in $map) { Copy-Template $m.from (Join-Path $tp $m.to) }
   # Claude Code (docs/CLAUDE_CODE.md): solo se l'utente non ha ancora impostazioni o istruzioni sue. Nessun accesso incluso
   $cl = Join-Path $tp '.claude'
   if (-not (Test-Path "$cl\settings.json") -and -not (Test-Path "$cl\CLAUDE.md") -and (Test-Path "$cfgDir\claude")) {
     $null = New-Item -ItemType Directory -Force $cl
     Copy-Item "$cfgDir\claude\*" $cl -Recurse -Force; $res.filesWritten++
   } else { $res.filesKept++ }
+  # Obsidian: un vault di esempio (docs/NOTES.md), solo alla prima installazione. Obsidian lo apre da solo per l'utente che installa
+  $vault = Join-Path $tp 'Documents\Note'
+  if ($Install -and (Test-Path "$cfgDir\notes") -and -not (Test-Path $vault)) {
+    $null = New-Item -ItemType Directory -Force $vault; Copy-Item "$cfgDir\notes\*" $vault -Recurse -Force; $res.filesWritten++
+    $ob = Join-Path $tp 'AppData\Roaming\obsidian\obsidian.json'
+    if ($tp -eq $env:USERPROFILE -and -not (Test-Path $ob)) {
+      $null = New-Item -ItemType Directory -Force (Split-Path $ob)
+      [IO.File]::WriteAllText($ob, (@{ vaults = @{ 'cachywin00000001' = @{ path = $vault; ts = [DateTimeOffset]::Now.ToUnixTimeMilliseconds(); open = $true } } } | ConvertTo-Json -Depth 4 -Compress))
+    }
+  }
   # WSL: rende a Windows la memoria che Linux non usa piu'. Si aggiunge solo se la voce manca
   $wc = Join-Path $tp '.wslconfig'
   if ((Test-Path $wc) -and ($w = [IO.File]::ReadAllText($wc)) -notmatch '(?mi)^\s*autoMemoryReclaim\s*=') {

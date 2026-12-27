@@ -1,0 +1,16 @@
+{
+  "comment": "File di configurazione dei programmi: modello in appconfig, posto nel profilo dell'utente. Lo leggono CachyWin-AppConfig.ps1 e CachyWin-Dotfiles.ps1.",
+  "files": [
+    { "app": "zed", "from": "zed-settings.json", "to": "AppData\\Roaming\\Zed\\settings.json" },
+    { "app": "zed", "from": "zed-themes\\catppuccin.json", "to": "AppData\\Roaming\\Zed\\themes\\catppuccin.json" },
+    { "app": "zed", "from": "zed-themes\\rose-pine.json", "to": "AppData\\Roaming\\Zed\\themes\\rose-pine.json" },
+    { "app": "zed", "from": "zed-themes\\rose-pine-moon.json", "to": "AppData\\Roaming\\Zed\\themes\\rose-pine-moon.json" },
+    { "app": "wezterm", "from": "wezterm.lua", "to": ".wezterm.lua" },
+    { "app": "starship", "from": "starship.toml", "to": ".config\\starship.toml" },
+    { "app": "smooth", "from": "smooth-config.toml", "to": "AppData\\Local\\Smooth\\config.toml" },
+    { "app": "rustyfiles", "from": "rustyfiles-settings.toml", "to": "AppData\\Roaming\\rustyfiles\\settings.toml" },
+    { "app": "filee", "from": "filee-settings.json", "to": "AppData\\Roaming\\Filee\\settings.json" },
+    { "app": "glazewm", "from": "glazewm-config.yaml", "to": ".glzr\\glazewm\\config.yaml" },
+    { "app": "powershell", "from": "powershell-profile.ps1", "to": "Documents\\WindowsPowerShell\\profile.ps1" }
+  ]
+}

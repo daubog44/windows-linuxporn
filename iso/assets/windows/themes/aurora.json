@@ -1,0 +1,31 @@
+{
+  "id": "aurora",
+  "name": "Aurora",
+  "description": "Vivace: verde e viola sul buio, vetro leggero",
+  "dark": true,
+  "accent": "#5eead4",
+  "background": "#0b1020",
+  "transparency": true,
+  "wallpaper": "aurora.jpg",
+  "smooth": {
+    "glass": "live",
+    "tint": 0.42
+  },
+  "glazewm": {
+    "border": true,
+    "gap": 10
+  },
+  "wezterm": {
+    "scheme": "Catppuccin Mocha",
+    "opacity": 0.86,
+    "backdrop": "Acrylic"
+  },
+  "zed": {
+    "dark": "One Dark",
+    "light": "One Light"
+  },
+  "starship": {
+    "first": "#5eead4",
+    "second": "#c084fc"
+  }
+}

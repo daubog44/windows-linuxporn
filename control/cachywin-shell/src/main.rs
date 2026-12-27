@@ -159,6 +159,13 @@ fn show_taskbar() {
 }
 
 /// Whether one more start is allowed after the bar went away. `alive`: how long it had been up.
+/// A theme change closes Smooth on purpose, so that it reads its settings again, and leaves a note: not a crash. One note, one
+/// restart; an old note (a theme applied without this shell) counts for nothing.
+fn asked(note: &std::path::Path) -> bool {
+    let fresh = note.metadata().and_then(|m| m.modified()).is_ok_and(|t| t.elapsed().map_or(true, |age| age < Duration::from_secs(30)));
+    std::fs::remove_file(note).is_ok() && fresh
+}
+
 fn retry(restarts: &mut u32, alive: Duration) -> bool {
     if alive >= STABLE {
         *restarts = 0;
@@ -184,6 +191,7 @@ fn main() {
         apps::listen(system32("ShellAppRuntime.exe"));
         start(&bar);
         let mut restarts = 0;
+        let reload = PathBuf::from(env::var_os("LOCALAPPDATA").unwrap_or_default()).join(r"CachyWin\smooth-reload");
         let mut hosted = false;
         let mut up = wait_bar(START_WAIT);
         loop {
@@ -211,11 +219,12 @@ fn main() {
                     }
                 }
                 drop(bar_watch);
-                if !retry(&mut restarts, since.elapsed()) {
+                let asked = asked(&reload); // its guard was closed too: nothing to wait for
+                if !asked && !retry(&mut restarts, since.elapsed()) {
                     explorer("smooth kept closing");
                     break;
                 }
-                if wait_bar(SETTLE) {
+                if !asked && wait_bar(SETTLE) {
                     up = true; // its guard was faster
                     continue;
                 }
@@ -248,6 +257,19 @@ mod tests {
             assert!(retry(&mut r, Duration::from_secs(5)));
         }
         assert!(!retry(&mut r, Duration::from_secs(5)));
+    }
+
+    #[test]
+    fn a_requested_restart_is_not_a_crash() {
+        let f = env::temp_dir().join(format!("cachywin-shell-note-{}", std::process::id()));
+        assert!(!asked(&f));
+        std::fs::write(&f, "").unwrap();
+        assert!(asked(&f));
+        assert!(!asked(&f), "one note, one restart");
+        let old = std::fs::File::create(&f).unwrap();
+        old.set_modified(std::time::SystemTime::now() - Duration::from_secs(60)).unwrap();
+        drop(old);
+        assert!(!asked(&f) && !f.exists());
     }
 
     #[test]

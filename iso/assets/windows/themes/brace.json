@@ -1,0 +1,31 @@
+{
+  "id": "brace",
+  "name": "Brace",
+  "description": "Caldo: arancio e rosso scuro",
+  "dark": true,
+  "accent": "#fb923c",
+  "background": "#17100e",
+  "transparency": true,
+  "wallpaper": "brace.jpg",
+  "smooth": {
+    "glass": "live",
+    "tint": 0.6
+  },
+  "glazewm": {
+    "border": true,
+    "gap": 6
+  },
+  "wezterm": {
+    "scheme": "Gruvbox Dark (Gogh)",
+    "opacity": 0.94,
+    "backdrop": "Acrylic"
+  },
+  "zed": {
+    "dark": "Gruvbox Dark Hard",
+    "light": "Gruvbox Light"
+  },
+  "starship": {
+    "first": "#fb923c",
+    "second": "#f87171"
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "id": "rose-pine",
+  "name": "Rosé Pine",
+  "description": "Pino, oro e rosa su viola scurissimo",
+  "dark": true,
+  "accent": "#ebbcba",
+  "background": "#191724",
+  "transparency": true,
+  "wallpaper": "rosa-pino.jpg",
+  "smooth": {
+    "glass": "live",
+    "tint": 0.66
+  },
+  "glazewm": {
+    "border": true,
+    "gap": 8
+  },
+  "wezterm": {
+    "scheme": "rose-pine",
+    "opacity": 0.94,
+    "backdrop": "Acrylic"
+  },
+  "zed": {
+    "dark": "Rosé Pine",
+    "light": "One Light"
+  },
+  "starship": {
+    "first": "#ebbcba",
+    "second": "#9ccfd8"
+  }
+}
