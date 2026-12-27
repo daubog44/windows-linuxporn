@@ -2,31 +2,31 @@
  "components": [
   {
    "id": "orbit",
-   "version": "0.43.0",
+   "version": "0.44.0",
    "files": [
     {
      "path": "orbit.exe",
-     "sha256": "5eae83dce277a04ecc71b67f530d0f857e491fda8f2471cf1afc194dcf36cef8"
+     "sha256": "df0ddc958adc511ac93e101a542ea778475e9eae37a51d06955e13d3bad170d5"
     }
    ]
   },
   {
    "id": "cachywin-control",
-   "version": "0.43.0",
+   "version": "0.44.0",
    "files": [
     {
      "path": "cachywin-control.exe",
-     "sha256": "5eae83dce277a04ecc71b67f530d0f857e491fda8f2471cf1afc194dcf36cef8"
+     "sha256": "df0ddc958adc511ac93e101a542ea778475e9eae37a51d06955e13d3bad170d5"
     }
    ]
   },
   {
    "id": "cachywin-shell",
-   "version": "0.4.1",
+   "version": "0.4.2",
    "files": [
     {
      "path": "cachywin-shell.exe",
-     "sha256": "1ea0151b89e2c95d6ef5edf110eb4c19fe9682e7b68830e44d926378b6c32b13"
+     "sha256": "6b28e233b0b2d16fbe0478344e7038a3c2120b03af6313b182dd921a5e322794"
     }
    ]
   },
@@ -42,47 +42,55 @@
   },
   {
    "id": "scripts",
-   "version": "0.43.0",
+   "version": "0.44.0",
    "files": [
     {
      "path": "CachyWin-AppConfig.ps1",
-     "sha256": "43ea49555d70a3d57ae51d574b3a6e556f3b22d78617c7aa2d4e5ee632ef2c27"
+     "sha256": "953354b66463ba497ac8eafba7838dcda9e22f409ec664f1b57fd418a56b0645"
     },
     {
      "path": "CachyWin-AppStore.ps1",
-     "sha256": "f6cc9daabdba9f15584d40a054d80719671695ee57a714c141fbd3e3b8b957d0"
+     "sha256": "f510e10127690688c7f2fe606d07b303292b4495a7fbdc29413cd853d3aaeb98"
     },
     {
      "path": "CachyWin-Backup.ps1",
-     "sha256": "7029a0c953a74fbd83bd8f53198c9e3e58d192655099ef0f42b2373e673f8abb"
+     "sha256": "7578a111e6e231640e8ee514c0977411d0a107270ebf471dcc6c9a344bc1a251"
     },
     {
      "path": "CachyWin-DiskCompact.ps1",
      "sha256": "af11f71dad4b4c6d46834b1eef445e5ecdbfaf0f8f9c1d1e6d4b1888c78c7736"
     },
     {
+     "path": "CachyWin-Dotfiles.ps1",
+     "sha256": "844f914f0af0fced0380fd57c061563be2c8d30a0266bed1d9736a839e392cd8"
+    },
+    {
      "path": "CachyWin-FileAssoc.ps1",
-     "sha256": "5c1ec2e0201392cc87df644614ca69830637a1666f6c084375ad4851f13d24e9"
+     "sha256": "903c1739902b64367a7c67867d2fb10f25135feec6590479d25dd2caf83c8630"
+    },
+    {
+     "path": "CachyWin-GpuVulkan.ps1",
+     "sha256": "4bff59db546c9b147f6710cd5f42cf7d8a5e32961ec6ffe47fff1e00a8ba7c3b"
     },
     {
      "path": "CachyWin-Maintenance.ps1",
-     "sha256": "d74c85952ac885b1c46ad5a0f1600754b652121dedd654016e647b46f7b7f5f0"
+     "sha256": "78bd97d969861513cb8f582134ef32ae01d1f84a5bd1fb8ba649925452e5f016"
     },
     {
      "path": "CachyWin-MemoryProfile.ps1",
-     "sha256": "df5d107e7f50a9e668cf7723b5a60c99927cee272746cf799d41d9121744334b"
+     "sha256": "741e27bcc8fe950bc51e4492e68c299c80623e162a46426952c2e2e85bb4b953"
     },
     {
      "path": "CachyWin-SelfHeal.ps1",
-     "sha256": "731519c852ce9a78314d3f8ac169fb0c46d74fdffeac9bc3047a8e4406d5d139"
+     "sha256": "9fc5f509343f0bc0d2603ed0d1f34383ae3d9e95b41db1b65938a77396d02573"
     },
     {
      "path": "CachyWin-Smooth.ps1",
-     "sha256": "c639d24dfc932f3f75fe1b4315c669881ef8df66c0f872c4744d77308648f86a"
+     "sha256": "17b97f335d5fa4779aa8d4f222c8373ef3ef71c198d1dd4a96d280498dbb1e9a"
     },
     {
      "path": "CachyWin-Theme.ps1",
-     "sha256": "397582e6342d350de1204e01c6e348c953891ba9b60fe203532c95f6f54de3b3"
+     "sha256": "d7575fcffcb2a63537b1402ef5bc3c1a59484f6629333f01ba37eef7b8157485"
     },
     {
      "path": "CachyWin-WebLink.ps1",
@@ -132,11 +140,99 @@
   },
   {
    "id": "appconfig",
-   "version": "0.43.0",
+   "version": "0.44.0",
    "files": [
+    {
+     "path": "appconfig\\claude\\CLAUDE.md",
+     "sha256": "9a05013e06a4865288dce9c3e7db1898069786e075fde7f57582ac3a0badedcb"
+    },
+    {
+     "path": "appconfig\\claude\\RTK.md",
+     "sha256": "d2d828d017ed84d2467169876eec1a3073f23954d7c13a0a03d7d1b4044b476c"
+    },
+    {
+     "path": "appconfig\\claude\\output-styles\\conciso.md",
+     "sha256": "f5719a3171d423f28e3169ea9b1868c1d12b1707e6f6f9a9cb305678ace0fa37"
+    },
+    {
+     "path": "appconfig\\claude\\settings.json",
+     "sha256": "d44bb162b192628737d81c0ac85e7671e7508a9bfb20a29537bf3e2612341a23"
+    },
+    {
+     "path": "appconfig\\claude\\skills\\code-simplifier\\.claude-plugin\\plugin.json",
+     "sha256": "f18fb26b2f03e95ad165a4333c73ecd292da18e74d2b89d89bd9848839f8d0e7"
+    },
+    {
+     "path": "appconfig\\claude\\skills\\code-simplifier\\LICENSE",
+     "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+     "path": "appconfig\\claude\\skills\\code-simplifier\\agents\\code-simplifier.md",
+     "sha256": "2a51e8d210580d9f66ac2ed1226c41f9374565fc275da30d7bb95f65c2cc87bb"
+    },
+    {
+     "path": "appconfig\\claude\\skills\\commit-commands\\.claude-plugin\\plugin.json",
+     "sha256": "f6a1e96abeb500db2198fee0ced38ea94eee00b472ca4c84b5a7a523d32e8573"
+    },
+    {
+     "path": "appconfig\\claude\\skills\\commit-commands\\LICENSE",
+     "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+     "path": "appconfig\\claude\\skills\\commit-commands\\commands\\clean_gone.md",
+     "sha256": "4f07fa2ccf4f81a69c6455bdc563b53a3d3b20aea6e4e82337c52b172ee02344"
+    },
+    {
+     "path": "appconfig\\claude\\skills\\commit-commands\\commands\\commit-push-pr.md",
+     "sha256": "3bc3d171939149cbbef141cbced553dce6ba6f97dac4a764f4ef1e055c35064d"
+    },
+    {
+     "path": "appconfig\\claude\\skills\\commit-commands\\commands\\commit.md",
+     "sha256": "d1acbc2bf0c50164f48d6bda872de6a343cd9390954ce903c3431c3119e7f8c4"
+    },
+    {
+     "path": "appconfig\\claude\\skills\\feature-dev\\.claude-plugin\\plugin.json",
+     "sha256": "f89c71879d479ddcce5427f7ce4b462329b030d02c06d8d42d3b6002e1fd1b18"
+    },
+    {
+     "path": "appconfig\\claude\\skills\\feature-dev\\LICENSE",
+     "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+     "path": "appconfig\\claude\\skills\\feature-dev\\agents\\code-architect.md",
+     "sha256": "c50fb08d59a4bbd19660860626a049e44cf1a2b0c1cf782e6c7a99ba7e71b0c3"
+    },
+    {
+     "path": "appconfig\\claude\\skills\\feature-dev\\agents\\code-explorer.md",
+     "sha256": "3b277703de7458988ec3b8021c716f79f642e174950ed332629310f68322029a"
+    },
+    {
+     "path": "appconfig\\claude\\skills\\feature-dev\\agents\\code-reviewer.md",
+     "sha256": "a7df173bf77a00da5584c6401a1061524fdbe477b6fef5dd496d4c7a9113c78c"
+    },
+    {
+     "path": "appconfig\\claude\\skills\\feature-dev\\commands\\feature-dev.md",
+     "sha256": "652e5d6264fd253fcb70c2f84de986a88d77109a02410aacd90230a6ab4bf557"
+    },
+    {
+     "path": "appconfig\\claude\\skills\\frontend-design\\.claude-plugin\\plugin.json",
+     "sha256": "d45be5b9f5e729dd8dd545d97b46800f50c2791cb053c480495d1195ce2052be"
+    },
+    {
+     "path": "appconfig\\claude\\skills\\frontend-design\\LICENSE",
+     "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+     "path": "appconfig\\claude\\skills\\frontend-design\\skills\\frontend-design\\SKILL.md",
+     "sha256": "d91970639e9f5c37682ac7ab60094d35f1c7c1f38d731bd56396563aee10c1d3"
+    },
     {
      "path": "appconfig\\filee-settings.json",
      "sha256": "5e9f149d20dc55f20e13ded3594665b42040ac14e8eea64eb3231fb8ba90904d"
+    },
+    {
+     "path": "appconfig\\files.json",
+     "sha256": "d9778436b3c2876599e7b19336ca45aa6f3abe33e17f4fcac6d1a8e26af03a8e"
     },
     {
      "path": "appconfig\\glazewm-config.yaml",
@@ -145,6 +241,46 @@
     {
      "path": "appconfig\\helium-initial_preferences.json",
      "sha256": "b47a496e866685116dd86030a993a688c4a7c8dc2432011cdef7f4a4f174d0ef"
+    },
+    {
+     "path": "appconfig\\notes\\.obsidian\\app.json",
+     "sha256": "3540831523f57216e7f8c04f2896d163242e9824d8ca19250afca9654c0e2a4d"
+    },
+    {
+     "path": "appconfig\\notes\\.obsidian\\core-plugins.json",
+     "sha256": "5b0eb21a3b91fe6a06b6b928828b9db3f5adff9cd02ac456e13a21fe3c85e7dd"
+    },
+    {
+     "path": "appconfig\\notes\\.obsidian\\templates.json",
+     "sha256": "191fb1ccafbbf30763ddd9d4238c68e1041009f7f34a4beb2ccd88b2bc811d7f"
+    },
+    {
+     "path": "appconfig\\notes\\.stignore",
+     "sha256": "3bfe30f5e9d8f83f7295ef2fe66bbd92d0ce0f8a3a5cfe3006276a94cb55df43"
+    },
+    {
+     "path": "appconfig\\notes\\Appunti\\Prima nota.md",
+     "sha256": "cc9f2fec362c4337eaff46cfced926577f5dcb7a416fdbe2547567aeb732e121"
+    },
+    {
+     "path": "appconfig\\notes\\Benvenuto.md",
+     "sha256": "961dc6148940da043499ebeca43a3371692c589865b36a690910bcdcf0d8a088"
+    },
+    {
+     "path": "appconfig\\notes\\Come usare le note.md",
+     "sha256": "d73fdee11851281c27657dacff5b94d827c6ed9826c847f170e6204bd1155644"
+    },
+    {
+     "path": "appconfig\\notes\\Modelli\\Giorno.md",
+     "sha256": "8066ce57d0fd07a8ffddae799c26277349cc7077dad335f5e57a1c7ad4764b47"
+    },
+    {
+     "path": "appconfig\\notes\\Modelli\\Progetto.md",
+     "sha256": "f5ad16ffdcc47da443fac6207ed0da93cbc60faaf6233cbaa39fc6ee48dbf514"
+    },
+    {
+     "path": "appconfig\\notes\\Sincronizzare.md",
+     "sha256": "ba5ab251c9fcfb75249123aa7add0495669178a0ddab3f6a72ad0e47f958ef99"
     },
     {
      "path": "appconfig\\powershell-profile.ps1",
@@ -168,18 +304,54 @@
     },
     {
      "path": "appconfig\\wezterm.lua",
-     "sha256": "7e4bf3592994afd47bdff3a956ec8399c5c75a0746858d531b371132fcee73bb"
+     "sha256": "ab24d932ecf9dedc7552a11d8364f2509bac92c7b1e75d19fcd708f949917fb8"
     },
     {
      "path": "appconfig\\zed-settings.json",
      "sha256": "d2eb4bba39fae5a278ae50504a45cf086acb25a3ad024351dfb54dcb0b21b3a3"
+    },
+    {
+     "path": "appconfig\\zed-themes\\LICENSE-catppuccin.txt",
+     "sha256": "814096d2c34cc216c624738a49356f32b7237733b4f7edb0685f4e50ef5074ba"
+    },
+    {
+     "path": "appconfig\\zed-themes\\LICENSE-rose-pine.txt",
+     "sha256": "b2ec9e48689252be5807d35d80689bbc40481c54d1f228c94dde8ffad1bdc824"
+    },
+    {
+     "path": "appconfig\\zed-themes\\catppuccin.json",
+     "sha256": "55efb5f0808badf763fafd2345b67a9717b51a0aec1d9fddbb72b6726a47d5a7"
+    },
+    {
+     "path": "appconfig\\zed-themes\\rose-pine-moon.json",
+     "sha256": "f7b50cc8e5b70dc8dcaeefd9be5ed07e9293f9ed204f580c96520c9582912040"
+    },
+    {
+     "path": "appconfig\\zed-themes\\rose-pine.json",
+     "sha256": "a4ee7760db7934844a1416b43f28507f696d7a1ecf616b751be11c89eb8c1fbc"
     }
    ]
   },
   {
    "id": "themes",
-   "version": "0.43.0",
+   "version": "0.44.0",
    "files": [
+    {
+     "path": "themes\\aurora.json",
+     "sha256": "3b9d756ec945dfa72451ae360e5e8a375686a33eeca5cdae511fb411bd2547a7"
+    },
+    {
+     "path": "themes\\brace.json",
+     "sha256": "c4876e6060b7533811cb96c7821511fb43d256a911c0583afc05cd70e80c5cf7"
+    },
+    {
+     "path": "themes\\catppuccin-macchiato.json",
+     "sha256": "c9cf34d9c2b22412880906ca3a0d1df9871674f9822ee789b32657502728297c"
+    },
+    {
+     "path": "themes\\catppuccin-mocha.json",
+     "sha256": "db07a365473fbf7dfe54e08a721bea44acbd33cc965052cc2d17af243fb63453"
+    },
     {
      "path": "themes\\chiaro.json",
      "sha256": "611eeb2debdb8d2826d4e5f11325df806ce52cc2fcefbf390581205434c0b339"
@@ -197,16 +369,52 @@
      "sha256": "2cd6e45ca2b4d26191049f137ee6960f16f5c0a36f248049cd1f1f65ad07a838"
     },
     {
+     "path": "themes\\rose-pine.json",
+     "sha256": "bc7abc9d65bf02090be06de22ba1b89da3610a2e0e5dfdcefe217cd41e4acc32"
+    },
+    {
      "path": "themes\\tokyo-night.json",
      "sha256": "ec13f33510b40de1864f64b662bf8018d0fb1ec46e3cecdcc53baa9047b54f6b"
+    },
+    {
+     "path": "wallpapers\\aurora.jpg",
+     "sha256": "388d1e54874f91b43cd72e3fba4ffb8ace54c726e65e2889582ffef9c30947b4"
+    },
+    {
+     "path": "wallpapers\\brace.jpg",
+     "sha256": "4790130723c7f12afa12dbe496e1a81a0c88c0472ccd933b271d103e294332ee"
+    },
+    {
+     "path": "wallpapers\\curve-malva.jpg",
+     "sha256": "250546adcfbab97bd94ca6a6c39f71c438fbedfb995203e236cd56e478c911be"
+    },
+    {
+     "path": "wallpapers\\curve-petrolio.jpg",
+     "sha256": "be505225e1b7e50d8e8cd7dc27ac8d94463a6456954afcad8a9a193d8e90e2ef"
     },
     {
      "path": "wallpapers\\grafite.jpg",
      "sha256": "a084b2a03f6dd87c8ea25d4f4e9191010f745c190c7c8a7818ed4fdfbacb0075"
     },
     {
+     "path": "wallpapers\\laguna.jpg",
+     "sha256": "79bdee6924b6a68adbec0d416b6e38c09ab89515b385677c4885b468d4f72488"
+    },
+    {
+     "path": "wallpapers\\macchiato-monti.jpg",
+     "sha256": "58dd3e55f53375b0a4ef0f7d13285c3ec2484fdbd71a837480138be8cf3fc80f"
+    },
+    {
+     "path": "wallpapers\\mocha-malva.jpg",
+     "sha256": "5294557fde011d9c10201f652f1bb9e0d830f1c8e45467ddc370a7c123715864"
+    },
+    {
      "path": "wallpapers\\nebbia-chiara.jpg",
      "sha256": "ffb9a7d9de53645e57c26b7950378a0d8b24e107b316cf224dbb328fe4f04d3c"
+    },
+    {
+     "path": "wallpapers\\nebulosa.jpg",
+     "sha256": "14c14eb46198c097b9af3091630377ed2805b941bf8e2fda7df3eb29be6e0c94"
     },
     {
      "path": "wallpapers\\notte-viola.jpg",
@@ -217,6 +425,10 @@
      "sha256": "c4225bb3cbce6673decf3a58fbdf76f44b9815e6b8b285afb7687980cad8b3af"
     },
     {
+     "path": "wallpapers\\rosa-pino.jpg",
+     "sha256": "f2dcc36c0dac882a1cdc79542ab6d201e883518423e7c221d084622e46abc51a"
+    },
+    {
      "path": "wallpapers\\vetro-liquido.jpg",
      "sha256": "c186d12f5682ef29b0c247243f2e3fb7e67bc643a024adea017d1241cf358cd6"
     }
@@ -224,7 +436,7 @@
   },
   {
    "id": "policy",
-   "version": "0.43.0",
+   "version": "0.44.0",
    "files": [
     {
      "path": "cachywin_lgpo.txt",
@@ -234,11 +446,11 @@
   },
   {
    "id": "appstore-catalog",
-   "version": "0.43.0",
+   "version": "0.44.0",
    "files": [
     {
      "path": "appstore-catalog.json",
-     "sha256": "d72e6993692a5f36be2505ba0af571c1f22ef2cf9b793e7d9e5869eae0cb82b4"
+     "sha256": "8c13e84f689777a0fd3d312b31ff1350ed07446be9d7407fb1165789ee0b7daa"
     }
    ]
   }
