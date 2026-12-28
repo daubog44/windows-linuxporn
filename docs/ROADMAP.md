@@ -290,7 +290,28 @@ Novità verificate: Smooth è l'**unica shell** (tolti i modi explore/rollback e
 
 Nota di build/test (nuova): il check *reboot-persist* può dare un **falso negativo** se il canale virtio-serial di QGA si blocca lato host dopo il riavvio in-guest (la VM è avviata e la shell Smooth attiva; QGA torna in ~20 s con `qm stop/start`). Non va "risolto" con un fallback `qm stop/start` nell'E2E: l'autologon dell'unattend è `LogonCount=2` e un terzo avvio perderebbe l'autologon (SMOOTH=0 → falso FAIL di *session shell*). Rimedio: **ri-eseguire** la variante (è una race). Vedi anche la nota v43 sulla contesa di I/O con `qm start`.
 
-## 11. Backlog prioritizzato
+## 11. Sicurezza, giochi, store, immagini leggere (v45 — IN SVILUPPO)
+
+Elenco completo in `CHANGELOG.md`. **Sviluppo locale (p28); build/E2E/release restano a p29 su VM 9002.** Orbit sale a **0.45.0**
+(13 pagine: aggiunte **Sicurezza** e **Giochi**). Novità, una per obiettivo:
+
+1. **Immagini leggere senza doppio payload** (`docs/IMAGES.md`): tre artefatti — `raw` (`.img` GPT+FAT32, payload unico), `iso`
+   (ISO9660 standard, nessuna FAT32 appesa, `ISO_APPEND=0`), `net` (netinstall). `scripts/make-esd.sh` produce un `install.esd`
+   solido LZMS. **Misura reale**: il WIM golden LZX 5.639 GB → ESD solido LZMS 4.394 GB (−22%, 22m47s); il golden (app incluse)
+   **supera 4 GiB FAT32**, la base universale è più piccola — p29 deve misurarla.
+2. **Sicurezza** (`docs/SECURITY.md`): `CachyWin-Firewall.ps1` (INetFwPolicy2) + pagina Orbit: stato/toggle firewall per profilo,
+   app consentite, antivirus, Secure Boot/VBS; Bitdefender/Sandboxie/simplewall opzionali via UniGetUI. **P0 aperto**: Secure Boot CA 2023.
+3. **Store** (`docs/STORE.md`): Scoop offline per-utente (`CachyWin-Scoop.ps1`, core+main+extras, niente admin), più UniGetUI.
+4. **aria2**: `aria2c.exe` (SHA-256 verificato) usato da `download-release.sh` e dall'updater di Orbit, con fallback a curl.
+5. **Driver con rilevamento** (`docs/GPU_VULKAN.md`): backup/rollback via pnputil, rilevamento OEM/HP, pulsanti nella pagina GPU.
+6. **Giochi** (`docs/GAMING.md`): Game Mode, Game DVR off, HAGS/MPO, preferenza GPU; Heronite via UniGetUI; opzione Xbox online.
+7. **Processi a riposo** (`docs/IDLE_PROCESSES.md`): lista "programmi che usano più memoria adesso" in Orbit; tagli ai servizi valutati
+   **senza toccare** BFE/RPC/CryptSvc/AppXSvc/WU/WinRE/pagefile/Memory Compression.
+
+**Da fare a p29**: build dei tre artefatti, misura ESD della base universale, E2E su VM 9002 (firewall `-Status` JSON, Scoop idle,
+aria2, Game Mode), poi tag/manifest/release. Possibile aggiunta di check `--verify` live per i nuovi componenti (ora coperti a livello di payload in `verify-v36.sh`).
+
+## 12. Backlog prioritizzato
 
 - **P1, v44** passaggio da una v43 con la barra WinRust · PC con due schede video · HAGS e MPO su PC vero (installazione pulita ed E2E: ✔ fatte in release).
 - **P1** Revisione dei 103 task rimanenti · WebView2 runtime aggiornato · tempo di boot · verifica che il CLR non si carichi più.

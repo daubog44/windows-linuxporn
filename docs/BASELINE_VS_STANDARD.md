@@ -96,9 +96,11 @@ finiscono la memoria prima.
 
 ## D. App e toolchain (100% offline nella ISO)
 - Browser: Helium (default http/https/pdf via UserChoice+GPO), Edge assente.
-- Rust/GPUI: **Orbit** (ex CachyWin Control, 0.44.2, Rust + GPUI 0.2.2, undici pagine, verify CLI),
+- Rust/GPUI: **Orbit** (ex CachyWin Control, 0.45.0, Rust + GPUI 0.2.2, tredici pagine — dalla v45 anche Sicurezza e Giochi, verify CLI),
   **Argus** (task manager, sostituisce Taskmgr via IFEO), **RustyFiles**, **DigUp**, **Zed** (editor default),
   **WezTerm**, **Oculante**, Git, Node.js, Python 3.14, QEMU-GA.
+- v45: `aria2c.exe` (download multi-connessione con SHA-256), **Scoop** offline per-utente (main+extras), firewall gestito
+  (INetFwPolicy2) e backup/rollback driver (pnputil); tre artefatti ISO (raw `.img` / ISO9660 / netinstall) senza doppio payload.
 - v42, dal catalogo offline (`docs/APPS.md`): Smooth, Starship, Screenbox, NanaZip, FluentWeather, PDFgear, LosslessCut, LocalSend, Upscayl, Filee,
   Text Grab, Krokiet, FluentCleaner, RustDesk, UniGetUI, Obsidian; FluentInfo dalla v44. Tolti Lite XL, Everything, 7-Zip, MPC-HC.
 - v43: Claude Code 2.1.358 (senza accesso), RTK 1.4.0, GitHub CLI, Vulkan Runtime e Mesa lavapipe; UniGetUI è il negozio, Microsoft Store e

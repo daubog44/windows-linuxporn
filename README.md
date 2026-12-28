@@ -32,7 +32,7 @@ Tutte le caratteristiche della ISO, dalla v1 a oggi.
 - **Scorciatoie e collegamenti Web** sul desktop; cartella **`Desktop\Dev`** neutra, collegabile a qualsiasi disco/NAS con l'helper Orbit.
 
 **Orbit (hub di controllo, Rust+GPUI)**
-- **Orbit 0.44** (ex CachyWin Control): Dashboard, Ottimizzazioni con undo/rollback, Aggiornamenti, Backup, Temi/Estetica, Pulizia & Disco, Avvio & Servizi, Scorciatoie, Diagnostica/Log, Sviluppo/NAS, GPU/Vulkan, Awake.
+- **Orbit 0.45** (ex CachyWin Control): Dashboard, Ottimizzazioni con undo/rollback, Aggiornamenti (con aria2), Backup, Temi/Estetica, Pulizia & Disco, Avvio & Servizi (con la lista dei programmi che usano più memoria adesso), **Sicurezza** (firewall per profilo, app consentite, antivirus, Secure Boot/VBS), **Giochi** (Game Mode, Game DVR, HAGS/MPO, preferenza GPU), Scorciatoie, Diagnostica/Log, Sviluppo/NAS, GPU/Vulkan (con backup/ripristino driver), Awake.
 - CLI completa (`orbit --verify`, `--json`, tweak, backup, updater, `--dev-link`, ecc.); `cachywin-control.exe` resta come alias identico.
 
 **App e strumenti offline**
@@ -68,25 +68,29 @@ Changelog completo: [`CHANGELOG.md`](CHANGELOG.md).
 ## Download e verifica
 
 Le immagini si scaricano dalle **[Release](https://github.com/daubog44/windows-linuxporn/releases)**.
-Sono pubblicate **due immagini**: la **ISO completa** (`iso`, ~17,6 GB) e la **netinstall** (`net`, ~830 MB).
-Per il limite di 2 GiB per asset di GitHub, la ISO completa è divisa in **parti `.part-aa`, `.part-ab`…**;
-`SHA256SUMS.txt` contiene l'hash dei file interi e di ogni parte. La netinstall richiede il mirror
-`netinstall-v44` (o la rete/LAN configurata).
+Dalla v45 sono pubblicate **tre immagini**, senza doppio payload (vedi [`docs/IMAGES.md`](docs/IMAGES.md)):
+- **immagine raw USB** (`raw`, `CachyWin-vNN.img`): GPT + unica partizione FAT32 con tutto il payload, da scrivere direttamente su chiavetta;
+- **ISO9660 standard** (`iso`): la ISO ibrida UEFI+BIOS senza la partizione FAT32 appesa, per DVD/VM/Ventoy;
+- **netinstall** (`net`, ~830 MB): richiede il mirror `netinstall-vNN` (o la rete/LAN configurata).
+
+Per il limite di 2 GiB per asset di GitHub, le immagini intere sono divise in **parti `.part-aa`, `.part-ab`…**;
+`SHA256SUMS.txt` contiene l'hash dei file interi e di ogni parte.
 
 Modo più semplice — lo script riassembla e **verifica lo SHA-256** da solo:
 
 ```bash
 # scarica, riassembla e verifica una variante dalla Release
-bash scripts/download-release.sh v44 iso        # ISO completa universale
-bash scripts/download-release.sh v44 net        # netinstall
-bash scripts/download-release.sh --list v44      # varianti disponibili
+bash scripts/download-release.sh v45 raw        # immagine raw USB (.img)
+bash scripts/download-release.sh v45 iso        # ISO9660 standard universale
+bash scripts/download-release.sh v45 net        # netinstall
+bash scripts/download-release.sh --list v45      # varianti disponibili
 ```
 
 A mano:
 
 ```bash
-# riassembla le parti e confronta con SHA256SUMS.txt
-cat CachyWin-v44.iso.part-* > CachyWin-v44.iso
+# riassembla le parti e confronta con SHA256SUMS.txt (iso o img a seconda della variante)
+cat CachyWin-v45.img.part-* > CachyWin-v45.img
 sha256sum -c SHA256SUMS.txt --ignore-missing
 ```
 
@@ -134,6 +138,8 @@ note dal changelog e crea/aggiorna la Release.
 [Aggiornamenti](docs/UPDATES.md) · [Backup](docs/BACKUP.md) · [Servizi](docs/SERVICES.md) ·
 [Manutenzione](docs/MAINTENANCE.md) · [Cartella Dev e NAS](docs/DEV_NAS.md) · [Note Obsidian](docs/NOTES.md) ·
 [WinRust](docs/WINRUST.md) · [Claude Code](docs/CLAUDE_CODE.md) · [GPU e Vulkan](docs/GPU_VULKAN.md) ·
+[Sicurezza](docs/SECURITY.md) · [Giochi](docs/GAMING.md) · [Store e Scoop](docs/STORE.md) ·
+[Processi a riposo](docs/IDLE_PROCESSES.md) · [Immagini (raw/iso/net)](docs/IMAGES.md) ·
 [Netinstall](docs/NETINSTALL.md) · [Dotfiles](dotfiles/README.md) · [Prova su PC reale](docs/PHYSICAL_PC_TEST.md) ·
 [Differenze dalla ISO standard](docs/BASELINE_VS_STANDARD.md) · [Roadmap](docs/ROADMAP.md)
 
@@ -146,5 +152,5 @@ dell'autore e resta di sua proprietà. CachyWin non è affiliato né sponsorizza
 
 > *EN — CachyWin is a riced Windows 11 IoT Enterprise LTSC 2024 custom ISO: Explorer-less Smooth session,
 > a Rust/GPUI control center (Orbit), offline apps, themes & dotfiles, Vulkan, and a signed updater. Fully
-> offline install. Two images only: full ISO and netinstall. Download from the Releases, verify with
+> offline install. Three images: raw USB image, standard ISO9660 and netinstall. Download from the Releases, verify with
 > `SHA256SUMS.txt` or `scripts/download-release.sh`.*

@@ -51,6 +51,12 @@ Sviluppo in corso (p28). La build, l'E2E su VM 9002 e la Release le farà p29. P
   (SysMain/Spooler/WebView2/DiagTrack…) **senza** toccare BFE/RPC/CryptSvc/AppXSvc/WU/WinRE/pagefile/Memory
   Compression, e la raccomandazione sulle alternative native (PDFgear/Oculante/Screenbox/WinRust: non
   duplicare). Top 60 autorevole e prove dei tagli: p29 su VM 9002.
+- **Chiusura v45** (p28): **Orbit 0.45.0** (`Cargo.toml`), binario ricompilato e copiato identico in
+  `iso/assets/tools/orbit.exe` e `iso/assets/tools/cachywin-control.exe` (SHA-256 `56062678…`);
+  `components.json` rigenerato (`scripts/update-publish.sh index`) con la nuova versione/hash; README
+  (tre immagini raw/iso/net, pagine Sicurezza/Giochi), `docs/ROADMAP.md` (§11 v45) e
+  `docs/BASELINE_VS_STANDARD.md` aggiornati. `cargo test --release` verde (23/23). Restano a p29: build
+  dei tre artefatti, misura ESD della base universale, E2E su VM 9002, poi tag/manifest/release.
 
 ---
 ## v44 (2026-12-28) - una sola shell, programmi grafici sulla scheda più potente, Starship ovunque
