@@ -121,6 +121,7 @@ struct Slow {
     catalog: Vec<backup::CatalogItem>,
     gpu: tools::Gpu,
     security: tools::Security,
+    procs: Vec<tools::ProcInfo>,
 }
 
 fn read_slow() -> Slow {
@@ -134,6 +135,7 @@ fn read_slow() -> Slow {
         catalog: backup::catalog(),
         gpu: tools::gpu(),
         security: tools::security(),
+        procs: tools::top_processes(),
     }
 }
 
@@ -150,6 +152,7 @@ pub struct Orbit {
     pub catalog: Vec<backup::CatalogItem>,
     pub gpu: tools::Gpu,
     pub security: tools::Security,
+    pub procs: Vec<tools::ProcInfo>,
     pub updates: update::State,
     pub update_cfg: update::Config,
     pub live: tools::Live,
@@ -187,6 +190,7 @@ impl Orbit {
             catalog: vec![],
             gpu: tools::Gpu::default(),
             security: tools::Security::default(),
+            procs: vec![],
             updates: update::load_state(&env),
             update_cfg: update::load_config(&env),
             live: tools::Live::default(),
@@ -264,6 +268,7 @@ impl Orbit {
                 this.catalog = s.catalog;
                 this.gpu = s.gpu;
                 this.security = s.security;
+                this.procs = s.procs;
                 cx.notify();
             });
         })

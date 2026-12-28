@@ -130,6 +130,19 @@ impl Orbit {
             let right = if a.machine && !self.admin() { self.badge(if a.enabled { "Attivo" } else { "Spento" }, self.p.muted) } else { self.job(("auto", i), if a.enabled { "Spegni" } else { "Riaccendi" }, false, "Un attimo...", cx, move || tweaks::set_autostart(&b, !b.enabled)) };
             v.push(self.row(a.name.clone(), a.command.clone(), vec![self.badge(if a.enabled { "Parte da solo" } else { "Spento" }, if a.enabled { self.p.accent } else { self.p.muted }), right]));
         }
+        v.push(self.heading("Programmi che usano più memoria adesso"));
+        if self.procs.is_empty() {
+            v.push(self.row("Lettura in corso...", "Un elenco dei processi per memoria privata.", vec![]));
+        } else {
+            let p = self.p;
+            let rows = self.procs.iter().map(|pr| {
+                div().flex().justify_between().gap_3().text_xs().py(px(2.))
+                    .child(div().flex_1().min_w_0().child(if pr.count > 1 { format!("{} ×{}", pr.name, pr.count) } else { pr.name.clone() }))
+                    .child(div().w(px(90.)).text_color(rgb(p.muted)).child(format!("{:.0} MB", pr.ram_mb)))
+                    .child(div().w(px(80.)).text_color(rgb(p.muted)).child(format!("{:.0} s CPU", pr.cpu_sec)))
+            });
+            v.push(self.card().children(rows).into_any_element());
+        }
         v
     }
 

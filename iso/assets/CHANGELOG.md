@@ -45,6 +45,12 @@ Sviluppo in corso (p28). La build, l'E2E su VM 9002 e la Release le farà p29. P
   `download-release.sh`; verify adattato (ISO9660 + FAT32 dalla raw). **install.esd solid** misurato
   (`wimlib export --solid` sul WIM golden: 5,25 GiB LZX → **4,09 GiB** LZMS, −22 %); helper `iso/make-esd.sh`
   e piano/budget in `docs/IMAGES.md`. Integrazione ESD nella build + boot/E2E delle tre immagini: p29.
+- **Processi a riposo** (Orbit *Avvio e servizi*): nuova sezione *Programmi che usano più memoria adesso*
+  (top 20 per memoria privata, istanze, CPU totale, via `Get-Process` raggruppato). `docs/IDLE_PROCESSES.md`
+  con i totali v44 (RAM ~961 MB, ~61 proc/60 svc), i processi di architettura, i candidati a tagli servizi
+  (SysMain/Spooler/WebView2/DiagTrack…) **senza** toccare BFE/RPC/CryptSvc/AppXSvc/WU/WinRE/pagefile/Memory
+  Compression, e la raccomandazione sulle alternative native (PDFgear/Oculante/Screenbox/WinRust: non
+  duplicare). Top 60 autorevole e prove dei tagli: p29 su VM 9002.
 
 ---
 ## v44 (2026-12-28) - una sola shell, programmi grafici sulla scheda più potente, Starship ovunque

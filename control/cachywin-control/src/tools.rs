@@ -438,6 +438,25 @@ pub fn fw_script(args: &[&str]) -> Result<String, String> {
     crate::backup::script(r"C:\Program Files\CachyWin\CachyWin-Firewall.ps1", args)
 }
 
+// ---- processi (top per memoria) ---------------------------------------------------------------------------------
+
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(default)]
+pub struct ProcInfo {
+    pub name: String,
+    pub count: u32,
+    #[serde(rename = "ramMB")]
+    pub ram_mb: f64,
+    #[serde(rename = "cpuSec")]
+    pub cpu_sec: f64,
+}
+
+/// I programmi che usano più memoria, raggruppati per nome (memoria privata, numero di istanze, CPU totale).
+pub fn top_processes() -> Vec<ProcInfo> {
+    let ps = "$r=@(Get-Process | Group-Object ProcessName | ForEach-Object { [pscustomobject]@{ name=$_.Name; count=$_.Count; ramMB=[math]::Round(($_.Group|Measure-Object PrivateMemorySize64 -Sum).Sum/1MB,1); cpuSec=[math]::Round(($_.Group|Measure-Object CPU -Sum).Sum,0) } } | Sort-Object ramMB -Descending | Select-Object -First 20); $r | ConvertTo-Json -Depth 3";
+    exec_silent("powershell.exe", &["-NoProfile", "-Command", ps]).ok().and_then(|s| serde_json::from_str(s.trim_start_matches('\u{feff}')).ok()).unwrap_or_default()
+}
+
 // ---- diagnostica -------------------------------------------------------------------------------------------------
 
 /// Rapporto completo sul desktop: testo leggibile e JSON.
