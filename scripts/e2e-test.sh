@@ -106,7 +106,10 @@ qm destroy 9002 --purge 1 2>/dev/null || true
 if [ "$VARIANT" = netinstall ]; then
   NIC="virtio=BC:24:11:F3:17:A9,bridge=vmbr0"
 else NIC="virtio=BC:24:11:F3:17:A9,bridge=vmbr0,link_down=1"; fi
-if [ "$VARIANT" = netinstall ] && [ "$MEDIA" = cdrom ]; then
+# v45: la ISO9660 pulita (ISO_APPEND=0) NON ha MBR isohybrid ne' FAT32 appesa, quindi avvia solo come
+# CD-ROM (El Torito), non come disco USB raw. L'immagine raw .img (GPT+FAT32) invece avvia come usb-storage.
+# Quindi: MEDIA=cdrom -> attacco CD (ISO9660 e netinstall); MEDIA=usb -> usb-storage (raw .img o ISO ibrida).
+if [ "$MEDIA" = cdrom ]; then
   NETBOOT=(--net0 "$NIC" --ide2 "$ISO,media=cdrom" --boot "order=sata0;ide2")
 else
   NETBOOT=(--net0 "$NIC" --boot order=sata0
