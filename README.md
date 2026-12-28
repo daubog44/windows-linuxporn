@@ -141,7 +141,7 @@ note dal changelog e crea/aggiorna la Release.
 
 I componenti di terze parti restano dei rispettivi titolari con le loro licenze: la base Windows 11 IoT Enterprise
 LTSC 2024 (Microsoft), i layer MicroWin/ReviOS, e tutte le app incluse (Smooth, Starship, RustyFiles, UniGetUI,
-Upscayl, Obsidian, Veeam, Backrest, Claude Code, GitHub CLI, FluentInfo, …). La cartella `iso/assets/oem/` è
+Upscayl, Obsidian, Veeam, Backrest, Claude Code, GitHub CLI, FluentInfo, aria2 (GPL-2.0+), …). La cartella `iso/assets/oem/` è
 dell'autore e resta di sua proprietà. CachyWin non è affiliato né sponsorizzato da Microsoft.
 
 > *EN — CachyWin is a riced Windows 11 IoT Enterprise LTSC 2024 custom ISO: Explorer-less Smooth session,

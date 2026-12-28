@@ -391,16 +391,28 @@ fn source_for(cfg: &Config) -> String {
     }
 }
 
-/// curl.exe di Windows: TLS e proxy di sistema, senza portarsi dietro uno stack TLS.
+const ARIA2: &str = r"C:\Program Files\CachyWin\bin\aria2c.exe";
+
+/// aria2c (multi-connessione, ripresa) per i file grossi se c'e', poi curl.exe di Windows come ripiego:
+/// TLS e proxy di sistema, senza portarsi dietro uno stack TLS. Lo SHA-256 lo verifica comunque chi chiama.
 fn fetch(from: &str, to: &Path, max: u64) -> Result<(), String> {
     let _ = fs::remove_file(to);
     if is_url(from) {
         let (max, to_s) = (max.to_string(), to.to_string_lossy().into_owned());
-        exec_silent(
-            r"C:\Windows\System32\curl.exe",
-            &["-q", "-fsSL", "--proto", "=http,https", "--retry", "2", "--connect-timeout", "15", "--speed-limit", "1000", "--speed-time", "30", "--max-filesize", &max, "-o", &to_s, "--", from],
-        )
-        .map_err(|e| format!("download {from}: {e}"))?;
+        // Per i binari dei componenti (> 256 KiB) aria2c scarica in parallelo; manifest/firma restano su curl.
+        let aria_ok = max.parse::<u64>().unwrap_or(0) > 262_144
+            && Path::new(ARIA2).is_file()
+            && to.parent().zip(to.file_name()).is_some_and(|(d, n)| {
+                exec_silent(ARIA2, &["-q", "-x4", "-s4", "-k1M", "--allow-overwrite=true", "--auto-file-renaming=false", "--check-certificate=true", "--connect-timeout=15", "--timeout=30", "--max-tries=2", "-d", &d.to_string_lossy(), "-o", &n.to_string_lossy(), "--", from]).is_ok()
+            })
+            && to.is_file();
+        if !aria_ok {
+            exec_silent(
+                r"C:\Windows\System32\curl.exe",
+                &["-q", "-fsSL", "--proto", "=http,https", "--retry", "2", "--connect-timeout", "15", "--speed-limit", "1000", "--speed-time", "30", "--max-filesize", &max, "-o", &to_s, "--", from],
+            )
+            .map_err(|e| format!("download {from}: {e}"))?;
+        }
     } else {
         fs::copy(from, to).map_err(|e| format!("{from}: {e}"))?;
     }

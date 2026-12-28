@@ -30,9 +30,11 @@ for f in "$A/V36-AutoSetup.ps1" "$A/V36-PostBootFinalize.ps1" "$A/windows/CachyW
          "$A/windows/CachyWin-WinRust.ps1" "$A/windows/CachyWin-DiskCompact.ps1" "$A/windows/CachyWin-AppStore.ps1" "$A/windows/CachyWin-Backup.ps1" "$A/windows/CachyWin-WebLink.ps1" "$A/windows/appstore-catalog.json" "$A/windows/components.json" "$A/tools/cachywin-shell.exe" "$A/Installers/Apps/WinRust-0.8.9.exe" "$A/windows/appconfig/glazewm-config.yaml" "$A/windows/appconfig/zed-settings.json" "$A/windows/appconfig/wezterm.lua" \
          "$A/windows/CachyWin-Smooth.ps1" "$A/windows/CachyWin-Theme.ps1" "$A/windows/CachyWin-GpuVulkan.ps1" "$A/windows/CachyWin-Dotfiles.ps1" "$A/windows/appconfig/files.json" "$A/windows/appconfig/claude/settings.json" "$A/windows/appconfig/claude/CLAUDE.md" "$A/windows/themes/fluent-vetro.json" "$A/windows/appconfig/smooth-config.toml" "$A/windows/appconfig/starship.toml" \
          "$A/windows/appconfig/rustyfiles-settings.toml" "$A/windows/appconfig/filee-settings.json" "$A/windows/appconfig/text-grab-user.config" \
-         "$A/windows/appconfig/helium-initial_preferences.json" "$A/windows/appconfig/powershell-profile.ps1"; do
+         "$A/windows/appconfig/helium-initial_preferences.json" "$A/windows/appconfig/powershell-profile.ps1" "$A/windows/bin/aria2c.exe"; do
   test -s "$f" || { echo "MISSING $f"; exit 1; }
 done
+# v45: aria2c dev'essere il binario ufficiale 1.37.0 win-64bit (verifica SHA-256)
+echo "be2099c214f63a3cb4954b09a0becd6e2e34660b886d4c898d260febfe9d70c2  $A/windows/bin/aria2c.exe" | sha256sum -c - || { echo "ERRORE: aria2c.exe non e' il binario ufficiale atteso"; exit 1; }
 sed -i 's/\r$//' "$A"/*.ps1 "$A/windows/"*.ps1 "$A/windows/"*.sh "$A"/*.txt "$A/CHANGELOG.md" 2>/dev/null || true
 # v41: components.json (indice dell'updater) deve descrivere esattamente i file spediti
 bash "$REPO/scripts/update-publish.sh" index --check

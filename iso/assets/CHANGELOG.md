@@ -3,6 +3,18 @@
 Documentazione tecnica completa delle modifiche, degli script, delle chiavi di registro e dei benchmark verificati end-to-end in ambiente Proxmox/KVM (VM `9002`, installazione 100% offline con `link_down=1` e zero interazioni manuali).
 
 ---
+## v45 (in sviluppo) — immagini più leggere, aria2, sicurezza/gaming/driver in Orbit, Scoop
+
+Sviluppo in corso (p28). La build, l'E2E su VM 9002 e la Release le farà p29. Punti completati finora:
+
+- **aria2 1.37.0** (`iso/assets/windows/bin/aria2c.exe`, GPL-2.0+, SHA-256 `be2099c2…`, binario ufficiale win-64bit-build1):
+  download multi-connessione con verifica SHA-256 integrata. `scripts/download-release.sh` lo usa (`-x8 -s8 -k1M -c
+  --checksum=sha-256=…`) con ripiego su `curl`; l'updater di Orbit (`update.rs`) lo usa per i binari dei componenti
+  (> 256 KiB) con ripiego su `curl.exe`. Nuova variante `raw` in `download-release.sh` per l'immagine `.img`. Build e
+  `verify-v36.sh` controllano presenza e SHA-256 del binario ufficiale. Provato su Windows: `aria2 version 1.37.0`,
+  download reale di un asset della Release v44 con `--checksum` → OK.
+
+---
 ## v44 (2026-12-28) - una sola shell, programmi grafici sulla scheda più potente, Starship ovunque
 
 Due immagini costruite e provate con installazione pulita 100% offline su VM 9002 (regole 4 e 5): **ISO completa universale** e **netinstall** (mirror LAN v44 Ed25519), entrambe con l'helper di licenza offline del proprietario (**LicenseStatus=1**) e `orbit --verify` DevUser **80 controlli su 80** (FAIL=0). Niente golden né USB pubblicati: la Release porta solo la ISO completa e la netinstall. Orbit **0.44.2**, cachywin-shell **0.4.2**. Le misure E2E reali per variante sono in `releases/manifest.json` e nella riga «Esiti E2E» in fondo a questa sezione. Tag `v44`; `mirror.txt`→`/v44`.

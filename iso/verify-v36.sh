@@ -118,6 +118,8 @@ PY
   test ! -e "$S/V31-PostBootFinalize.ps1"
   test -f "$C/README-CachyWin-v36.txt"
   test -f "$C/bin/nvidiaProfileInspector.exe"
+  # v45: aria2c (download multi-connessione per download-release.sh e l'updater di Orbit)
+  test -f "$C/bin/aria2c.exe"
   test -s "$R/sources/\$OEM\$/\$1/Installers/WSL/wsl.msi"
   test -s "$R/sources/\$OEM\$/\$1/Installers/WSL/rootfs.tar.gz"
   test -s "$R/sources/\$OEM\$/\$1/Installers/WSL/docker.tgz"
