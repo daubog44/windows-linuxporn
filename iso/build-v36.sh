@@ -13,12 +13,17 @@ OUT_ISO="$ISO_DIR/_v36.iso"
 OUT_USB="$ISO_DIR/_v36_usb8g.img"
 APPS_CACHE="${APPS_CACHE:-/root/cachywin-apps}"; export APPS_CACHE   # v42: riempita da scripts/fetch-apps.sh
 REL_APPS='sources/$OEM$/$1/Installers/Apps'
-SRCMNT=/mnt/v36_src; USBMNT=/mnt/v36_usb; P2MNT=/mnt/v36_p2
+# v45: l'efisys_noprompt.bin di _v35 e' shim+GRUB (avvia da USB/FAT32 ma NON da CD El Torito). Per la ISO9660
+# pulita (ISO_APPEND=0, avviata come CD) serve il cdboot Microsoft originale, preso dalla ISO base MicroWin.
+EFISYS_ISO="${EFISYS_ISO:-$ISO_DIR/Win11_IoT_LTSC_2024_MicroWin_ReviOS.iso}"
+EFISYS_SHA=bc1df11a9148b4e3b60b32095ca3dc5d400ca0d16e2b43d3a8a0282a9e66c4d5
+SRCMNT=/mnt/v36_src; USBMNT=/mnt/v36_usb; P2MNT=/mnt/v36_p2; EFIMNT=/mnt/v36_efi
 
 cleanup() {
   umount "$USBMNT" 2>/dev/null || true
   [ -n "${LOOP:-}" ] && losetup -d "$LOOP" 2>/dev/null || true
   umount "$P2MNT" 2>/dev/null || true
+  umount "$EFIMNT" 2>/dev/null || true
   umount "$SRCMNT" 2>/dev/null || true
 }
 trap cleanup EXIT
@@ -197,6 +202,15 @@ dd if="$WORK/_v36_part2.img" of="$OUT_USB" bs=1M seek=1 conv=notrunc status=none
 # Entrambe avviano UEFI via El Torito (efisys_noprompt.bin) e BIOS via etfsboot.com, come le ISO Windows ufficiali.
 ISO_APPEND="${ISO_APPEND:-1}"
 echo "=== [4/5] Build _v36.iso (ISO_APPEND=$ISO_APPEND) ==="
+# v45: per la ISO9660 pulita (CD/El Torito) sostituisci l'efisys shim+GRUB di _v35 col cdboot Microsoft
+# originale (dalla ISO base MicroWin). Non tocca la FAT32 della raw (avvia dal suo \EFI\BOOT\bootx64.efi).
+if [ "$ISO_APPEND" = "0" ]; then
+  mkdir -p "$EFIMNT"; mount -o ro,loop "$EFISYS_ISO" "$EFIMNT"
+  cp -f "$EFIMNT/efi/microsoft/boot/efisys_noprompt.bin" "$STAGE/efi/microsoft/boot/efisys_noprompt.bin"
+  umount "$EFIMNT"; chmod u+w "$STAGE/efi/microsoft/boot/efisys_noprompt.bin"
+  echo "$EFISYS_SHA  $STAGE/efi/microsoft/boot/efisys_noprompt.bin" | sha256sum -c --quiet
+  echo "efisys_noprompt.bin -> cdboot Microsoft (El Torito CD boot)"
+fi
 XARGS=(-as mkisofs -iso-level 3 -full-iso9660-filenames -J -joliet-long -r -V WIN11U
   -b boot/etfsboot.com -no-emul-boot -boot-load-size 8 -boot-info-table
   -eltorito-alt-boot -e efi/microsoft/boot/efisys_noprompt.bin -no-emul-boot)
