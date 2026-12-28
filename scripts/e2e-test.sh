@@ -115,9 +115,13 @@ else
   NETBOOT=(--net0 "$NIC" --boot order=sata0
     --args "-drive file=$ISO,if=none,id=us,format=raw,readonly=on -device usb-storage,drive=us,bootindex=0")
 fi
+# Secure Boot: pre-enrolled-keys=1 (default) enrolla le chiavi Microsoft (su questo Proxmox: db 2023k ->
+# test Secure Boot CA 2023). E2E_SECUREBOOT=0 crea l'efidisk senza chiavi (Secure Boot non applicato):
+# utile per isolare problemi di NVRAM/OVMF del supporto (es. multi-reboot da CD) dal contenuto dell'immagine.
+SECUREBOOT="${E2E_SECUREBOOT:-1}"
 qm create 9002 --name v36-test --memory 4096 --cores 4 --ostype win11 --machine q35 --bios ovmf \
   --scsihw virtio-scsi-pci --agent enabled=1 --serial0 socket --vga std --cpu host \
-  --efidisk0 local-zfs:1,efitype=4m,pre-enrolled-keys=1 \
+  --efidisk0 "local-zfs:1,efitype=4m,pre-enrolled-keys=$SECUREBOOT" \
   --tpmstate0 local-zfs:4,version=v2.0 \
   --sata0 local-zfs:40 --sata1 local-zfs:10 \
   "${NETBOOT[@]}"
