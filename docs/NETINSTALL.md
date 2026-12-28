@@ -7,7 +7,7 @@ nella LAN. Richiede **rete cablata** (WinPE non gestisce il Wi-Fi).
 Questa variante include l'**helper di licenza offline del proprietario** esattamente come la ISO offline: la cartella
 `sources/oem/` (`oem.ps1` + `pkg/`, ~90 KB) resta sul supporto netinstall e il comando FirstLogon "OEM provisioning"
 è presente nel `boot.wim`. Al deploy `run.cmd` ricopia `sources/oem` sulla partizione temporanea `CWNET` insieme agli
-altri file di Setup; il comando FirstLogon esegue `oem.ps1` dalla stessa unità di `install.swm` (cioè `CWNET`), che
+altri file di Setup; il comando FirstLogon esegue `oem.ps1` dalla stessa unità del media di installazione `install.esd` (cioè `CWNET`), che
 applica la licenza **in locale** tramite la Software Protection Platform (nessuna rete, nessun account). L'esito atteso
 è `LicenseStatus=1`, come per la ISO offline: il check "Provisioning OEM Windows IoT LTSC" di `--verify` passa e
 `LicenseStatus=1` è criterio di esito dell'E2E netinstall come per le altre varianti.
@@ -45,29 +45,29 @@ netinstall già fatte non accettano più i nuovi manifest**: fare un backup. Un 
 
 ## Uso
 ```bash
-VER=v44 SRC_ISO=/var/lib/vz/template/iso/_v44.iso bash iso/build-netinstall.sh   # da _v44.iso; ~2-3 min
-bash scripts/netinstall-mirror.sh start # non sopravvive al riavvio dell'host (mirror.txt punta a .../v44)
-E2E_VARIANT=netinstall E2E_ISO=/var/lib/vz/template/iso/_v44_net.iso E2E_EXPECT_SHA=<sha> bash scripts/e2e-test.sh
+VER=v45 SRC_ISO=/var/lib/vz/template/iso/_v45.iso bash iso/build-netinstall.sh   # da _v45.iso; ~2-3 min
+bash scripts/netinstall-mirror.sh start # non sopravvive al riavvio dell'host (mirror.txt punta a .../v45)
+E2E_VARIANT=netinstall E2E_ISO=/var/lib/vz/template/iso/_v45_net.iso E2E_EXPECT_SHA=<sha> bash scripts/e2e-test.sh
 ```
-- `_v44_net.iso`: CD/DVD, VM, Ventoy. Non ha la partizione FAT32: **scritta con `dd` su USB non si avvia**.
-- `_v44_net_usb.img`: chiavetta UEFI (`dd` / Rufus in modalità DD).
+- `_v45_net.iso`: CD/DVD, VM, Ventoy. Non ha la partizione FAT32: **scritta con `dd` su USB non si avvia**.
+- `_v45_net_usb.img`: chiavetta UEFI (`dd` / Rufus in modalità DD).
 - Mirror globale: vedi **Pubblicazione globale (GitHub Releases)** sotto.
 
 ## Pubblicazione globale (GitHub Releases)
 Per rendere il netinstall disponibile **fuori dalla LAN** si pubblica il payload su **GitHub Releases**
 dell'account del proprietario (`daubog44/windows-linuxporn`, repo pubblico). GitHub limita ogni asset a **2 GiB**,
-quindi i blob piu' grandi (`install.swm` ~3,7 GB) vengono **divisi in parti < 2 GiB**, con **SHA256 per parte**
+quindi i blob piu' grandi (`install.esd` ~2,8 GB) vengono **divisi in parti < 2 GiB**, con **SHA256 per parte**
 in un manifest firmato Ed25519.
 
-- **Pubblica:** `bash scripts/netinstall-publish-gh.sh v44`
+- **Pubblica:** `bash scripts/netinstall-publish-gh.sh v45`
   - divide i blob in parti `b-<sha256>.NNN` (<2 GiB), genera e firma `gh-manifest.json` (schema 2: ogni blob →
-    parti con size+sha256, piu' `globalBaseUrl` primario e `lanFallback`), e carica su `netinstall-v44`:
+    parti con size+sha256, piu' `globalBaseUrl` primario e `lanFallback`), e carica su `netinstall-v45`:
     `manifest.json`/`manifest.sig` (schema-1, **identici al mirror LAN**), `gh-manifest.json`/`.sig`,
-    `netinstall.pub`, le parti dei blob e `_v44_net.iso`/`_v44_net_usb.img`.
+    `netinstall.pub`, le parti dei blob e `_v45_net.iso`/`_v45_net_usb.img`.
   - fa un **self-test** locale (firma + reassembly di ogni parte) prima di caricare.
   - se trova `gh` autenticato (o `GITHUB_TOKEN`) crea/aggiorna la release; **altrimenti** prepara gli asset in
-    `/var/lib/vz/netinstall/v44/gh/` e stampa i comandi `gh` esatti (modalita' PIANO).
-- **Consuma (ovunque, con Internet):** `bash scripts/netinstall-pull-gh.sh --base https://github.com/daubog44/windows-linuxporn/releases/download/netinstall-v44 --out /var/lib/vz/netinstall/v44`
+    `/var/lib/vz/netinstall/v45/gh/` e stampa i comandi `gh` esatti (modalita' PIANO).
+- **Consuma (ovunque, con Internet):** `bash scripts/netinstall-pull-gh.sh --base https://github.com/daubog44/windows-linuxporn/releases/download/netinstall-v45 --out /var/lib/vz/netinstall/v45`
   - scarica le parti (curl HTTPS, con ripresa), verifica **ogni parte** e l'**hash pieno** di ogni blob contro il
     manifest **schema-1 firmato**, e ricostruisce un **mirror LAN identico** (`manifest.json` + `manifest.sig` +
     `blobs/<sha256>`). Con `--pub` si fissa la chiave attesa (consigliato; l'ancora e' la chiave bakeata in `boot.wim`).

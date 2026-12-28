@@ -94,14 +94,14 @@ cat CachyWin-v45.img.part-* > CachyWin-v45.img
 sha256sum -c SHA256SUMS.txt --ignore-missing
 ```
 
-Scrittura del supporto: la ISO completa va su DVD, VM o **Ventoy**; serve una chiavetta da **32 GB** per
-scriverla come immagine USB (oppure usare Ventoy/ISO su disco). La netinstall è piccola e si scrive su
-chiavetta da 2 GB.
+Scrittura del supporto: la ISO completa (~7,7 GB) va su DVD, VM o **Ventoy**; l'immagine **raw USB**
+(`.img`, ~8,0 GB) si scrive con `dd`/Rufus su una chiavetta da **16 GB** (oppure usare Ventoy/ISO su
+disco). La netinstall è piccola e si scrive su chiavetta da 2 GB.
 
 ## Requisiti
 
 - **RAM:** 4 GB (consigliati 8+). **Disco:** ~16 GB usati dopo l'installazione.
-- **USB:** chiavetta da **32 GB** per la ISO completa (17,6 GB) o 2 GB per la netinstall.
+- **USB:** chiavetta da **16 GB** per l'immagine raw USB (~8,0 GB; la ISO completa ~7,7 GB va su DVD/Ventoy) o 2 GB per la netinstall.
 - **Firmware:** UEFI, Secure Boot supportato. **Installazione 100% offline** (nessun account, nessuna rete).
 - Variante **netinstall**: rete cablata + mirror (LAN o GitHub).
 
@@ -124,7 +124,7 @@ La build gira su host Linux (Proxmox). In sintesi:
 
 ```bash
 bash scripts/fetch-apps.sh      # scarica e verifica le app incluse (fuori da git)
-bash scripts/release.sh v44     # build ISO completa + netinstall, verify, manifest, commit/tag
+bash scripts/release.sh v45     # build immagini (raw/ISO/netinstall), verify, manifest, commit/tag
 ```
 
 La **CI** (`.github/workflows/`) su ogni push/PR: `bash -n` di tutti gli script, parsing dei `.ps1` con `pwsh`,
