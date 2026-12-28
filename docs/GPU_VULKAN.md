@@ -65,10 +65,29 @@ installazione di un driver nuovo. VM 9002 ha solo *Microsoft Basic Display Adapt
 .\CachyWin-GpuVulkan.ps1 -Fallback auto      # auto, on, off
 .\CachyWin-GpuVulkan.ps1 -Preference on      # on, off: scheda più potente per i programmi grafici
 .\CachyWin-GpuVulkan.ps1 -TestUpscale        # ingrandisce un'immagine piccola
-.\CachyWin-GpuVulkan.ps1 -FindDriver         # driver video in Windows Update; -InstallDriver lo installa
-.\CachyWin-GpuVulkan.ps1 -OpenDriver         # pagina ufficiale AMD, NVIDIA o Intel
+.\CachyWin-GpuVulkan.ps1 -FindDriver         # driver video in Windows Update; -InstallDriver lo installa (dopo un backup)
+.\CachyWin-GpuVulkan.ps1 -OpenDriver         # pagina ufficiale: OEM HP sui PC HP, altrimenti AMD/NVIDIA/Intel
+.\CachyWin-GpuVulkan.ps1 -BackupDrivers      # pnputil /export-driver * -> C:\ProgramData\CachyWin\driver-backup\<data>
+.\CachyWin-GpuVulkan.ps1 -RollbackDriver     # rimuove l'ultimo driver video di terze parti (pnputil /delete-driver /uninstall)
 ```
 
-**Nessun driver si installa da solo.** La ricerca in Windows Update non è stata provata su un PC con un driver da aggiornare.
+## Driver: rilevazione, aggiornamento, backup e ripristino (v45)
+
+- **Rilevazione**: `Get-Cards` legge `Win32_VideoController` e ricava `VEN_`/`DEV_` dal `PNPDeviceID`
+  (1002/1022 → AMD, 10DE → NVIDIA, 8086 → Intel), versione e data del driver, e segna i driver «di base».
+- **Ordine consigliato**: *Windows Update* (API `Microsoft.Update`, `Type='Driver'`, `DriverClass='Display'`,
+  versioni provate) → *OEM* (sui PC HP la pagina **SoftPaq** di HP) → *vendor* (AMD Adrenalin, NVIDIA, Intel)
+  su richiesta. Niente installazione silenziosa o forzata: l'utente conferma con un clic in Orbit.
+- **Backup**: prima di ogni `-InstallDriver`/`-RollbackDriver` e con `-BackupDrivers`, tutti i driver di
+  terze parti vengono esportati con `pnputil /export-driver * <dir>`. Si rimettono con
+  `pnputil /add-driver <inf> /install`.
+- **Ripristino**: `-RollbackDriver` individua il driver video di terze parti più recente
+  (`Win32_PnPSignedDriver DeviceClass='DISPLAY'`, `oemNN.inf`), lo rimuove con
+  `pnputil /delete-driver oemNN.inf /uninstall /force` e Windows torna al driver precedente o a quello di base.
+- In **Orbit → GPU e Vulkan** ci sono i pulsanti *Sito del produttore*, *Cerca*, *Installa*, *Backup driver*,
+  *Ripristina il precedente*.
+
+**Nessun driver si installa da solo.** Ricerca/installazione/rollback vanno provati su un PC reale con un
+driver da aggiornare (es. HP 255 G8, AMD iGPU del 2021): su VM 9002 non c'è una GPU vera.
 
 Lo stato è in `C:\ProgramData\CachyWin\gpu-last.json`; `vulkaninfo.exe` è in `C:\Program Files\Vulkan\runtime`.

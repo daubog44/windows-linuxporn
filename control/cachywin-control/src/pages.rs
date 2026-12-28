@@ -220,9 +220,15 @@ impl Orbit {
         }
         let mut b = vec![self.job("gpu-site", "Sito del produttore", false, "Apro il sito...", cx, || tools::gpu_script(&["-OpenDriver"])), self.job("gpu-find", "Cerca", false, "Cerco in Windows Update, può volerci un minuto...", cx, || tools::gpu_script(&["-FindDriver"]))];
         if admin {
-            b.push(self.danger("gpu-inst", "Installa", "Scarico e installo il driver...", cx, || tools::gpu_script(&["-InstallDriver"])));
+            b.push(self.danger("gpu-inst", "Installa", "Faccio un backup e installo il driver...", cx, || tools::gpu_script(&["-InstallDriver"])));
         }
-        v.push(self.row("Driver più recente", "CachyWin non cambia i driver da solo. Windows Update ha versioni provate, il sito del produttore quelle più nuove.", b));
+        v.push(self.row("Driver più recente", "CachyWin non cambia i driver da solo. Windows Update ha versioni provate, il sito del produttore (OEM HP sui PC HP) quelle più nuove. Prima di installare fa sempre un backup.", b));
+        if admin {
+            v.push(self.row("Backup e ripristino dei driver", "Il backup copia i driver attuali (pnputil /export-driver); il ripristino rimuove l'ultimo driver video installato e Windows torna al precedente.", vec![
+                self.job("gpu-bk", "Backup driver", false, "Esporto i driver attuali...", cx, || tools::gpu_script(&["-BackupDrivers"])),
+                self.danger("gpu-roll", "Ripristina il precedente", "Faccio un backup e rimuovo l'ultimo driver video...", cx, || tools::gpu_script(&["-RollbackDriver"])),
+            ]));
+        }
         v.push(self.row("Ripiego software", "Mesa lavapipe fa funzionare Vulkan con il processore: lento, ma utile nelle macchine virtuali. Automatico lo accende solo se nessuna scheda ha Vulkan.", vec![
             self.choice("gpu-fb", &[("auto", "Automatico"), ("on", "Attivo"), ("off", "Spento")], if g.fallback_mode.is_empty() { "auto" } else { &g.fallback_mode }, cx, |s, v, cx| s.run("Un attimo...", cx, move || tools::gpu_script(&["-Fallback", v]))),
         ]));

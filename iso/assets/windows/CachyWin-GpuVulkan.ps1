@@ -1,16 +1,19 @@
-# CachyWin v44 - scheda video e Vulkan (docs/GPU_VULKAN.md). Vulkan serve a Upscayl e a diversi giochi e programmi.
+# CachyWin v45 - scheda video e Vulkan (docs/GPU_VULKAN.md). Vulkan serve a Upscayl e a diversi giochi e programmi.
 #   (niente)          stato: schede, driver, loader, dispositivi Vulkan; scrive C:\ProgramData\CachyWin\gpu-last.json
 #   -Setup            mette il loader se manca e decide il ripiego software (primo avvio, manutenzione, dopo un driver nuovo)
 #   -Fallback auto|on|off   ripiego software (Mesa lavapipe): auto = solo se nessuna scheda ha Vulkan
 #   -Preference on|off      Windows assegna ai programmi grafici la scheda piu' potente (solo per l'utente che lo esegue)
 #   -TestUpscale      ingrandisce davvero un'immagine piccola con il motore di Upscayl
-#   -FindDriver [-InstallDriver]   cerca (e installa) il driver video in Windows Update
-#   -OpenDriver       pagina ufficiale dei driver del produttore della scheda
+#   -FindDriver [-InstallDriver]   cerca (e installa) il driver video in Windows Update (prima fa un backup dei driver)
+#   -OpenDriver       pagina ufficiale dei driver del produttore (OEM HP se il PC e' HP, altrimenti AMD/NVIDIA/Intel)
+#   -BackupDrivers    esporta i driver di terze parti (pnputil /export-driver) in C:\ProgramData\CachyWin\driver-backup\<data>
+#   -RollbackDriver   rimuove il piu' recente driver video di terze parti (pnputil /delete-driver /uninstall): torna al precedente
 # I driver recenti registrano Vulkan nella chiave della scheda (VulkanDriverName), non in Khronos\Vulkan\Drivers: per questo qui
 # si chiede a Vulkan quali dispositivi vede, invece di guardare solo il registro. L'ultima riga e' il riassunto.
-param([switch]$Setup, [ValidateSet('auto', 'on', 'off')][string]$Fallback, [ValidateSet('on', 'off')][string]$Preference, [switch]$TestUpscale, [switch]$FindDriver, [switch]$InstallDriver, [switch]$OpenDriver, [switch]$Json)
+param([switch]$Setup, [ValidateSet('auto', 'on', 'off')][string]$Fallback, [ValidateSet('on', 'off')][string]$Preference, [switch]$TestUpscale, [switch]$FindDriver, [switch]$InstallDriver, [switch]$OpenDriver, [switch]$BackupDrivers, [switch]$RollbackDriver, [switch]$Json)
 $ErrorActionPreference = 'Stop'
 $state = 'C:\ProgramData\CachyWin\gpu-last.json'
+$drvBackup = 'C:\ProgramData\CachyWin\driver-backup'
 $icds = 'HKLM:\SOFTWARE\Khronos\Vulkan\Drivers'
 $lvp = "$env:ProgramFiles\Vulkan\lavapipe\lvp_icd.x86_64.json"
 $loader = "$env:WINDIR\System32\vulkan-1.dll"
@@ -105,11 +108,44 @@ function Find-Drivers {
   $w.ServerSelection = 2   # Windows Update, anche se le policy tolgono i driver dagli aggiornamenti mensili
   @($w.Search("IsInstalled=0 and Type='Driver'").Updates | Where-Object { $_.DriverClass -eq 'Display' })
 }
+# Backup di tutti i driver di terze parti (per il rollback e per un ripristino manuale con pnputil /add-driver)
+function Backup-Drivers {
+  Assert-Admin
+  $dir = Join-Path $drvBackup (Get-Date -Format 'yyyyMMdd-HHmmss')
+  $null = New-Item -ItemType Directory -Force $dir
+  $null = & pnputil.exe /export-driver * $dir 2>&1
+  [pscustomobject]@{ dir = $dir; count = @(Get-ChildItem $dir -Directory -EA SilentlyContinue).Count }
+}
+# Pacchetti driver video di terze parti (oemNN.inf), dal piu' recente; identificazione per classe indipendente dalla lingua
+function Get-DisplayOemDrivers {
+  @(Get-CimInstance Win32_PnPSignedDriver -Filter "DeviceClass='DISPLAY'" -EA SilentlyContinue |
+    Where-Object { $_.InfName -match '^oem\d+\.inf$' } |
+    Sort-Object { "$($_.DriverDate)" } -Descending |
+    Select-Object InfName, DriverDate, DriverVersion, DeviceName -Unique)
+}
 
 try {
+  if ($BackupDrivers) {
+    $b = Backup-Drivers
+    "Driver di terze parti salvati in $($b.dir) ($($b.count) pacchetti). Si rimettono con pnputil /add-driver <inf> /install."; exit 0
+  }
+  if ($RollbackDriver) {
+    Assert-Admin
+    $d = Get-DisplayOemDrivers
+    if (-not $d) { 'Nessun driver video di terze parti installato: Windows usa gia'' il suo (niente da ripristinare)'; exit 0 }
+    $top = $d[0]
+    Backup-Drivers | Out-Null
+    $o = (& pnputil.exe /delete-driver $top.InfName /uninstall /force 2>&1 | Out-String)
+    if ($LASTEXITCODE -ne 0) { throw "pnputil non ha rimosso $($top.InfName): $($o.Trim())" }
+    & $PSCommandPath -Setup | Out-Null
+    "Rimosso $($top.InfName) ($($top.DeviceName)). Windows torna al driver precedente o a quello di base; riavviare se la grafica resta instabile."; exit 0
+  }
   if ($OpenDriver) {
     $c = @(Get-Cards | Where-Object vendor -ne 'altro')[0]
     if (-not $c) { throw 'nessuna scheda AMD, NVIDIA o Intel' }
+    $mfg = "$((Get-CimInstance Win32_ComputerSystem -EA SilentlyContinue).Manufacturer)"
+    # Sui PC OEM (es. HP) il driver provato e' quello del produttore (SoftPaq), non quello generico del chip
+    if ($mfg -match 'HP|Hewlett') { Start-Process 'https://support.hp.com/us-en/drivers'; "Aperta la pagina dei driver HP (SoftPaq) per $($c.name)"; exit 0 }
     $u = @{ AMD = 'https://www.amd.com/en/support/download/drivers.html'; NVIDIA = 'https://www.nvidia.com/en-us/drivers/'; Intel = 'https://www.intel.com/content/www/us/en/download-center/home.html' }[$c.vendor]
     Start-Process $u; "Aperta la pagina dei driver $($c.vendor) per $($c.name)"; exit 0
   }
@@ -119,6 +155,7 @@ try {
     $d | ForEach-Object { "  $($_.Title) ($($_.DriverVerDate.ToString('yyyy-MM-dd')))" }
     if (-not $InstallDriver) { "$($d.Count) driver video in Windows Update"; exit 0 }
     Assert-Admin
+    Backup-Drivers | Out-Null   # prima di toccare i driver, un backup per il rollback
     $best = $d | Sort-Object DriverVerDate -Descending | Select-Object -First 1
     $col = New-Object -ComObject Microsoft.Update.UpdateColl; if (-not $best.EulaAccepted) { $best.AcceptEula() }; $null = $col.Add($best)
     $ses = New-Object -ComObject Microsoft.Update.Session

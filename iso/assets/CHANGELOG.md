@@ -18,6 +18,13 @@ Sviluppo in corso (p28). La build, l'E2E su VM 9002 e la Release le farà p29. P
   *scheda più potente*/HAGS/MPO raccolte qui. Launcher **Heronite** documentato (scaricabile da UniGetUI,
   non incluso: nessun hash inventato), librerie VC++/DirectX via UniGetUI, note Xbox/Game Pass. Niente
   HVCI off, timer kernel, TCP o Spectre. `docs/GAMING.md`.
+- **Driver auto-update con rilevazione** (`CachyWin-GpuVulkan.ps1`, pagina GPU di Orbit): rilevazione
+  GPU/PCI (VEN_ AMD/NVIDIA/Intel) già presente; aggiunti **backup** (`-BackupDrivers`, pnputil
+  /export-driver in `driver-backup\<data>`, fatto in automatico prima di installare), **ripristino**
+  (`-RollbackDriver`, pnputil /delete-driver /uninstall dell'ultimo driver video di terze parti via
+  `Win32_PnPSignedDriver`), e **OEM HP** (sui PC HP `-OpenDriver` apre la pagina SoftPaq di HP). Ordine
+  Windows Update → OEM → vendor, mai silenzioso/forzato. Orbit: pulsanti *Backup driver* e *Ripristina il
+  precedente*. `docs/GPU_VULKAN.md`. Da provare su HP 255 G8 reale (su VM 9002 niente GPU vera).
 
 ---
 ## v44 (2026-12-28) - una sola shell, programmi grafici sulla scheda più potente, Starship ovunque
