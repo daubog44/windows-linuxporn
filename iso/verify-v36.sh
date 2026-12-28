@@ -145,8 +145,14 @@ PY
   grep -q 'CachyWin v36' "$C/README-CachyWin-v36.txt"
   chk_policy_reg() { reg_val=$(grep -a -o 'ExcludeWUDriversInQualityUpdates' "$O/Windows/Setup/Scripts/V30-AutoSetup.ps1" | wc -l); test "$reg_val" -ge 1; }
   chk_policy_reg
-  ls -l "$R"/sources/install*.swm
-  sha256sum "$R"/sources/install*.swm | cut -c1-16
+  # v45: immagine di sistema = install.esd (solid) oppure install*.swm (split LZX)
+  if ls "$R"/sources/install.esd >/dev/null 2>&1; then
+    ls -l "$R"/sources/install.esd
+    sha256sum "$R"/sources/install.esd | cut -c1-16
+  else
+    ls -l "$R"/sources/install*.swm
+    sha256sum "$R"/sources/install*.swm | cut -c1-16
+  fi
   echo "LAYER_OK $2"
 }
 mount -o ro,loop "$OUT_ISO" "$M"; check "$M" iso9660; umount "$M"

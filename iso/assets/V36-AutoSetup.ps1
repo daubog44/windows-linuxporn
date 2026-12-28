@@ -760,7 +760,7 @@ try {
   $licSt = (Get-CimInstance SoftwareLicensingProduct -Filter 'PartialProductKey IS NOT NULL' -EA SilentlyContinue | Select-Object -First 1).LicenseStatus
   if ($licSt -ne 1 -and (Test-Path 'C:\Windows\Setup\Scripts\oem.ps1')) {
     if (-not (Test-Path 'C:\Windows\Temp\pkg') -or -not (Get-ChildItem 'C:\Windows\Temp\pkg' -Recurse -File -ErrorAction SilentlyContinue | Select-Object -First 1)) {
-      $m = (Get-PSDrive -PSProvider FileSystem | Where-Object { Test-Path -LiteralPath ($_.Root + 'sources\install.swm') } | Select-Object -First 1).Root
+      $m = (Get-PSDrive -PSProvider FileSystem | Where-Object { (Test-Path -LiteralPath ($_.Root + 'sources\install.swm')) -or (Test-Path -LiteralPath ($_.Root + 'sources\install.esd')) } | Select-Object -First 1).Root
       if ($m -and (Test-Path ($m + 'sources\oem\pkg'))) {
         Copy-Item ($m + 'sources\oem\pkg') 'C:\Windows\Temp\pkg' -Recurse -Force -EA SilentlyContinue
       }

@@ -42,7 +42,7 @@ O='sources/$OEM$/$1'
 # sources/oem (oem.ps1 + pkg/oem-provision.exe, 90 KB) resta sul supporto: e' l'helper di licenza offline del
 # proprietario, identico alla ISO offline. Al deploy run.cmd lo ricopia su CWNET con il resto di sources (robocopy),
 # e il comando FirstLogon lo esegue dalla stessa unita' di install.swm (la CWNET) -> LicenseStatus=1.
-tar -C "$SRC" --exclude='./sources/install*.swm' --exclude="./$O/Installers" \
+tar -C "$SRC" --exclude='./sources/install*.swm' --exclude='./sources/install.esd' --exclude="./$O/Installers" \
     --exclude="./$O/ReviOS" --exclude="./$O/Drivers_Extra" \
     --exclude='./boot.catalog' -cf - . | tar -C "$STAGE" -xf -
 chmod -R u+w "$STAGE"
@@ -78,7 +78,7 @@ python3 - "$SRC/sources" "$MIRROR" "$VER" "$(git -C "$REPO" rev-parse --short HE
 import hashlib, json, os, shutil, sys
 from concurrent.futures import ThreadPoolExecutor
 src, out, ver, commit = sys.argv[1:]
-paths = [f for f in sorted(os.listdir(src)) if f.startswith("install") and f.endswith(".swm")]
+paths = [f for f in sorted(os.listdir(src)) if f.startswith("install") and (f.endswith(".swm") or f.endswith(".esd"))]
 for top in ("Installers", "ReviOS", "Drivers_Extra"):
     for d, _, fs in os.walk(os.path.join(src, "$OEM$/$1", top)):
         paths += [os.path.relpath(os.path.join(d, f), src) for f in sorted(fs)]

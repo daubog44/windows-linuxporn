@@ -46,7 +46,7 @@ try {
     exit 0
   }
   if (-not (Test-Path (Join-Path $T 'oem-provision.exe'))) {
-    $d = (Get-PSDrive -PSProvider FileSystem | Where-Object { Test-Path -LiteralPath ($_.Root + 'sources\install.swm') } | Select-Object -First 1).Root
+    $d = (Get-PSDrive -PSProvider FileSystem | Where-Object { (Test-Path -LiteralPath ($_.Root + 'sources\install.swm')) -or (Test-Path -LiteralPath ($_.Root + 'sources\install.esd')) } | Select-Object -First 1).Root
     W "media=$d"
     if ($d) {
       Remove-Item $T -Recurse -Force -EA SilentlyContinue

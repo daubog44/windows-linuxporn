@@ -62,9 +62,17 @@ mkdir -p "$STAGE" "$WORK" "$SRCMNT" "$USBMNT" "$P2MNT"
 mount -o ro,loop "$SRC_ISO" "$SRCMNT"
 (cd "$SRCMNT" && tar --exclude='sources/install*.swm' -cf - .) | (cd "$STAGE" && tar -xf -)
 chmod -R u+w "$STAGE"
+# v45: immagine di sistema = install.esd solid (LZMS) se ESD_FILE e' impostato, altrimenti install*.swm (LZX split).
+# L'ESD universale (~2,3 GB) sostituisce lo split ~5,5 GB: ISO/raw piu' leggere. Setup legge install.esd via /IMAGE/INDEX=1.
 GRAFTS=()
-for s in "$SRCMNT"/sources/install*.swm; do GRAFTS+=("sources/$(basename "$s")=$s"); done
-echo "SWM grafts: ${GRAFTS[*]}"
+if [ -n "${ESD_FILE:-}" ]; then
+  [ -f "$ESD_FILE" ] || { echo "ERRORE: ESD_FILE=$ESD_FILE non esiste"; exit 1; }
+  GRAFTS+=("sources/install.esd=$ESD_FILE")
+  echo "Windows image: install.esd (solid LZMS) <- $ESD_FILE ($(numfmt --to=iec "$(stat -c%s "$ESD_FILE")" 2>/dev/null))"
+else
+  for s in "$SRCMNT"/sources/install*.swm; do GRAFTS+=("sources/$(basename "$s")=$s"); done
+  echo "SWM grafts: ${GRAFTS[*]}"
+fi
 
 echo "=== [2/5] Apply v36 payload ==="
 apply_payload() {  # $1 = root that contains sources/
@@ -124,18 +132,24 @@ echo "=== [3/5] Rebuild _v36_usb8g.img FAT32 (dimensionata su contenuto+payload)
 # layer. Dalla v42 la dimensione si calcola sui file veri (union di FAT sorgente, stage e app, arrotondati al cluster)
 # invece di un margine fisso. Layout di boot come _v35 (GPT puro, part1 start 2048, tipo 0700): avvio UEFI invariato.
 # Con le app offline l'immagine e' ~8,7 GB: serve una chiavetta da 16 GB (il nome _usb8g resta per continuita').
-fat_size() {  # $1 = FAT sorgente montata, $2 = stage, $3 = cartella app; stampa i byte (multiplo di 1 MiB)
+fat_size() {  # $1 = FAT sorgente montata, $2 = stage, $3 = cartella app, $4 = (opz) install.esd che sostituisce install*.swm
   python3 -I - "$@" <<'PY'
 import os, sys
-base, stage, apps = sys.argv[1:4]
+args = sys.argv[1:]
+base, stage, apps = args[0:3]
+esd = args[3] if len(args) > 3 else ""
 sizes = {}
 def add(root, prefix=""):
     for d, dirs, names in os.walk(root):
         for n in dirs + names:
             p = os.path.join(d, n)
             rel = (prefix + os.path.relpath(p, root)).lower()
+            if esd and rel.startswith("sources/install") and rel.endswith(".swm"):
+                continue   # install*.swm sostituito dall'install.esd
             sizes[rel] = os.path.getsize(p) if os.path.isfile(p) else 1
 add(base); add(stage); add(apps, "sources/$OEM$/$1/Installers/Apps/")
+if esd:
+    sizes["sources/install.esd"] = os.path.getsize(esd)
 cluster = 32768
 used = sum(-(-s // cluster) * cluster for s in sizes.values())
 big = [k for k, s in sizes.items() if s >= 1 << 32]
@@ -149,12 +163,17 @@ SRC_P1E=$(sgdisk -p "$SRC_USB" | awk '$1=="1"{print $3}')
 SRC_P1N=$((SRC_P1E - SRC_P1S + 1))
 SL=$(losetup -f --show -r -o $((SRC_P1S*512)) --sizelimit $((SRC_P1N*512)) "$SRC_USB")
 mount -o ro "$SL" "$P2MNT"
-FATSZ=$(fat_size "$P2MNT" "$STAGE" "$APPS_CACHE")
+FATSZ=$(fat_size "$P2MNT" "$STAGE" "$APPS_CACHE" "${ESD_FILE:-}")
 echo "FAT32 USB: ${FATSZ}B ($(numfmt --to=iec "$FATSZ" 2>/dev/null))"
 truncate -s "$FATSZ" "$WORK/_v36_part2.img"
 mkfs.vfat -F32 -n WIN11U "$WORK/_v36_part2.img" >/dev/null
 LOOP=$(losetup -f --show "$WORK/_v36_part2.img"); mount "$LOOP" "$USBMNT"
-(cd "$P2MNT" && tar -cf - .) | (cd "$USBMNT" && tar -xf -)   # file di boot + install.swm da _v35
+if [ -n "${ESD_FILE:-}" ]; then
+  (cd "$P2MNT" && tar --exclude='./sources/install*.swm' -cf - .) | (cd "$USBMNT" && tar -xf -)   # file di boot da _v35, senza swm
+  cp -f "$ESD_FILE" "$USBMNT/sources/install.esd"                                                  # immagine di sistema = ESD solido
+else
+  (cd "$P2MNT" && tar -cf - .) | (cd "$USBMNT" && tar -xf -)   # file di boot + install.swm da _v35
+fi
 umount "$P2MNT"; losetup -d "$SL"
 apply_payload "$USBMNT"                                       # sovrascrive/aggiunge il payload
 mkdir -p "$USBMNT/$REL_APPS"

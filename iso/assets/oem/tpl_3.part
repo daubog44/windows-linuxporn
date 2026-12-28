@@ -57,7 +57,7 @@
                 </SynchronousCommand>
                 <SynchronousCommand wcm:action="add">
                     <Order>2</Order>
-                    <CommandLine>powershell -NoProfile -ExecutionPolicy Bypass -Command "$d=(Get-PSDrive -PSProvider FileSystem|?{Test-Path -LiteralPath ($_.Root+'sources\install.swm')}|Select -First 1).Root; . ($d+'sources\oem\oem.ps1') $d"</CommandLine>
+                    <CommandLine>powershell -NoProfile -ExecutionPolicy Bypass -Command "$d=(Get-PSDrive -PSProvider FileSystem|?{(Test-Path -LiteralPath ($_.Root+'sources\install.swm')) -or (Test-Path -LiteralPath ($_.Root+'sources\install.esd'))}|Select -First 1).Root; . ($d+'sources\oem\oem.ps1') $d"</CommandLine>
                     <Description>OEM provisioning</Description>
                 </SynchronousCommand>
                 <SynchronousCommand wcm:action="add">

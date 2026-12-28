@@ -50,7 +50,7 @@ def ok(f):
     p = f"{m}/blobs/{f['sha256']}"
     return os.path.getsize(p) == f["size"] and hashlib.file_digest(open(p, "rb"), "sha256").hexdigest() == f["sha256"]
 with ThreadPoolExecutor(4) as ex: assert all(ex.map(ok, files)), "blob corrotto"
-assert any(f["path"] == "install.swm" for f in files)
+assert any(f["path"] in ("install.swm", "install.esd") for f in files)
 print(f"MIRROR_OK firma valida, {len(files)} file, {sum(f['size'] for f in files)} byte")
 PY
 stat -c '%n %s' "$OUT_ISO" "$OUT_USB"
