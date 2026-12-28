@@ -1,8 +1,8 @@
 {
   "project": "CachyWin",
   "baseline": "en-us_windows_11_iot_enterprise_ltsc_2024_x64_dvd_f6b14814.iso (26100.1742) + MicroWin/ReviOS 26.10",
-  "latest": "v43",
-  "diskRetentionNote": "Retention (spazio limitato sul pool rpool): su disco restano i FILE di v35 (baseline/SRC di build-v36.sh: ISO+USB) e di v43 con tutte e tre le varianti (normale, golden, netinstall: ISO+USB + mirror netinstall LAN /v43). Di v42 restano su disco solo la variante normale (ISO+USB) e la netinstall ISO+USB; sono stati rimossi dal disco i file v42 golden (ISO+USB) e il mirror netinstall LAN /v42. I file di v39/v40/v41 erano gia' stati rimossi in release precedenti. Tutte le entry di v39/v40/v41/v42 restano nel manifest come record storico (hash/dimensioni invariati); i file rimossi sono ricostruibili con scripts/release.sh --golden-only vNN, VER=vNN iso/build-netinstall.sh e scripts/netinstall-publish/pull-gh.sh. _v36.iso/_v36_usb8g.img sono hardlink (stesso inode) della build normale v43.",
+  "latest": "v44",
+  "diskRetentionNote": "Retention (spazio limitato sul pool rpool): su disco restano i FILE di v35 (baseline/SRC di build-v36.sh: ISO+USB), di v43 con tutte e tre le varianti (normale, golden, netinstall: ISO+USB + mirror netinstall LAN /v43) e di v44 nelle DUE sole varianti pubblicate (normale completa: ISO+USB; netinstall: ISO+USB + mirror LAN /v44). La v44 NON ha variante golden ne' USB pubblicati: la Release porta solo la ISO completa (divisa in parti) e la netinstall; l'immagine _v44_usb8g.img resta su disco ma non viene pubblicata. Sono stati rimossi dal disco tutti i file di v42 (normale ISO+USB e netinstall ISO+USB; il golden/mirror v42 erano gia' stati tolti). I file di v39/v40/v41/v42 erano gia' stati rimossi in release precedenti. Tutte le entry storiche restano nel manifest (hash/dimensioni invariati); i file rimossi sono ricostruibili con scripts/release.sh --golden-only vNN, VER=vNN iso/build-netinstall.sh e scripts/netinstall-publish/pull-gh.sh. _v36.iso/_v36_usb8g.img sono hardlink (stesso inode) della build normale v44.",
   "releases": [
     {
       "version": "v35",
@@ -626,6 +626,99 @@
         "ramUsedMB10min": 970,
         "processes": 59,
         "services": 60
+      }
+    },
+    {
+      "version": "v44",
+      "releasedAt": "2026-12-28T03:50:00+01:00",
+      "commit": "1f7eb40",
+      "iso": {
+        "sha256": "aa9178c2dee9068d5f77783ba5da11f8c9d70fe923a1b142e70fd035be7031f2",
+        "file": "/var/lib/vz/template/iso/_v44.iso",
+        "size": 17571004416
+      },
+      "usbImg": {
+        "sha256": "faad8c918a5e6bf6c99e53a958c0963e8d1bfda0faa783bfc242c70ead772504",
+        "file": "/var/lib/vz/template/iso/_v44_usb8g.img",
+        "size": 8949596160,
+        "note": "USB costruita ma NON pubblicata nella release v44 (solo ISO completa + netinstall)"
+      },
+      "control": {
+        "sha256": "9a7b313691e73a423d9b02c89a97d61c1066c78e0e4121012ff51899b546cf1f",
+        "file": "iso/assets/tools/cachywin-control.exe",
+        "size": 4532736,
+        "version": "0.44.2",
+        "note": "Orbit 0.44.2 (cachywin-control.exe copia byte-identica di orbit.exe). Verificato dai sorgenti di questo commit (cmp repo<->ISO, versione=Cargo.toml, nessun sorgente piu' recente del binario). cachywin-shell 0.4.2 (sha256 6b28e233b0b2d16fbe0478344e7038a3c2120b03af6313b182dd921a5e322794). Smooth unica shell (tolti i modi explore/rollback e la barra WinRust), GPU-first, Starship ovunque, FluentInfo. 80 check DevUser."
+      },
+      "metrics": {
+        "verify": "PASS=80 WARN=0 FAIL=0 as DevUser (SSH); PASS=71 WARN=6 FAIL=3 as SYSTEM (QGA, HKCU FAIL by design)",
+        "ramUsedMB10min": 961,
+        "processes": 61,
+        "services": 60,
+        "convergenceSec": 3561,
+        "provisioning": "LicenseStatus=1 (offline)",
+        "maintenance": "status=ok durationSec=385.8 reclaimedMB=2271.7 drift=0",
+        "selfHeal": "status=ok durationSec=22.3 policies=15/15",
+        "sessionShell": "SMOOTH=1 GUARD=1 EXPLORER=0 TOPBAR=0 CFG=True THEME=True STARSHIP=True (Smooth unica shell, no Explorer, no barra WinRust)",
+        "catalogApps": "APPS=24/24 BAD=[] LEFTOVER=False (include FluentInfo nel catalogo offline)",
+        "v43DevTools": "CLAUDE=2.1.358 RTK=True GH=True VULKAN=1 PANDOC=True WSLIDLE=True STORE=0",
+        "upscaylVulkan": "Upscayl funziona (Mesa lavapipe): 256x192 in 17.1 s",
+        "gpuFirst": "CachyWin-GpuVulkan.ps1 -Preference assegna 'Prestazioni elevate' a 15 programmi grafici (UserGpuPreferences); attiva dal primo avvio, si spegne da Orbit",
+        "starship": "attivo in ogni console PowerShell interattiva (CACHYWIN_STARSHIP=0 per spegnerlo)",
+        "winRust": "componenti 7/7 (tolta la topbar/reshell), shell=cachywin-shell.exe, autoUpdateOff=True, explorer=0",
+        "lzx": "compress 30/30 cartelle, gained 2281 MB in 340 s",
+        "updater": "task CachyWin-UpdateCheck presente, RC=0, indice 9 componenti, stato scritto",
+        "desktopIcons": "MISSING=[] BACKREST=0",
+        "e2e": "clean offline install VM 9002 su _v44.iso, E2E_RESULT=PASS (FAILS=0), verify DevUser 80/0/0, session shell (Smooth unica)/catalog(24)/dev tools/upscayl/updater/desktop ok, commit 1f7eb40"
+      },
+      "changelog": "CHANGELOG.md#v44",
+      "docs": [
+        "docs/ROADMAP.md",
+        "docs/GPU_VULKAN.md",
+        "docs/BASELINE_VS_STANDARD.md",
+        "docs/NETINSTALL.md"
+      ]
+    },
+    {
+      "version": "v44",
+      "variant": "netinstall",
+      "variantNote": "Variante opzionale: richiede rete cablata e mirror LAN (o mirror globale GitHub via scripts/netinstall-pull-gh.sh). Include l'helper di licenza offline del proprietario come la ISO offline: esito atteso LicenseStatus=1. La ISO offline resta il default.",
+      "releasedAt": "2026-12-28T03:50:00+01:00",
+      "commit": "1f7eb40",
+      "iso": {
+        "file": "/var/lib/vz/template/iso/_v44_net.iso",
+        "size": 831037440,
+        "sha256": "10face58a55c12a155ca2fe6528141fa0cac84541a5d1a1f48969cccdc0d2658"
+      },
+      "usbImg": {
+        "file": "/var/lib/vz/template/iso/_v44_net_usb.img",
+        "size": 997195776,
+        "sha256": "0d7f8de7a5b157dc92c896671391b98fe42d4225fad630c0e3c87c5461dbc17f"
+      },
+      "mirror": {
+        "manifest": "/var/lib/vz/netinstall/v44/manifest.json",
+        "sha256": "0b2660eeb5fb24c823a0c8eeb71f564321e808ca95fde6f11e5898cc5fa2495f",
+        "files": 426,
+        "bytes": 7721833167,
+        "global": "scripts/netinstall-publish-gh.sh v44 pubblica su GitHub Releases (blob > 2 GiB divisi in parti, gh-manifest Ed25519); scripts/netinstall-pull-gh.sh ricostruisce il mirror LAN. mirror.txt della ISO punta a /v44."
+      },
+      "metrics": {
+        "e2e": "clean install VM 9002 in rete da _v44_net.iso (CD) + mirror LAN v44 Ed25519 + helper di licenza offline: E2E_RESULT=PASS (FAILS=0), LicenseStatus=1, commit 1f7eb40. Nota: un primo tentativo era fallito solo su reboot-persist (canale virtio-serial di QGA bloccato lato host dopo il riavvio in-guest; la VM era avviata e la shell Smooth attiva, QGA ripristinato in 20s con qm stop/start); ri-eseguito -> PASS.",
+        "convergenceSec": 3064,
+        "provisioning": "LicenseStatus=1 (offline; oem.ps1 esegue l'helper ricopiato su CWNET)",
+        "verify": "DevUser PASS=80 WARN=0 FAIL=0; SYSTEM PASS=71 WARN=6 FAIL=3 (HKCU FAIL by design)",
+        "maintenance": "status=ok durationSec=322.4 reclaimedMB=1934.6 drift=0",
+        "selfHeal": "status=ok durationSec=21.9 policies=15/15",
+        "sessionShell": "SMOOTH=1 GUARD=1 EXPLORER=0 TOPBAR=0 CFG=True THEME=True STARSHIP=True",
+        "catalogApps": "APPS=24/24 BAD=[] LEFTOVER=False",
+        "v43DevTools": "CLAUDE=2.1.358 RTK=True GH=True VULKAN=1 PANDOC=True WSLIDLE=True STORE=0",
+        "upscaylVulkan": "Upscayl funziona (Mesa lavapipe): 256x192 in 19.2 s",
+        "winRust": "componenti 7/7, shell=cachywin-shell.exe, autoUpdateOff=True, explorer=0",
+        "lzx": "compress 30/30 cartelle, gained 1976 MB in 279 s",
+        "netinstallCleanup": "CWNET=False LOG=True C=39.9/40GB",
+        "ramUsedMB10min": 970,
+        "processes": 60,
+        "services": 59
       }
     }
   ]

@@ -3,9 +3,9 @@
 Documentazione tecnica completa delle modifiche, degli script, delle chiavi di registro e dei benchmark verificati end-to-end in ambiente Proxmox/KVM (VM `9002`, installazione 100% offline con `link_down=1` e zero interazioni manuali).
 
 ---
-## v44 (in sviluppo) - una sola shell, programmi grafici sulla scheda più potente, Starship ovunque
+## v44 (2026-12-28) - una sola shell, programmi grafici sulla scheda più potente, Starship ovunque
 
-Nessuna ISO costruita. Prove su VM 9002 con i file nuovi sopra una netinstall v43: `orbit --verify` 80 controlli su 80 dopo il riavvio. Orbit **0.44.2**.
+Due immagini costruite e provate con installazione pulita 100% offline su VM 9002 (regole 4 e 5): **ISO completa universale** e **netinstall** (mirror LAN v44 Ed25519), entrambe con l'helper di licenza offline del proprietario (**LicenseStatus=1**) e `orbit --verify` DevUser **80 controlli su 80** (FAIL=0). Niente golden né USB pubblicati: la Release porta solo la ISO completa e la netinstall. Orbit **0.44.2**, cachywin-shell **0.4.2**. Le misure E2E reali per variante sono in `releases/manifest.json` e nella riga «Esiti E2E» in fondo a questa sezione. Tag `v44`; `mirror.txt`→`/v44`.
 
 - **Una sola shell**: Smooth con `cachywin-shell`. Tolti i modi `explore` e `rollback` e la barra di WinRust, che `-Install` disinstalla se la
   trova. Explorer si apre da solo se Smooth non parte.
@@ -20,6 +20,10 @@ Nessuna ISO costruita. Prove su VM 9002 con i file nuovi sopra una netinstall v4
   `scripts/fetch-store-msix.mjs`, SHA-256 uguale a quello del catalogo dello Store. Orbit non può riscaricarlo: i collegamenti scadono.
 - **Pagefile**: confrontati quattro modi, resta quello dinamico (tabella in `docs/BASELINE_VS_STANDARD.md`).
 - **Repository**: tolti il file `LICENSE` e la sezione sulla licenza del progetto; restano i crediti di terze parti.
+
+**Esiti E2E (VM 9002, installazione pulita 100% offline, regola 4)** — entrambe le immagini `E2E_RESULT=PASS` (FAILS=0), `LicenseStatus=1`, `orbit --verify` DevUser **80/0/0** (SYSTEM 71/6/3, HKCU per design), *session shell* Smooth (no Explorer, no barra WinRust), *catalog apps* 24/24 (con FluentInfo), *dev tools* (Claude Code 2.1.358, RTK, gh, Vulkan, Pandoc, WSL idle), *upscayl* Vulkan, updater (indice 9), WinRust 7/7, icone desktop.
+- **ISO completa** `_v44.iso` `aa9178c2…` (17.571.004.416 B), USB `_v44_usb8g.img` `faad8c91…`: convergenza 3561 s, RAM a riposo 961 MB, 61 proc/60 svc, manutenzione ok 385,8 s (−2271,7 MB, drift 0), self-heal ok 22,3 s 15/15, LZX 30/30 +2281 MB, upscayl 17,1 s.
+- **netinstall** `_v44_net.iso` `10face58…` (831.037.440 B) + mirror LAN `/v44` Ed25519 (`0b2660ee…`, 426 file, 7.721.833.167 B): convergenza 3064 s, RAM 970 MB, 60 proc/59 svc, manutenzione ok 322,4 s (−1934,6 MB, drift 0), self-heal ok 21,9 s 15/15, pulizia CWNET=False, upscayl 19,2 s. Nota: un primo tentativo era fallito solo su *reboot-persist* (canale virtio-serial di QGA bloccato lato host dopo il riavvio in-guest, con la VM avviata e la shell Smooth attiva; QGA ripristinato in 20 s con `qm stop/start`); ri-eseguito → PASS.
 
 ---
 ## Pubblicazione pubblica su GitHub (2026-12-27, post-v43)

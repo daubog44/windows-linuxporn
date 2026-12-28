@@ -282,9 +282,17 @@ cambia servizi di Windows (DoSvc, InventorySvc). Non provati: ricerca di un file
 
 **Deciso per la v44:** Smooth è l'unica shell. RustyFiles resta il gestore dei file; i suoi autori chiamano la modalità shell ancora sperimentale.
 
-## 10. Backlog prioritizzato
+## 10. Una sola shell, GPU-first, Starship ovunque (v44 — RILASCIATA)
 
-- **P1, v44** installazione pulita ed E2E · passaggio da una v43 con la barra WinRust · PC con due schede video · HAGS e MPO su PC vero.
+Elenco completo in `CHANGELOG.md`. **v44 rilasciata (2026-12-28)**: **due sole immagini** (ISO completa universale + netinstall con mirror LAN v44 Ed25519); niente variante golden né USB pubblicati. Costruite e con **E2E complete su VM 9002, entrambe `E2E_RESULT=PASS` (FAILS=0), LicenseStatus=1, `orbit --verify` DevUser 80/0/0** (SYSTEM 71/6/3, HKCU per design). Convergenza 3561s (ISO) / 3064s (netinstall), RAM a riposo 961/970 MB. Orbit 0.44.2, cachywin-shell 0.4.2. Hash in `releases/manifest.json`; changelog x3 e tag `v44`. `mirror.txt`→`/v44`.
+
+Novità verificate: Smooth è l'**unica shell** (tolti i modi explore/rollback e la barra WinRust → WinRust 7/7 componenti); **FluentInfo** nel catalogo offline (24/24 app); **GPU-first** (scheda più potente ai programmi grafici via Orbit); **Starship** in ogni console. Controlli E2E verdi su entrambe le varianti: *session shell* (Smooth, niente Explorer/topbar), *catalog apps* 24/24, *dev tools* (Claude Code 2.1.358/RTK/gh/Vulkan/Pandoc/WSL idle), *upscayl vulkan* (~17–19 s), updater (indice 9), icone desktop.
+
+Nota di build/test (nuova): il check *reboot-persist* può dare un **falso negativo** se il canale virtio-serial di QGA si blocca lato host dopo il riavvio in-guest (la VM è avviata e la shell Smooth attiva; QGA torna in ~20 s con `qm stop/start`). Non va "risolto" con un fallback `qm stop/start` nell'E2E: l'autologon dell'unattend è `LogonCount=2` e un terzo avvio perderebbe l'autologon (SMOOTH=0 → falso FAIL di *session shell*). Rimedio: **ri-eseguire** la variante (è una race). Vedi anche la nota v43 sulla contesa di I/O con `qm start`.
+
+## 11. Backlog prioritizzato
+
+- **P1, v44** passaggio da una v43 con la barra WinRust · PC con due schede video · HAGS e MPO su PC vero (installazione pulita ed E2E: ✔ fatte in release).
 - **P1** Revisione dei 103 task rimanenti · WebView2 runtime aggiornato · tempo di boot · verifica che il CLR non si carichi più.
 - **P2** `wslsettings` · servizi rimanenti con test · AutoLogger/minifilter · rimozione Photo Viewer legacy.
 - **P3** SystemApps residue · WDAC audit · Nushell opzionale.

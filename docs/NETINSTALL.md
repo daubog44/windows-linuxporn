@@ -25,7 +25,7 @@ viene inserito dentro `boot.wim`: la WinPE resta snella (vive solo sul supporto,
 | Pubblicazione globale | `scripts/netinstall-publish-gh.sh` (split <2 GiB + firma + upload/PIANO), `scripts/netinstall-pull-gh.sh` (ricostruisce il mirror LAN da GitHub) |
 | Contenuto mirror | `/var/lib/vz/netinstall/<ver>/` = `manifest.json`, `manifest.sig`, `blobs/<sha256>` (es. `v42/`) |
 
-Le app nuove della v43 (Claude Code, RTK, GitHub CLI, Vulkan) non chiedono passaggi in più: la build prende i pacchetti dalla ISO offline.
+Le app del catalogo (Claude Code, RTK, GitHub CLI, Vulkan dalla v43; FluentInfo dalla v44) non chiedono passaggi in più: la build prende i pacchetti dalla ISO offline.
 
 ## Flusso
 1. WinPE avvia la rete e scarica il manifest. **Finché firma e mirror non sono validi il disco non viene toccato**: riprova ogni 15 s.
@@ -45,12 +45,12 @@ netinstall già fatte non accettano più i nuovi manifest**: fare un backup. Un 
 
 ## Uso
 ```bash
-VER=v43 SRC_ISO=/var/lib/vz/template/iso/_v43.iso bash iso/build-netinstall.sh   # da _v43.iso; ~2-3 min
-bash scripts/netinstall-mirror.sh start # non sopravvive al riavvio dell'host (mirror.txt punta a .../v43)
-E2E_VARIANT=netinstall E2E_ISO=/var/lib/vz/template/iso/_v43_net.iso E2E_EXPECT_SHA=<sha> bash scripts/e2e-test.sh
+VER=v44 SRC_ISO=/var/lib/vz/template/iso/_v44.iso bash iso/build-netinstall.sh   # da _v44.iso; ~2-3 min
+bash scripts/netinstall-mirror.sh start # non sopravvive al riavvio dell'host (mirror.txt punta a .../v44)
+E2E_VARIANT=netinstall E2E_ISO=/var/lib/vz/template/iso/_v44_net.iso E2E_EXPECT_SHA=<sha> bash scripts/e2e-test.sh
 ```
-- `_v43_net.iso`: CD/DVD, VM, Ventoy. Non ha la partizione FAT32: **scritta con `dd` su USB non si avvia**.
-- `_v43_net_usb.img`: chiavetta UEFI (`dd` / Rufus in modalità DD).
+- `_v44_net.iso`: CD/DVD, VM, Ventoy. Non ha la partizione FAT32: **scritta con `dd` su USB non si avvia**.
+- `_v44_net_usb.img`: chiavetta UEFI (`dd` / Rufus in modalità DD).
 - Mirror globale: vedi **Pubblicazione globale (GitHub Releases)** sotto.
 
 ## Pubblicazione globale (GitHub Releases)
@@ -59,15 +59,15 @@ dell'account del proprietario (`daubog44/windows-linuxporn`, repo pubblico). Git
 quindi i blob piu' grandi (`install.swm` ~3,7 GB) vengono **divisi in parti < 2 GiB**, con **SHA256 per parte**
 in un manifest firmato Ed25519.
 
-- **Pubblica:** `bash scripts/netinstall-publish-gh.sh v43`
+- **Pubblica:** `bash scripts/netinstall-publish-gh.sh v44`
   - divide i blob in parti `b-<sha256>.NNN` (<2 GiB), genera e firma `gh-manifest.json` (schema 2: ogni blob →
-    parti con size+sha256, piu' `globalBaseUrl` primario e `lanFallback`), e carica su `netinstall-v43`:
+    parti con size+sha256, piu' `globalBaseUrl` primario e `lanFallback`), e carica su `netinstall-v44`:
     `manifest.json`/`manifest.sig` (schema-1, **identici al mirror LAN**), `gh-manifest.json`/`.sig`,
-    `netinstall.pub`, le parti dei blob e `_v43_net.iso`/`_v43_net_usb.img`.
+    `netinstall.pub`, le parti dei blob e `_v44_net.iso`/`_v44_net_usb.img`.
   - fa un **self-test** locale (firma + reassembly di ogni parte) prima di caricare.
   - se trova `gh` autenticato (o `GITHUB_TOKEN`) crea/aggiorna la release; **altrimenti** prepara gli asset in
-    `/var/lib/vz/netinstall/v43/gh/` e stampa i comandi `gh` esatti (modalita' PIANO).
-- **Consuma (ovunque, con Internet):** `bash scripts/netinstall-pull-gh.sh --base https://github.com/daubog44/windows-linuxporn/releases/download/netinstall-v43 --out /var/lib/vz/netinstall/v43`
+    `/var/lib/vz/netinstall/v44/gh/` e stampa i comandi `gh` esatti (modalita' PIANO).
+- **Consuma (ovunque, con Internet):** `bash scripts/netinstall-pull-gh.sh --base https://github.com/daubog44/windows-linuxporn/releases/download/netinstall-v44 --out /var/lib/vz/netinstall/v44`
   - scarica le parti (curl HTTPS, con ripresa), verifica **ogni parte** e l'**hash pieno** di ogni blob contro il
     manifest **schema-1 firmato**, e ricostruisce un **mirror LAN identico** (`manifest.json` + `manifest.sig` +
     `blobs/<sha256>`). Con `--pub` si fissa la chiave attesa (consigliato; l'ancora e' la chiave bakeata in `boot.wim`).

@@ -71,22 +71,22 @@ Le immagini si scaricano dalle **[Release](https://github.com/daubog44/windows-l
 Sono pubblicate **due immagini**: la **ISO completa** (`iso`, ~17,6 GB) e la **netinstall** (`net`, ~830 MB).
 Per il limite di 2 GiB per asset di GitHub, la ISO completa è divisa in **parti `.part-aa`, `.part-ab`…**;
 `SHA256SUMS.txt` contiene l'hash dei file interi e di ogni parte. La netinstall richiede il mirror
-`netinstall-v43` (o la rete/LAN configurata).
+`netinstall-v44` (o la rete/LAN configurata).
 
 Modo più semplice — lo script riassembla e **verifica lo SHA-256** da solo:
 
 ```bash
 # scarica, riassembla e verifica una variante dalla Release
-bash scripts/download-release.sh v43 iso        # ISO completa universale
-bash scripts/download-release.sh v43 net        # netinstall
-bash scripts/download-release.sh --list v43      # varianti disponibili
+bash scripts/download-release.sh v44 iso        # ISO completa universale
+bash scripts/download-release.sh v44 net        # netinstall
+bash scripts/download-release.sh --list v44      # varianti disponibili
 ```
 
 A mano:
 
 ```bash
 # riassembla le parti e confronta con SHA256SUMS.txt
-cat CachyWin-v43.iso.part-* > CachyWin-v43.iso
+cat CachyWin-v44.iso.part-* > CachyWin-v44.iso
 sha256sum -c SHA256SUMS.txt --ignore-missing
 ```
 
