@@ -32,6 +32,7 @@ impl Orbit {
             Tab::Services => self.services(cx),
             Tab::Updates => self.updates_page(cx),
             Tab::Gpu => self.gpu_page(cx),
+            Tab::Gaming => self.gaming_page(cx),
             Tab::Backup => self.backups(cx),
             Tab::Look => self.look(cx),
             Tab::Disk => self.disk(cx),
@@ -225,6 +226,40 @@ impl Orbit {
         v.push(self.row("Ripiego software", "Mesa lavapipe fa funzionare Vulkan con il processore: lento, ma utile nelle macchine virtuali. Automatico lo accende solo se nessuna scheda ha Vulkan.", vec![
             self.choice("gpu-fb", &[("auto", "Automatico"), ("on", "Attivo"), ("off", "Spento")], if g.fallback_mode.is_empty() { "auto" } else { &g.fallback_mode }, cx, |s, v, cx| s.run("Un attimo...", cx, move || tools::gpu_script(&["-Fallback", v]))),
         ]));
+        v
+    }
+
+    fn gaming_page(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
+        let p = self.p;
+        let val = |id: &str| self.values.get(id).cloned().unwrap_or_default();
+        // riassunto: modalità gioco attiva, cattura in background spenta, scheda più potente ai giochi
+        let gm = val("gamemode") == "on";
+        let dvr_off = val("gamedvr") == "off";
+        let (txt, color) = if gm && dvr_off { ("Pronto per giocare", p.ok) } else { ("Da rifinire", p.warn) };
+        let mut v: Vec<_> = self.need_admin().into_iter().collect();
+        v.push(self.row("Impostazioni per i giochi", "Modalità gioco accesa, registrazione in background spenta: la ricetta consigliata.", vec![self.badge(txt, color)]));
+        // le voci della pagina Giochi (modalità gioco, registrazione in background)
+        v.extend(tweaks::TWEAKS.iter().filter(|t| t.page == tweaks::Page::Gaming).map(|t| self.tweak(t, cx)));
+        v.push(self.heading("Scheda video"));
+        // voci utili già presenti altrove, raccolte qui per comodità
+        for id in ["gpupref", "hags", "mpo"] {
+            if let Some(t) = tweaks::find(id) {
+                v.push(self.tweak(t, cx));
+            }
+        }
+        v.push(self.heading("Launcher e runtime"));
+        v.push(self.row("Heronite", "Launcher di giochi open source (Steam, Epic, GOG, Game Pass) scritto in Rust. Si scarica e si aggiorna da UniGetUI; non è incluso nella ISO.", vec![
+            self.job("heronite-ug", "Apri UniGetUI", false, "Apro UniGetUI...", cx, || tools::open_app(r"C:\Program Files\UniGetUI\UniGetUI.exe")),
+            self.job("heronite-web", "Sito", false, "Apro il sito...", cx, || tools::open("https://github.com/search?q=heronite+launcher")),
+        ]));
+        v.push(self.row("Librerie di gioco (Visual C++ e DirectX)", "Alcuni giochi chiedono le vecchie librerie runtime. UniGetUI le installa (Microsoft.VCRedist, Microsoft.DirectX).", vec![
+            self.job("vcredist", "Apri UniGetUI", false, "Apro UniGetUI...", cx, || tools::open_app(r"C:\Program Files\UniGetUI\UniGetUI.exe")),
+        ]));
+        v.push(self.row("Xbox e Game Pass", "L'app Xbox non è inclusa (richiede account e Store). I giochi del Game Pass si avviano da Heronite o dall'app Xbox installata a parte.", vec![
+            self.job("xbox-doc", "Guida", false, "Apro la guida...", cx, || tools::open("https://support.xbox.com/help/games-apps/game-setup-and-play/xbox-app-for-windows")),
+        ]));
+        v.push(div().px_4().py_2().rounded_lg().bg(rgba((p.muted << 8) | 0x18)).text_xs().text_color(rgb(p.muted))
+            .child("CachyWin non spegne Integrità della memoria (HVCI), non tocca i timer del kernel (bcdedit), le impostazioni TCP o le mitigazioni Spectre: cambiarli per guadagnare qualche fotogramma rischia anti-cheat e stabilità. Le voci qui sopra sono quelle sicure.").into_any_element());
         v
     }
 

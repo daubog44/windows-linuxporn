@@ -13,6 +13,11 @@ Sviluppo in corso (p28). La build, l'E2E su VM 9002 e la Release le farà p29. P
   (> 256 KiB) con ripiego su `curl.exe`. Nuova variante `raw` in `download-release.sh` per l'immagine `.img`. Build e
   `verify-v36.sh` controllano presenza e SHA-256 del binario ufficiale. Provato su Windows: `aria2 version 1.37.0`,
   download reale di un asset della Release v44 con `--checksum` → OK.
+- **Orbit — pagina Giochi** (`Tab::Gaming`): *Modalità gioco* (`AutoGameModeEnabled`), *Registrazione in
+  background* (Game DVR: `GameDVR_Enabled` + `AppCaptureEnabled` + criterio `AllowGameDVR`), e le voci
+  *scheda più potente*/HAGS/MPO raccolte qui. Launcher **Heronite** documentato (scaricabile da UniGetUI,
+  non incluso: nessun hash inventato), librerie VC++/DirectX via UniGetUI, note Xbox/Game Pass. Niente
+  HVCI off, timer kernel, TCP o Spectre. `docs/GAMING.md`.
 
 ---
 ## v44 (2026-12-28) - una sola shell, programmi grafici sulla scheda più potente, Starship ovunque

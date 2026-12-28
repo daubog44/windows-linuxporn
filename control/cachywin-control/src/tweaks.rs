@@ -11,6 +11,7 @@ pub enum Page {
     Tuning,
     Services,
     Look,
+    Gaming,
 }
 
 pub enum Kind {
@@ -79,6 +80,12 @@ pub const TWEAKS: &[Tweak] = &[
         options: &[("manual", "Su richiesta"), ("start", "Acceso")], kind: Kind::Service("vmms") },
     Tweak { id: "wslidle", page: Page::Services, admin: false, title: "Spegni WSL quando non serve", desc: "Senza container, terminali o programmi Linux aperti, WSL si spegne da solo e libera circa 1 GB. Riparte al primo uso.",
         options: &[("15", "Dopo 15 minuti"), ("60", "Dopo un'ora"), ("off", "Mai")], kind: Kind::Dword(HKEY_CURRENT_USER, crate::wsl::KEY, crate::wsl::VALUE, &[None, Some(60), Some(0)]) },
+
+    // ---- Giochi (pagina Gaming) ----
+    Tweak { id: "gamemode", page: Page::Gaming, admin: false, title: "Modalità gioco", desc: "Windows dà priorità al gioco in primo piano e mette in pausa aggiornamenti e notifiche (Game Mode).",
+        options: ON_OFF, kind: Kind::Dword(HKEY_CURRENT_USER, r"Software\Microsoft\GameBar", "AutoGameModeEnabled", &[Some(1), Some(0)]) },
+    Tweak { id: "gamedvr", page: Page::Gaming, admin: true, title: "Registrazione in background", desc: "La cattura continua delle ultime partite (Game DVR). Spenta libera un po' di CPU e GPU; la cattura manuale resta.",
+        options: OFF_ON, kind: Kind::Custom(gamedvr, set_gamedvr) },
 ];
 
 fn on(b: bool) -> String {
@@ -121,6 +128,25 @@ fn set_mouse(v: &str) -> Result<String, String> {
         k.set_value(n, &x).map_err(|e| e.to_string())?;
     }
     Ok("Accelerazione del mouse aggiornata: vale dal prossimo accesso.".into())
+}
+
+fn gamedvr() -> String {
+    // "off" = la cattura continua e' spenta: basta GameDVR_Enabled a 0 lato utente
+    on(key(HKEY_CURRENT_USER, r"System\GameConfigStore").and_then(|k| k.get_value::<u32, _>("GameDVR_Enabled").ok()).unwrap_or(1) != 0)
+}
+
+fn set_gamedvr(v: &str) -> Result<String, String> {
+    let dvr = v == "on";
+    // lato utente: cattura e registrazione in background
+    let (gc, _) = RegKey::predef(HKEY_CURRENT_USER).create_subkey(r"System\GameConfigStore").map_err(|e| e.to_string())?;
+    gc.set_value("GameDVR_Enabled", &(dvr as u32)).map_err(|e| e.to_string())?;
+    let (cap, _) = RegKey::predef(HKEY_CURRENT_USER).create_subkey(r"Software\Microsoft\Windows\CurrentVersion\GameDVR").map_err(|e| e.to_string())?;
+    cap.set_value("AppCaptureEnabled", &(dvr as u32)).map_err(|e| e.to_string())?;
+    // criterio di macchina (serve 'Riavvia come amministratore')
+    let denied = |e: std::io::Error| if e.kind() == std::io::ErrorKind::PermissionDenied { "serve 'Riavvia come amministratore'".to_string() } else { e.to_string() };
+    let (pol, _) = RegKey::predef(HKEY_LOCAL_MACHINE).create_subkey(r"SOFTWARE\Policies\Microsoft\Windows\GameDVR").map_err(denied)?;
+    pol.set_value("AllowGameDVR", &(dvr as u32)).map_err(denied)?;
+    Ok(format!("Registrazione in background {}.", if dvr { "attiva" } else { "spenta" }))
 }
 
 fn gpu_pref() -> String {
