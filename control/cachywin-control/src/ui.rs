@@ -13,6 +13,7 @@ pub enum Tab {
     Look,
     Gpu,
     Gaming,
+    Security,
     Disk,
     Dev,
     Keys,
@@ -20,7 +21,7 @@ pub enum Tab {
 }
 
 /// (pagina, nome per `--page`, voce della barra laterale, sottotitolo)
-pub const TABS: [(Tab, &str, &str, &str); 12] = [
+pub const TABS: [(Tab, &str, &str, &str); 13] = [
     (Tab::Home, "home", "Panoramica", "Come sta il PC adesso"),
     (Tab::Tuning, "ottimizzazioni", "Ottimizzazioni", "Ogni voce si può annullare"),
     (Tab::Services, "servizi", "Avvio e servizi", "Cosa parte da solo e cosa solo quando serve"),
@@ -29,6 +30,7 @@ pub const TABS: [(Tab, &str, &str, &str); 12] = [
     (Tab::Look, "estetica", "Aspetto", "Temi, sfondo e barra"),
     (Tab::Gpu, "gpu", "GPU e Vulkan", "Scheda video, driver e ripiego software"),
     (Tab::Gaming, "giochi", "Giochi", "Modalità gioco, cattura e scheda video"),
+    (Tab::Security, "sicurezza", "Sicurezza", "Firewall, antivirus, Secure Boot e VBS"),
     (Tab::Disk, "disco", "Pulizia e disco", "Spazio, file inutili e doppi"),
     (Tab::Dev, "sviluppo", "Sviluppo", "WSL2, Docker e cartella Dev"),
     (Tab::Keys, "scorciatoie", "Scorciatoie", "Tutte le combinazioni di tasti"),
@@ -118,6 +120,7 @@ struct Slow {
     active: Option<tools::Theme>,
     catalog: Vec<backup::CatalogItem>,
     gpu: tools::Gpu,
+    security: tools::Security,
 }
 
 fn read_slow() -> Slow {
@@ -130,6 +133,7 @@ fn read_slow() -> Slow {
         active: tools::active_theme(),
         catalog: backup::catalog(),
         gpu: tools::gpu(),
+        security: tools::security(),
     }
 }
 
@@ -145,6 +149,7 @@ pub struct Orbit {
     pub active: Option<tools::Theme>,
     pub catalog: Vec<backup::CatalogItem>,
     pub gpu: tools::Gpu,
+    pub security: tools::Security,
     pub updates: update::State,
     pub update_cfg: update::Config,
     pub live: tools::Live,
@@ -181,6 +186,7 @@ impl Orbit {
             active,
             catalog: vec![],
             gpu: tools::Gpu::default(),
+            security: tools::Security::default(),
             updates: update::load_state(&env),
             update_cfg: update::load_config(&env),
             live: tools::Live::default(),
@@ -257,6 +263,7 @@ impl Orbit {
                 this.active = s.active;
                 this.catalog = s.catalog;
                 this.gpu = s.gpu;
+                this.security = s.security;
                 cx.notify();
             });
         })

@@ -25,6 +25,12 @@ Sviluppo in corso (p28). La build, l'E2E su VM 9002 e la Release le farà p29. P
   `Win32_PnPSignedDriver`), e **OEM HP** (sui PC HP `-OpenDriver` apre la pagina SoftPaq di HP). Ordine
   Windows Update → OEM → vendor, mai silenzioso/forzato. Orbit: pulsanti *Backup driver* e *Ripristina il
   precedente*. `docs/GPU_VULKAN.md`. Da provare su HP 255 G8 reale (su VM 9002 niente GPU vera).
+- **Sicurezza + Orbit pagina Sicurezza** (`Tab::Security`): motore firewall di Windows (`MpsSvc`/`BFE`) con
+  GUI moderna via **INetFwPolicy2** (`CachyWin-Firewall.ps1`): stato firewall per profilo, accendi/spegni,
+  *permetti un programma* (regola «CachyWin»), stato antivirus (Defender assente), Secure Boot, VBS.
+  **Bitdefender Free** facoltativo da UniGetUI/sito (nessun hash inventato); Sandboxie-Plus/simplewall come
+  opzioni esperte. `docs/SECURITY.md`. Script provato su Windows (`-Status` exit 0, JSON valido). Build e
+  `verify-v36.sh` controllano lo script e l'uso di INetFwPolicy2.
 
 ---
 ## v44 (2026-12-28) - una sola shell, programmi grafici sulla scheda più potente, Starship ovunque

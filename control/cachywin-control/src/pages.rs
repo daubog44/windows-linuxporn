@@ -33,6 +33,7 @@ impl Orbit {
             Tab::Updates => self.updates_page(cx),
             Tab::Gpu => self.gpu_page(cx),
             Tab::Gaming => self.gaming_page(cx),
+            Tab::Security => self.security_page(cx),
             Tab::Backup => self.backups(cx),
             Tab::Look => self.look(cx),
             Tab::Disk => self.disk(cx),
@@ -267,6 +268,49 @@ impl Orbit {
         v.push(div().px_4().py_2().rounded_lg().bg(rgba((p.muted << 8) | 0x18)).text_xs().text_color(rgb(p.muted))
             .child("CachyWin non spegne Integrità della memoria (HVCI), non tocca i timer del kernel (bcdedit), le impostazioni TCP o le mitigazioni Spectre: cambiarli per guadagnare qualche fotogramma rischia anti-cheat e stabilità. Le voci qui sopra sono quelle sicure.").into_any_element());
         v
+    }
+
+    fn security_page(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
+        let (p, s, admin) = (self.p, &self.security, self.admin());
+        let mut v: Vec<_> = self.need_admin().into_iter().collect();
+        let all_on = !s.profiles.is_empty() && s.profiles.iter().all(|x| x.firewall);
+        let engine_ok = s.engine.mps == "Running" && s.engine.bfe == "Running";
+        let (txt, col) = if s.at.is_empty() { ("Mai controllato", p.muted) } else if all_on && engine_ok { ("Protetto", p.ok) } else if engine_ok { ("Firewall da controllare", p.warn) } else { ("Motore firewall fermo", p.bad) };
+        v.push(self.row("Stato della sicurezza", if s.at.is_empty() { "Premi Ricontrolla per leggere firewall, antivirus, Secure Boot e VBS.".to_string() } else {
+            format!("Motore MpsSvc {}, BFE {}. Secure Boot {}. Sicurezza basata su virtualizzazione: {}.", s.engine.mps, s.engine.bfe, s.secure_boot, match s.vbs { 2 => "attiva e in uso", 1 => "attivabile", 0 => "spenta", _ => "n/d" })
+        }, vec![self.badge(txt, if s.at.is_empty() { p.muted } else { col }), self.job("sec-refresh", "Ricontrolla", false, "Controllo firewall e sicurezza...", cx, || tools::fw_script(&["-Status"]))]));
+        v.push(self.heading("Firewall di Windows"));
+        if s.profiles.is_empty() {
+            v.push(self.row("Profili di rete", "Nessun dato ancora: premi Ricontrolla qui sopra.", vec![]));
+        }
+        for (i, pr) in s.profiles.iter().enumerate() {
+            let (name, on) = (pr.name.clone(), pr.firewall);
+            let label = match pr.name.as_str() { "domain" => "Rete aziendale (dominio)", "private" => "Rete privata", "public" => "Rete pubblica", _ => "Profilo di rete" };
+            let mut right = vec![self.badge(if on { "Acceso" } else { "Spento" }, if on { p.ok } else { p.bad })];
+            if admin {
+                right.push(self.job(("fw", i), if on { "Spegni" } else { "Accendi" }, false, "Aggiorno il firewall...", cx, move || tools::fw_script(&["-Profile", &name, "-Set", if on { "off" } else { "on" }])));
+            }
+            v.push(self.row(label, format!("In ingresso: {}. In uscita: {}.", pr.default_inbound, pr.default_outbound), right));
+        }
+        v.push(self.row("Permetti un programma", format!("Apre una porta in ingresso per un'app (regola «CachyWin»). Permessi attivi: {}.", s.allow_apps_count), vec![
+            self.btn("fw-allow", "Scegli un programma...", false, cx, |s, _, cx| s.allow_app(cx)),
+        ]));
+        v.push(self.heading("Antivirus"));
+        let av = if s.antivirus.is_empty() { "Nessun antivirus registrato (Microsoft Defender è assente in CachyWin).".to_string() } else { s.antivirus.iter().map(|a| format!("{}{}", a.name, if a.enabled { "" } else { " (spento)" })).collect::<Vec<_>>().join(", ") };
+        v.push(self.row("Antivirus installati", av, vec![]));
+        v.push(self.row("Bitdefender Free (facoltativo)", "Antivirus leggero e gratuito, da installare da UniGetUI o dal sito. Usa circa 190 MB di memoria e rallenta un po' l'avvio; non parte da solo finché non lo configuri.", vec![
+            self.job("bd-ug", "Apri UniGetUI", false, "Apro UniGetUI...", cx, || tools::open_app(r"C:\Program Files\UniGetUI\UniGetUI.exe")),
+            self.job("bd-web", "Sito", false, "Apro il sito...", cx, || tools::open("https://www.bitdefender.com/solutions/free.html")),
+        ]));
+        v.push(self.row("Isolamento e regole avanzate (esperti)", "Sandboxie-Plus isola un programma; simplewall dà regole firewall dettagliate. Opzionali, da UniGetUI.", vec![
+            self.job("sec-ug", "Apri UniGetUI", false, "Apro UniGetUI...", cx, || tools::open_app(r"C:\Program Files\UniGetUI\UniGetUI.exe")),
+        ]));
+        v
+    }
+
+    fn allow_app(&mut self, cx: &mut Context<Self>) {
+        let rx = cx.prompt_for_paths(PathPromptOptions { files: true, directories: false, multiple: false, prompt: None });
+        self.with_path(cx, async move { rx.await.ok()?.ok()??.pop() }, "Aggiungo il permesso...", |f| tools::fw_script(&["-AllowApp", f]));
     }
 
     fn backups(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {

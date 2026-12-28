@@ -386,6 +386,58 @@ pub fn gpu_script(args: &[&str]) -> Result<String, String> {
     crate::backup::script(r"C:\Program Files\CachyWin\CachyWin-GpuVulkan.ps1", args)
 }
 
+// ---- sicurezza (firewall / AV / Secure Boot / VBS) ---------------------------------------------------------------
+
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(default)]
+pub struct FwProfile {
+    pub name: String,
+    pub firewall: bool,
+    #[serde(rename = "defaultInbound")]
+    pub default_inbound: String,
+    #[serde(rename = "defaultOutbound")]
+    pub default_outbound: String,
+}
+
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(default)]
+pub struct FwEngine {
+    #[serde(rename = "MpsSvc")]
+    pub mps: String,
+    #[serde(rename = "BFE")]
+    pub bfe: String,
+}
+
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(default)]
+pub struct AvProduct {
+    pub name: String,
+    pub enabled: bool,
+}
+
+/// security-last.json, scritto da CachyWin-Firewall.ps1.
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(default)]
+pub struct Security {
+    pub at: String,
+    pub profiles: Vec<FwProfile>,
+    pub engine: FwEngine,
+    #[serde(rename = "secureBoot")]
+    pub secure_boot: String,
+    pub vbs: i32,
+    pub antivirus: Vec<AvProduct>,
+    #[serde(rename = "allowAppsCount")]
+    pub allow_apps_count: u32,
+}
+
+pub fn security() -> Security {
+    std::fs::read_to_string(r"C:\ProgramData\CachyWin\security-last.json").ok().and_then(|s| serde_json::from_str(s.trim_start_matches('\u{feff}')).ok()).unwrap_or_default()
+}
+
+pub fn fw_script(args: &[&str]) -> Result<String, String> {
+    crate::backup::script(r"C:\Program Files\CachyWin\CachyWin-Firewall.ps1", args)
+}
+
 // ---- diagnostica -------------------------------------------------------------------------------------------------
 
 /// Rapporto completo sul desktop: testo leggibile e JSON.

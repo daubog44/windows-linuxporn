@@ -120,6 +120,9 @@ PY
   test -f "$C/bin/nvidiaProfileInspector.exe"
   # v45: aria2c (download multi-connessione per download-release.sh e l'updater di Orbit)
   test -f "$C/bin/aria2c.exe"
+  # v45: firewall/sicurezza via INetFwPolicy2 (pagina Sicurezza di Orbit)
+  test -f "$C/CachyWin-Firewall.ps1"
+  grep -q 'INetFwPolicy2\|HNetCfg.FwPolicy2' "$C/CachyWin-Firewall.ps1"
   test -s "$R/sources/\$OEM\$/\$1/Installers/WSL/wsl.msi"
   test -s "$R/sources/\$OEM\$/\$1/Installers/WSL/rootfs.tar.gz"
   test -s "$R/sources/\$OEM\$/\$1/Installers/WSL/docker.tgz"

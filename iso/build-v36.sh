@@ -28,7 +28,7 @@ for f in "$A/V36-AutoSetup.ps1" "$A/V36-PostBootFinalize.ps1" "$A/windows/CachyW
          "$A/windows/CachyWin-MemoryProfile.ps1" "$A/windows/Tune-NetworkHardware.ps1" "$A/windows/Lock-AutoLogger.ps1" "$A/README-CachyWin-v36.txt" \
          "$A/CHANGELOG.md" "$A/tools/orbit.exe" "$A/tools/cachywin-control.exe" "$A/tools/CachyWin-Optimizer.exe" "$A/windows/CachyWin-FileAssoc.ps1" "$A/windows/CachyWin-AppConfig.ps1" \
          "$A/windows/CachyWin-WinRust.ps1" "$A/windows/CachyWin-DiskCompact.ps1" "$A/windows/CachyWin-AppStore.ps1" "$A/windows/CachyWin-Backup.ps1" "$A/windows/CachyWin-WebLink.ps1" "$A/windows/appstore-catalog.json" "$A/windows/components.json" "$A/tools/cachywin-shell.exe" "$A/Installers/Apps/WinRust-0.8.9.exe" "$A/windows/appconfig/glazewm-config.yaml" "$A/windows/appconfig/zed-settings.json" "$A/windows/appconfig/wezterm.lua" \
-         "$A/windows/CachyWin-Smooth.ps1" "$A/windows/CachyWin-Theme.ps1" "$A/windows/CachyWin-GpuVulkan.ps1" "$A/windows/CachyWin-Dotfiles.ps1" "$A/windows/appconfig/files.json" "$A/windows/appconfig/claude/settings.json" "$A/windows/appconfig/claude/CLAUDE.md" "$A/windows/themes/fluent-vetro.json" "$A/windows/appconfig/smooth-config.toml" "$A/windows/appconfig/starship.toml" \
+         "$A/windows/CachyWin-Smooth.ps1" "$A/windows/CachyWin-Theme.ps1" "$A/windows/CachyWin-GpuVulkan.ps1" "$A/windows/CachyWin-Firewall.ps1" "$A/windows/CachyWin-Dotfiles.ps1" "$A/windows/appconfig/files.json" "$A/windows/appconfig/claude/settings.json" "$A/windows/appconfig/claude/CLAUDE.md" "$A/windows/themes/fluent-vetro.json" "$A/windows/appconfig/smooth-config.toml" "$A/windows/appconfig/starship.toml" \
          "$A/windows/appconfig/rustyfiles-settings.toml" "$A/windows/appconfig/filee-settings.json" "$A/windows/appconfig/text-grab-user.config" \
          "$A/windows/appconfig/helium-initial_preferences.json" "$A/windows/appconfig/powershell-profile.ps1" "$A/windows/bin/aria2c.exe"; do
   test -s "$f" || { echo "MISSING $f"; exit 1; }
@@ -80,7 +80,7 @@ apply_payload() {  # $1 = root that contains sources/
   for f in CachyWin-Maintenance.ps1 CachyWin-SelfHeal.ps1 CachyWin-MemoryProfile.ps1 Tune-NetworkHardware.ps1 Tune-NvidiaGpu.ps1 \
            Lock-AutoLogger.ps1 Enable-IrqTuning.ps1 Enable-MsiMode.ps1 Toggle-MPO.ps1 Toggle-Printer.ps1 \
            Check-Hardware-UEFI.ps1 Setup-WSL2-Docker.sh CachyWin-Optimizer.cs cachywin_lgpo.txt CachyWin-FileAssoc.ps1 CachyWin-AppConfig.ps1 CachyWin-WinRust.ps1 CachyWin-DiskCompact.ps1 \
-           CachyWin-AppStore.ps1 CachyWin-Backup.ps1 CachyWin-WebLink.ps1 CachyWin-Smooth.ps1 CachyWin-Theme.ps1 CachyWin-Dotfiles.ps1 CachyWin-GpuVulkan.ps1 appstore-catalog.json components.json; do
+           CachyWin-AppStore.ps1 CachyWin-Backup.ps1 CachyWin-WebLink.ps1 CachyWin-Smooth.ps1 CachyWin-Theme.ps1 CachyWin-Dotfiles.ps1 CachyWin-GpuVulkan.ps1 CachyWin-Firewall.ps1 appstore-catalog.json components.json; do
     cp -f "$A/windows/$f" "$C/$f"
   done
   # v38: Rust CachyWin-Optimizer (prebuilt from control/cachywin-optimizer); AutoSetup compiles the .cs only if missing
