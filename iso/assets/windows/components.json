@@ -2,21 +2,21 @@
  "components": [
   {
    "id": "orbit",
-   "version": "0.44.2",
+   "version": "0.45.0",
    "files": [
     {
      "path": "orbit.exe",
-     "sha256": "9a7b313691e73a423d9b02c89a97d61c1066c78e0e4121012ff51899b546cf1f"
+     "sha256": "56062678ec19f8ac2be0ef062617771f8069e4d50449ef1be88c83fcfefab3df"
     }
    ]
   },
   {
    "id": "cachywin-control",
-   "version": "0.44.2",
+   "version": "0.45.0",
    "files": [
     {
      "path": "cachywin-control.exe",
-     "sha256": "9a7b313691e73a423d9b02c89a97d61c1066c78e0e4121012ff51899b546cf1f"
+     "sha256": "56062678ec19f8ac2be0ef062617771f8069e4d50449ef1be88c83fcfefab3df"
     }
    ]
   },
@@ -69,8 +69,12 @@
      "sha256": "903c1739902b64367a7c67867d2fb10f25135feec6590479d25dd2caf83c8630"
     },
     {
+     "path": "CachyWin-Firewall.ps1",
+     "sha256": "eaf27cf01649bdb704fe3354ed8f7565252eeb648c58c55386cec15d8313344a"
+    },
+    {
      "path": "CachyWin-GpuVulkan.ps1",
-     "sha256": "10adb92410f7121e69e4649bab040e1ccc8c0a3cda3ab44677f6a8e89b69fb1c"
+     "sha256": "434dfa8d25ddb2c82c45efb322f01a988e14947e22f1ee83d7f610b7c4a9cd93"
     },
     {
      "path": "CachyWin-Maintenance.ps1",
@@ -79,6 +83,10 @@
     {
      "path": "CachyWin-MemoryProfile.ps1",
      "sha256": "741e27bcc8fe950bc51e4492e68c299c80623e162a46426952c2e2e85bb4b953"
+    },
+    {
+     "path": "CachyWin-Scoop.ps1",
+     "sha256": "b5c6d9685c9ca73d93abad310ebe6c0e02ce1edb232c6a4de986d9ed8e816e4b"
     },
     {
      "path": "CachyWin-SelfHeal.ps1",
