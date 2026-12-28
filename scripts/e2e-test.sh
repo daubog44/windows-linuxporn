@@ -130,8 +130,9 @@ STATUS_PS='$lic=(Get-CimInstance SoftwareLicensingProduct -Filter "PartialProduc
 CONV_RE='LIC=1 FIN=False OEMT=False PKG=False MAINT=True SELF=True GS=True'
 START_TS=$(date +%s); STREAK=0; OK=0; CONV_SEC=0
 # perf (roadmap 2 D): poll piu' fine (20s invece di 30s) per rilevare la convergenza appena i
-# marker compaiono, stesso tetto di attesa (210*20s ~= 140*30s). Il requisito 2-streak resta.
-for i in $(seq 1 210); do
+# marker compaiono. v45: tetto alzato a 300*20s=6000s perche' l'apply di install.esd (solid LZMS)
+# e' piu' lento del vecchio LZX split; una build buona esce comunque appena converge (2-streak).
+for i in $(seq 1 300); do
   sleep 20
   EL=$(( $(date +%s) - START_TS ))
   if qm guest cmd 9002 ping >/dev/null 2>&1; then
