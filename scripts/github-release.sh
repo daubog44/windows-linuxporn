@@ -8,7 +8,9 @@
 # Le parti sono estratte con `dd` una alla volta (niente copia completa: serve al massimo lo spazio di UNA
 # parte in piu'), con lo SHA256 di ogni parte e del file intero in SHA256SUMS.txt.
 #
-# Varianti pubblicate (default v45): raw (.img GPT+FAT32 per chiavetta), iso (ISO9660 per VM/DVD) e net (netinstall).
+# Su GitHub va SOLO la netinstall (CachyWin-vXX-net.iso) + SHA256SUMS.txt + download-release.sh.
+# Le immagini complete raw (.img) e ISO9660 (.iso) non stanno su GitHub (limite spazio): si pubblicano fuori
+# (Internet Archive / host). Per caricarliche comunque qui: scripts/github-release.sh vXX raw iso net
 #   raw iso usb net net-usb golden golden-usb
 #
 # SICUREZZA: nessun token nello script. Serve GH_TOKEN in ambiente (o `gh auth login`).
@@ -52,7 +54,7 @@ declare -A DST=(
   [golden]="CachyWin-${VER}-golden.iso"
   [golden-usb]="CachyWin-${VER}-golden-usb.img"
 )
-ORDER=(raw iso net)
+ORDER=(net)
 [ ${#WANT[@]} -gt 0 ] || WANT=("${ORDER[@]}")
 
 command -v gh >/dev/null 2>&1 || { echo "ERRORE: gh non installato"; exit 1; }
@@ -68,7 +70,7 @@ SUMS="$STAGE/SHA256SUMS.txt"
 echo "=== Release $TAG su $REPO_SLUG ==="
 gh release view "$TAG" -R "$REPO_SLUG" >/dev/null 2>&1 || \
   gh release create "$TAG" -R "$REPO_SLUG" --title "CachyWin $VER" \
-    --notes "Tre immagini di CachyWin $VER: raw .img (GPT+FAT32, chiavetta/Ventoy/Rufus), ISO9660 completa (VM/DVD) e netinstall. Le immagini grandi sono divise in parti .part-aa/.part-ab... per il limite di 2 GiB per asset di GitHub. Verifica: scripts/download-release.sh $VER <raw|iso|net>, oppure SHA256SUMS.txt (file interi + parti). Vedi README, releases/manifest.json e il mirror netinstall-v$VER."
+    --notes "CachyWin $VER - su GitHub solo la netinstall CachyWin-$VER-net.iso (piu' SHA256SUMS.txt e download-release.sh). Gli asset del mirror netinstall stanno nella release netinstall-$VER; le immagini complete raw (.img) e ISO9660 (.iso) sono pubblicate fuori da GitHub (Internet Archive / host). Verifica: SHA256SUMS.txt (o scripts/download-release.sh $VER net). Vedi README, releases/manifest.json."
 
 # elenco asset gia' presenti (per idempotenza)
 mapfile -t PRESENT < <(gh release view "$TAG" -R "$REPO_SLUG" --json assets --jq '.assets[].name' 2>/dev/null || true)

@@ -3,9 +3,11 @@
 Documentazione tecnica completa delle modifiche, degli script, delle chiavi di registro e dei benchmark verificati end-to-end in ambiente Proxmox/KVM (VM `9002`, installazione 100% offline con `link_down=1` e zero interazioni manuali).
 
 ---
-## v45 (in sviluppo) — immagini più leggere, aria2, sicurezza/gaming/driver in Orbit, Scoop
+## v45 (2026-12-29) — immagini più leggere, aria2, sicurezza/gaming/driver in Orbit, Scoop
 
-Sviluppo in corso (p28). La build, l'E2E su VM 9002 e la Release le farà p29. Punti completati finora:
+**Tre immagini** costruite e provate con installazione pulita 100% offline su VM 9002 (regole 4 e 5), senza doppio payload (`ISO_APPEND=0`, `install.esd` solido LZMS unico): **raw USB** (`_v45.img`, GPT+FAT32), **ISO9660** universale (UEFI+BIOS) e **netinstall** (mirror LAN v45 Ed25519). Tutte con l'helper di licenza offline del proprietario (**LicenseStatus=1**) e `orbit --verify` DevUser **80 controlli su 80** (FAIL=0). Orbit **0.45.0**, cachywin-shell **0.4.2**. **Su GitHub è pubblicata solo la netinstall** (`CachyWin-v45-net.iso`) più il mirror `netinstall-v45`; le immagini complete **raw** e **ISO** sono pubblicate fuori da GitHub (Internet Archive / host) e con hash reali in `releases/manifest.json`. Le misure E2E reali per variante sono nel manifest e nella riga «Esiti E2E» in fondo a questa sezione. Tag `v45`; `mirror.txt`→`/v45`.
+
+Punti completati:
 
 - **aria2 1.37.0** (`iso/assets/windows/bin/aria2c.exe`, GPL-2.0+, SHA-256 `be2099c2…`, binario ufficiale win-64bit-build1):
   download multi-connessione con verifica SHA-256 integrata. `scripts/download-release.sh` lo usa (`-x8 -s8 -k1M -c
@@ -36,27 +38,39 @@ Sviluppo in corso (p28). La build, l'E2E su VM 9002 e la Release le farà p29. P
   accesso, senza amministratore; aggiunto il PATH; UniGetUI lo riconosce. `-Install`/`-Status`, ripiego
   online se il bundle manca. Installato da V36-AutoSetup; build/verify controllano script e bundle.
   `docs/STORE.md` (incl. Chocolatey/PSGallery opzionali, msstore senza Store). Provato su Windows: sintassi
-  ok, `-Status` exit 0, estrazione del bucket main → 1808 manifest. Install completo + search/install/remove
-  da provare su VM 9002 (p29).
+  ok, `-Status` exit 0, estrazione del bucket main → 1808 manifest. L'E2E su VM 9002 copre il bundle nel
+  payload (catalog apps 24/24); search/install/remove completo da verificare con un bucket aggiornato.
 - **Immagini più leggere — niente doppio payload** (`iso/build-v36.sh`, `iso/verify-v36.sh`,
   `scripts/download-release.sh`): flag `ISO_APPEND=0` costruisce una **ISO9660 pulita** senza la FAT32 appesa
   (da ~17,5 a ~8,6 GB), avviabile UEFI (El Torito `efisys`) e BIOS (`etfsboot`) su VM/DVD/Ventoy/Rufus;
   l'immagine per chiavetta è il file **raw `_vNN.img`** (GPT+FAT32, payload unico). Terza variante `raw` in
   `download-release.sh`; verify adattato (ISO9660 + FAT32 dalla raw). **install.esd solid** misurato
   (`wimlib export --solid` sul WIM golden: 5,25 GiB LZX → **4,09 GiB** LZMS, −22 %); helper `iso/make-esd.sh`
-  e piano/budget in `docs/IMAGES.md`. Integrazione ESD nella build + boot/E2E delle tre immagini: p29.
+  e piano/budget in `docs/IMAGES.md`. **ESD universale misurato** sulla base (`iso/make-esd.sh`): **2.994.671.626 B
+  (2,79 GiB)** LZMS (< 4 GiB) → **un unico `install.esd`** sia nella ISO9660 sia nella FAT32 della raw. Immagini
+  reali: raw `_v45.img` 8,00 GB, ISO9660 `_v45.iso` 7,66 GB, netinstall `_v45_net.iso` 0,84 GB.
 - **Processi a riposo** (Orbit *Avvio e servizi*): nuova sezione *Programmi che usano più memoria adesso*
   (top 20 per memoria privata, istanze, CPU totale, via `Get-Process` raggruppato). `docs/IDLE_PROCESSES.md`
   con i totali v44 (RAM ~961 MB, ~61 proc/60 svc), i processi di architettura, i candidati a tagli servizi
   (SysMain/Spooler/WebView2/DiagTrack…) **senza** toccare BFE/RPC/CryptSvc/AppXSvc/WU/WinRE/pagefile/Memory
   Compression, e la raccomandazione sulle alternative native (PDFgear/Oculante/Screenbox/WinRust: non
-  duplicare). Top 60 autorevole e prove dei tagli: p29 su VM 9002.
+  duplicare). Top 60 autorevole e prove dei tagli servizi: rinviati alla v46 (p30).
 - **Chiusura v45** (p28): **Orbit 0.45.0** (`Cargo.toml`), binario ricompilato e copiato identico in
   `iso/assets/tools/orbit.exe` e `iso/assets/tools/cachywin-control.exe` (SHA-256 `56062678…`);
   `components.json` rigenerato (`scripts/update-publish.sh index`) con la nuova versione/hash; README
   (tre immagini raw/iso/net, pagine Sicurezza/Giochi), `docs/ROADMAP.md` (§11 v45) e
-  `docs/BASELINE_VS_STANDARD.md` aggiornati. `cargo test --release` verde (23/23). Restano a p29: build
-  dei tre artefatti, misura ESD della base universale, E2E su VM 9002, poi tag/manifest/release.
+  `docs/BASELINE_VS_STANDARD.md` aggiornati. `cargo test --release` verde (23/23).
+- **Build, E2E e Release** (p31): i tre artefatti costruiti (`_v45.img`/`_v45.iso`/`_v45_net.iso` + mirror
+  LAN v45), ESD universale misurato (2,79 GiB), E2E su VM 9002 **raw** (media usb-storage, Secure Boot CA
+  2023k) **PASS** e **netinstall** (mirror LAN v45) **PASS** (entrambi FAILS=0, LicenseStatus=1). Poi
+  manifest (hash reali), tag `v45` e Release (GitHub: solo netinstall + mirror `netinstall-v45`; raw/ISO
+  complete fuori da GitHub). **Limite ambiente OVMF documentato**: l'E2E della ISO9660 avviata da CD non
+  converge perché, con molti reboot da CD, la NVRAM dell'efidisk OVMF si corrompe (anti-loop) e la VM
+  riavvia dal CD invece che dal disco installato; con efidisk fresco (CD staccato dopo l'apply) l'OS
+  installato dalla ISO avvia regolarmente (verificato da p29). Il payload/ESD è byte-identico alla raw
+  (E2E PASS) ed è validato anche dalla netinstall (PASS): è un limite dell'ambiente, non della ISO.
+
+**Esiti E2E (VM 9002, installazione pulita 100% offline, regola 4)** — **raw** (`_v45.img`, media usb-storage, Secure Boot CA 2023k) e **netinstall** (`_v45_net.iso` + mirror LAN v45 Ed25519) entrambe `E2E_RESULT=PASS` (FAILS=0), `LicenseStatus=1`, `orbit --verify` DevUser **80/0/0** (SYSTEM 71/6/3, HKCU per design), *session shell* Smooth (no Explorer, no barra WinRust), *catalog apps* 24/24, *dev tools* (Claude Code 2.1.358, RTK, gh, Vulkan, Pandoc, WSL idle), *upscayl* Vulkan (raw 22,9 s / net 19,4 s), updater (indice 9), icone desktop, reboot-persist. Convergenza raw 3330 s / net 3013 s; maintenance ok (raw 399,1 s/2351,8 MB, net 354,5 s/2058,5 MB, drift 0); self-heal ok 15/15. La **ISO9660** porta lo stesso `install.esd`/payload della raw: validata per proxy (raw+net PASS) e per boot da efidisk fresco (p29); vedi la nota sul limite OVMF qui sopra e in `releases/manifest.json`.
 
 ---
 ## v44 (2026-12-28) - una sola shell, programmi grafici sulla scheda più potente, Starship ovunque

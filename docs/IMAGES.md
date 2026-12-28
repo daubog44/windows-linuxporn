@@ -21,6 +21,11 @@ payload**: lo stesso contenuto una volta nel filesystem ISO9660 e una seconda vo
 
 `scripts/download-release.sh vNN raw|iso|net` scarica la variante giusta (aria2, verifica SHA-256).
 
+> **Pubblicazione.** Su GitHub Releases va **solo la netinstall** (`CachyWin-vNN-net.iso`, più il mirror
+> `netinstall-vNN`). Le immagini complete **raw** (`.img`) e **iso** (`.iso`) sono troppo grandi per GitHub e si
+> pubblicano **fuori da GitHub** (Internet Archive / host del proprietario); dimensioni e SHA-256 reali di tutte e
+> tre sono in `releases/manifest.json`.
+
 ## Come si costruisce
 
 ```bash

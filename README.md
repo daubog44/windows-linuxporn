@@ -67,22 +67,25 @@ Changelog completo: [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Download e verifica
 
-Le immagini si scaricano dalle **[Release](https://github.com/daubog44/windows-linuxporn/releases)**.
-Dalla v45 sono pubblicate **tre immagini**, senza doppio payload (vedi [`docs/IMAGES.md`](docs/IMAGES.md)):
+Dalla v45 ci sono **tre immagini**, senza doppio payload (vedi [`docs/IMAGES.md`](docs/IMAGES.md)):
 - **immagine raw USB** (`raw`, `CachyWin-vNN.img`): GPT + unica partizione FAT32 con tutto il payload, da scrivere direttamente su chiavetta;
 - **ISO9660 standard** (`iso`): la ISO ibrida UEFI+BIOS senza la partizione FAT32 appesa, per DVD/VM/Ventoy;
 - **netinstall** (`net`, ~830 MB): richiede il mirror `netinstall-vNN` (o la rete/LAN configurata).
 
-Per il limite di 2 GiB per asset di GitHub, le immagini intere sono divise in **parti `.part-aa`, `.part-ab`…**;
-`SHA256SUMS.txt` contiene l'hash dei file interi e di ogni parte.
+**Dove si scaricano.** Sulle **[Release GitHub](https://github.com/daubog44/windows-linuxporn/releases)** è
+pubblicata **solo la netinstall** `CachyWin-vNN-net.iso` (più `SHA256SUMS.txt` e `download-release.sh`), con il
+mirror nella release `netinstall-vNN`. Le **immagini complete `raw` (.img) e `iso` (.iso)** sono troppo grandi per
+GitHub e sono pubblicate **fuori da GitHub** (Internet Archive / host del proprietario); dimensioni e **SHA-256
+reali** di tutte e tre le immagini sono in [`releases/manifest.json`](releases/manifest.json).
 
 Modo più semplice — lo script riassembla e **verifica lo SHA-256** da solo:
 
 ```bash
-# scarica, riassembla e verifica una variante dalla Release
+# netinstall: scarica e verifica dalla Release GitHub
+bash scripts/download-release.sh v45 net        # netinstall (CachyWin-v45-net.iso)
+# raw/iso complete: dall'host indicato (non su GitHub); verifica con il manifest
 bash scripts/download-release.sh v45 raw        # immagine raw USB (.img)
 bash scripts/download-release.sh v45 iso        # ISO9660 standard universale
-bash scripts/download-release.sh v45 net        # netinstall
 bash scripts/download-release.sh --list v45      # varianti disponibili
 ```
 

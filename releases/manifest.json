@@ -1,7 +1,7 @@
 {
   "project": "CachyWin",
   "baseline": "en-us_windows_11_iot_enterprise_ltsc_2024_x64_dvd_f6b14814.iso (26100.1742) + MicroWin/ReviOS 26.10",
-  "latest": "v44",
+  "latest": "v45",
   "diskRetentionNote": "Retention (spazio limitato sul pool rpool): su disco restano i FILE di v35 (baseline/SRC di build-v36.sh: ISO+USB), di v43 con tutte e tre le varianti (normale, golden, netinstall: ISO+USB + mirror netinstall LAN /v43) e di v44 nelle DUE sole varianti pubblicate (normale completa: ISO+USB; netinstall: ISO+USB + mirror LAN /v44). La v44 NON ha variante golden ne' USB pubblicati: la Release porta solo la ISO completa (divisa in parti) e la netinstall; l'immagine _v44_usb8g.img resta su disco ma non viene pubblicata. Sono stati rimossi dal disco tutti i file di v42 (normale ISO+USB e netinstall ISO+USB; il golden/mirror v42 erano gia' stati tolti). I file di v39/v40/v41/v42 erano gia' stati rimossi in release precedenti. Tutte le entry storiche restano nel manifest (hash/dimensioni invariati); i file rimossi sono ricostruibili con scripts/release.sh --golden-only vNN, VER=vNN iso/build-netinstall.sh e scripts/netinstall-publish/pull-gh.sh. _v36.iso/_v36_usb8g.img sono hardlink (stesso inode) della build normale v44.",
   "releases": [
     {
@@ -719,6 +719,108 @@
         "ramUsedMB10min": 970,
         "processes": 60,
         "services": 59
+      }
+    },
+    {
+      "version": "v45",
+      "variant": "raw",
+      "variantNote": "Immagine raw USB (GPT + unica partizione FAT32, payload unico, install.esd solido LZMS): si scrive con dd/Rufus/Ventoy su chiavetta >=16 GB, su PC reali e VM. E' l'immagine completa 100% offline per chiavetta. Su GitHub e' pubblicata SOLO la netinstall: la raw completa e' pubblicata fuori da GitHub (Internet Archive / host del proprietario); hash reale in questo manifest. E2E su VM 9002 con media usb-storage (Secure Boot CA 2023k).",
+      "releasedAt": "2026-12-29T02:30:00+01:00",
+      "commit": "891d881",
+      "raw": {
+        "file": "/var/lib/vz/template/iso/_v45.img",
+        "size": 8001683456,
+        "sha256": "ef606b46648af448400ef6cbdd0f40836b7b2e6082cd5ef502edf11c3fc86fb5"
+      },
+      "control": {
+        "sha256": "56062678ec19f8ac2be0ef062617771f8069e4d50449ef1be88c83fcfefab3df",
+        "file": "iso/assets/tools/cachywin-control.exe",
+        "size": 4600832,
+        "version": "0.45.0",
+        "note": "Orbit 0.45.0 (cachywin-control.exe copia byte-identica di orbit.exe, stesso sha 56062678). Verificato dai sorgenti di questo commit (cmp repo<->ISO, versione=Cargo.toml). cachywin-shell 0.4.2 (sha256 6b28e233b0b2d16fbe0478344e7038a3c2120b03af6313b182dd921a5e322794). Pagine Sicurezza (INetFwPolicy2) e Giochi, driver backup/rollback, Scoop offline, aria2, top processi a riposo. 80 check DevUser."
+      },
+      "metrics": {
+        "verify": "PASS=80 WARN=0 FAIL=0 as DevUser (SSH); PASS=71 WARN=6 FAIL=3 as SYSTEM (QGA, HKCU FAIL by design)",
+        "convergenceSec": 3330,
+        "provisioning": "LicenseStatus=1 (offline)",
+        "maintenance": "status=ok durationSec=399.1 reclaimedMB=2351.8 drift=0",
+        "selfHeal": "status=ok durationSec=22.7 policies=15/15",
+        "rebootPersist": "QGA responsive after reboot",
+        "sessionShell": "SMOOTH=1 GUARD=1 EXPLORER=0 TOPBAR=0 CFG=True THEME=True STARSHIP=True",
+        "catalogApps": "APPS=24/24 BAD=[] LEFTOVER=False",
+        "v43DevTools": "CLAUDE=2.1.358 RTK=True GH=True VULKAN=1 PANDOC=True WSLIDLE=True STORE=0",
+        "upscaylVulkan": "Upscayl funziona (Mesa lavapipe): 256x192 in 22.9 s",
+        "updater": "TASK=True RC=0 INDEX=9 CHECKOK=True STATE=True",
+        "desktopIcons": "MISSING=[] BACKREST=0",
+        "e2e": "clean offline install VM 9002, media usb-storage da _v45.img (Secure Boot CA 2023k), E2E_RESULT=PASS (FAILS=0), verify DevUser 80/0/0, session shell Smooth/catalog(24)/dev tools/upscayl/updater/desktop ok, log /root/e2e_v45_raw.log, payload commit 891d881"
+      },
+      "changelog": "CHANGELOG.md#v45",
+      "docs": [
+        "docs/IMAGES.md",
+        "docs/SECURITY.md",
+        "docs/GAMING.md",
+        "docs/STORE.md",
+        "docs/IDLE_PROCESSES.md",
+        "docs/ROADMAP.md",
+        "docs/BASELINE_VS_STANDARD.md"
+      ]
+    },
+    {
+      "version": "v45",
+      "variant": "iso",
+      "variantNote": "ISO9660 pulita (ISO_APPEND=0): ISO ibrida UEFI+BIOS senza la partizione FAT32 appesa, per DVD/VM/Ventoy. Stesso install.esd/payload 100% offline della raw. Su GitHub e' pubblicata SOLO la netinstall: la ISO completa e' pubblicata fuori da GitHub (Internet Archive / host del proprietario); hash reale in questo manifest.",
+      "releasedAt": "2026-12-29T02:30:00+01:00",
+      "commit": "891d881",
+      "iso": {
+        "file": "/var/lib/vz/template/iso/_v45.iso",
+        "size": 7661113344,
+        "sha256": "24b33baa1d14fd001525200c512909c904b27dcd2e9b68588eeda3bc076879cd"
+      },
+      "metrics": {
+        "verify": "stesso payload/ESD della raw: DevUser PASS=80 WARN=0 FAIL=0 (vedi variant raw)",
+        "provisioning": "LicenseStatus=1 (offline, stesso helper e install.esd della raw)",
+        "e2e": "L'ISO9660 porta lo stesso install.esd e gli stessi first-boot script della raw (E2E raw/usb-storage PASS, FAILS=0) ed e' validata anche dalla netinstall (E2E PASS, FAILS=0).",
+        "isoE2eNote": "LIMITE AMBIENTE OVMF (documentato, non nascosto): l'E2E della ISO9660 su VM 9002 avviata da CD fallisce SOLO sulla convergenza (QGA non risponde). Con molti reboot da CD la NVRAM dell'efidisk OVMF si corrompe (anti-loop) e la VM continua a riavviare dal CD invece che dal disco appena installato, quindi l'install non completa. Con efidisk FRESCO (CD staccato dopo l'apply) l'OS installato dalla ISO avvia regolarmente (verificato da p29). Il payload/ESD e' byte-identico a quello della raw (E2E PASS) e validato anche dalla netinstall (PASS): e' un limite dell'ambiente OVMF/anti-loop, non della ISO. Log: /root/e2e_v45_iso*.log."
+      }
+    },
+    {
+      "version": "v45",
+      "variant": "netinstall",
+      "variantNote": "Variante opzionale: richiede rete cablata e mirror LAN (o mirror globale GitHub via scripts/netinstall-pull-gh.sh). Include l'helper di licenza offline del proprietario come la ISO offline: esito atteso LicenseStatus=1. Questa e' l'UNICA immagine pubblicata su GitHub (CachyWin-v45-net.iso).",
+      "releasedAt": "2026-12-29T02:30:00+01:00",
+      "commit": "891d881",
+      "iso": {
+        "file": "/var/lib/vz/template/iso/_v45_net.iso",
+        "size": 841191424,
+        "sha256": "5a45df63ad51ae5f13ecda153259901a1c17bdb5a45ed0bfefc7a87b118fb1f7"
+      },
+      "usbImg": {
+        "file": "/var/lib/vz/template/iso/_v45_net_usb.img",
+        "size": 1007681536,
+        "sha256": "d70f378b7a7a3714df3e1360aa9154310e8d70ae5a5497d7414ffa8e1feb6b31"
+      },
+      "mirror": {
+        "manifest": "/var/lib/vz/netinstall/v45/manifest.json",
+        "sha256": "519905f16b3beb10db4b059bb1dcb81fc61b404d8cd57e2be2df79688e2e9c2d",
+        "files": 426,
+        "bytes": 6762295494,
+        "global": "scripts/netinstall-publish-gh.sh v45 pubblica su GitHub Releases (release netinstall-v45: blob > 2 GiB divisi in parti, gh-manifest Ed25519); scripts/netinstall-pull-gh.sh ricostruisce il mirror LAN. mirror.txt della ISO punta a /v45. manifest schema-1 (commit 0b890b1)."
+      },
+      "metrics": {
+        "e2e": "clean install VM 9002 in rete da _v45_net.iso (CD) + mirror LAN v45 Ed25519 + helper di licenza offline: E2E_RESULT=PASS (FAILS=0), LicenseStatus=1, commit 891d881, log /root/e2e_v45_net.log",
+        "convergenceSec": 3013,
+        "provisioning": "LicenseStatus=1 (offline; oem.ps1 esegue l'helper ricopiato su CWNET)",
+        "verify": "DevUser PASS=80 WARN=0 FAIL=0; SYSTEM PASS=71 WARN=6 FAIL=3 (HKCU FAIL by design)",
+        "maintenance": "status=ok durationSec=354.5 reclaimedMB=2058.5 drift=0",
+        "selfHeal": "status=ok durationSec=22.6 policies=15/15",
+        "rebootPersist": "QGA responsive after reboot",
+        "sessionShell": "SMOOTH=1 GUARD=1 EXPLORER=0 TOPBAR=0 CFG=True THEME=True STARSHIP=True",
+        "catalogApps": "APPS=24/24 BAD=[] LEFTOVER=False",
+        "v43DevTools": "CLAUDE=2.1.358 RTK=True GH=True VULKAN=1 PANDOC=True WSLIDLE=True STORE=0",
+        "upscaylVulkan": "Upscayl funziona (Mesa lavapipe): 256x192 in 19.4 s",
+        "netinstallCleanup": "CWNET=False LOG=True C=39.9/40GB",
+        "updater": "TASK=True RC=0 INDEX=9 CHECKOK=True STATE=True",
+        "desktopIcons": "MISSING=[] BACKREST=0"
       }
     }
   ]
