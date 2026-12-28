@@ -171,18 +171,29 @@ sgdisk -Z "$OUT_USB" >/dev/null 2>&1 || true
 sgdisk -a 2048 -n 1:2048:0 -t 1:0700 -c 1:WIN11U "$OUT_USB" >/dev/null
 dd if="$WORK/_v36_part2.img" of="$OUT_USB" bs=1M seek=1 conv=notrunc status=none
 
-echo "=== [4/5] Build _v36.iso ==="
-xorriso -as mkisofs -iso-level 3 -full-iso9660-filenames -J -joliet-long -r -V WIN11U \
-  -b boot/etfsboot.com -no-emul-boot -boot-load-size 8 -boot-info-table \
-  -eltorito-alt-boot -e efi/microsoft/boot/efisys_noprompt.bin -no-emul-boot \
-  -isohybrid-mbr /usr/lib/ISOLINUX/isohdpfx.bin \
-  -append_partition 2 a2a0d0ebe5b9334487c068b6b72699c7 "$WORK/_v36_part2.img" \
-  -appended_part_as_gpt -o "${OUT_ISO}.new" -graft-points "$STAGE" "${GRAFTS[@]}" && echo XOK
+# v45: ISO_APPEND controlla se la FAT32 viene APPESA alla ISO (doppio payload, ~17 GB) o no.
+#   ISO_APPEND=1 (default, storico): ISO ibrida ISO9660 + partizione FAT32 appesa (avviabile da chiavetta con dd).
+#   ISO_APPEND=0 (v45, immagini leggere): ISO9660 "pulita" senza FAT32 appesa (~8,6 GB, per VM/DVD/Ventoy/Rufus);
+#     l'immagine per chiavetta e' il file raw _v36_usb8g.img (GPT+FAT32, payload unico). Niente doppio payload.
+# Entrambe avviano UEFI via El Torito (efisys_noprompt.bin) e BIOS via etfsboot.com, come le ISO Windows ufficiali.
+ISO_APPEND="${ISO_APPEND:-1}"
+echo "=== [4/5] Build _v36.iso (ISO_APPEND=$ISO_APPEND) ==="
+XARGS=(-as mkisofs -iso-level 3 -full-iso9660-filenames -J -joliet-long -r -V WIN11U
+  -b boot/etfsboot.com -no-emul-boot -boot-load-size 8 -boot-info-table
+  -eltorito-alt-boot -e efi/microsoft/boot/efisys_noprompt.bin -no-emul-boot)
+if [ "$ISO_APPEND" = "1" ]; then
+  XARGS+=(-isohybrid-mbr /usr/lib/ISOLINUX/isohdpfx.bin
+    -append_partition 2 a2a0d0ebe5b9334487c068b6b72699c7 "$WORK/_v36_part2.img" -appended_part_as_gpt)
+fi
+XARGS+=(-o "${OUT_ISO}.new" -graft-points "$STAGE" "${GRAFTS[@]}")
+xorriso "${XARGS[@]}" && echo XOK
 umount "$SRCMNT"
 mv -f "${OUT_ISO}.new" "$OUT_ISO"
+# v45: con payload unico la chiavetta e' il file raw .img; lo si pubblica come _v36.img (variante `raw`)
+if [ "$ISO_APPEND" = "0" ]; then cp -f --reflink=auto "$OUT_USB" "${OUT_ISO%.iso}.img" 2>/dev/null || cp -f "$OUT_USB" "${OUT_ISO%.iso}.img"; fi
 rm -rf "$WORK" "$STAGE"
 
-echo "=== [5/5] Verify both layers ==="
+echo "=== [5/5] Verify ==="
 trap - EXIT
 bash "$REPO/iso/verify-v36.sh"
 echo "V36_BUILD_DONE"

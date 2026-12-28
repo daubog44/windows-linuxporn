@@ -38,6 +38,13 @@ Sviluppo in corso (p28). La build, l'E2E su VM 9002 e la Release le farà p29. P
   `docs/STORE.md` (incl. Chocolatey/PSGallery opzionali, msstore senza Store). Provato su Windows: sintassi
   ok, `-Status` exit 0, estrazione del bucket main → 1808 manifest. Install completo + search/install/remove
   da provare su VM 9002 (p29).
+- **Immagini più leggere — niente doppio payload** (`iso/build-v36.sh`, `iso/verify-v36.sh`,
+  `scripts/download-release.sh`): flag `ISO_APPEND=0` costruisce una **ISO9660 pulita** senza la FAT32 appesa
+  (da ~17,5 a ~8,6 GB), avviabile UEFI (El Torito `efisys`) e BIOS (`etfsboot`) su VM/DVD/Ventoy/Rufus;
+  l'immagine per chiavetta è il file **raw `_vNN.img`** (GPT+FAT32, payload unico). Terza variante `raw` in
+  `download-release.sh`; verify adattato (ISO9660 + FAT32 dalla raw). **install.esd solid** misurato
+  (`wimlib export --solid` sul WIM golden: 5,25 GiB LZX → **4,09 GiB** LZMS, −22 %); helper `iso/make-esd.sh`
+  e piano/budget in `docs/IMAGES.md`. Integrazione ESD nella build + boot/E2E delle tre immagini: p29.
 
 ---
 ## v44 (2026-12-28) - una sola shell, programmi grafici sulla scheda più potente, Starship ovunque

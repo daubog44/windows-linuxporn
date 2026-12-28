@@ -150,8 +150,15 @@ PY
   echo "LAYER_OK $2"
 }
 mount -o ro,loop "$OUT_ISO" "$M"; check "$M" iso9660; umount "$M"
-P2=$(sgdisk -p "$OUT_ISO" | awk '$1=="2"{print $2}')
-mount -o ro,loop,offset=$((P2*512)) "$OUT_ISO" "$M"; check "$M" part2; umount "$M"
+# v45: con ISO_APPEND=1 la FAT32 e' la partizione 2 appesa alla ISO; con ISO_APPEND=0 (ISO9660 pulita)
+# il payload FAT32 vive nell'immagine raw OUT_USB (partizione 1) e si verifica da li'.
+if [ "${ISO_APPEND:-1}" = "1" ]; then
+  P2=$(sgdisk -p "$OUT_ISO" | awk '$1=="2"{print $2}')
+  mount -o ro,loop,offset=$((P2*512)) "$OUT_ISO" "$M"; check "$M" part2; umount "$M"
+else
+  P1=$(sgdisk -p "$OUT_USB" | awk '$1=="1"{print $2}')
+  mount -o ro,loop,offset=$((P1*512)) "$OUT_USB" "$M"; check "$M" raw-fat32; umount "$M"
+fi
 ls -lh "$OUT_ISO" "$OUT_USB"
 stat -c '%n %s' "$OUT_ISO" "$OUT_USB"
 sha256sum "$OUT_ISO" "$OUT_USB"
