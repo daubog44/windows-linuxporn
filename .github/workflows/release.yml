@@ -46,7 +46,7 @@ jobs:
               sys.exit(f"ERROR: no manifest entry for {ver}")
           hex64 = re.compile(r"^[0-9a-f]{64}$")
           for r in entries:
-              for k in ("iso", "usbImg"):
+              for k in ("iso", "usbImg", "raw"):
                   b = r.get(k)
                   if b and not hex64.match(b.get("sha256", "")):
                       sys.exit(f"ERROR: {ver}/{r.get('variant','normal')}.{k} bad sha256")
@@ -64,7 +64,7 @@ jobs:
           for r in m["releases"]:
               if r.get("version") != ver:
                   continue
-              for k in ("iso", "usbImg"):
+              for k in ("iso", "usbImg", "raw"):
                   b = r.get(k)
                   if b and b.get("sha256"):
                       name = os.path.basename(b.get("file", "")) or f"{ver}_{k}"
@@ -88,7 +88,7 @@ jobs:
           print()
           print("---")
           print(f"Hash completi e parti: vedi `SHA256SUMS.txt` (file interi + parti), `releases/manifest.json` e il mirror netinstall-v{ver}.")
-          print(f"Download assistito: `bash scripts/download-release.sh {ver} iso` (ISO completa) o `{ver} net` (netinstall).")
+          print(f"Download assistito: `bash scripts/download-release.sh {ver} raw` (immagine .img chiavetta), `{ver} iso` (ISO9660 completa) o `{ver} net` (netinstall).")
           PY
           echo "--- notes ---"; head -20 RELEASE_NOTES.md
 

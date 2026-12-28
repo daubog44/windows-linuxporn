@@ -44,12 +44,12 @@ def main():
 
     for r in latest_entries:
         tag = f"{r.get('version')}/{r.get('variant', 'normal')}"
-        for key in ("iso", "usbImg"):
+        for key in ("iso", "usbImg", "raw"):
             if key in r:
                 check_blob(f"{tag}.{key}", r[key], errors)
-        # at least one media blob expected
-        if "iso" not in r and "usbImg" not in r:
-            errors.append(f"{tag}: neither iso nor usbImg present")
+        # at least one media blob expected (v45: raw .img is a first-class media blob)
+        if "iso" not in r and "usbImg" not in r and "raw" not in r:
+            errors.append(f"{tag}: neither iso nor usbImg nor raw present")
 
     if errors:
         print(f"manifest check FAILED for latest={latest}:", file=sys.stderr)

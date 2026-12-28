@@ -8,8 +8,8 @@
 # Le parti sono estratte con `dd` una alla volta (niente copia completa: serve al massimo lo spazio di UNA
 # parte in piu'), con lo SHA256 di ogni parte e del file intero in SHA256SUMS.txt.
 #
-# Varianti pubblicate (default): iso (completa) e net (netinstall). Le altre restano opzionali.
-#   iso usb net net-usb golden golden-usb
+# Varianti pubblicate (default v45): raw (.img GPT+FAT32 per chiavetta), iso (ISO9660 per VM/DVD) e net (netinstall).
+#   raw iso usb net net-usb golden golden-usb
 #
 # SICUREZZA: nessun token nello script. Serve GH_TOKEN in ambiente (o `gh auth login`).
 # Idempotente: le parti gia' presenti sulla Release non vengono ricaricate (passa --clobber per forzare).
@@ -21,7 +21,7 @@ VER=""; CLOBBER=0; declare -a WANT=()
 for a in "$@"; do case "$a" in
   --clobber) CLOBBER=1;;
   v*) if [ -z "$VER" ]; then VER="$a"; else WANT+=("$a"); fi;;
-  iso|usb|net|net-usb|golden|golden-usb) WANT+=("$a");;
+  raw|iso|usb|net|net-usb|golden|golden-usb) WANT+=("$a");;
   *) echo "arg sconosciuto: $a"; exit 2;;
 esac; done
 [ -n "$VER" ] || { sed -n '2,12p' "$0"; exit 2; }
@@ -35,6 +35,7 @@ REPO="$(cd "$(dirname "$0")/.." && pwd)"
 
 # variante -> file sorgente : nome base dell'asset  (ordine = priorita')
 declare -A SRC=(
+  [raw]="$ISO_DIR/_${VER}.img"
   [iso]="$ISO_DIR/_${VER}.iso"
   [usb]="$ISO_DIR/_${VER}_usb8g.img"
   [net]="$ISO_DIR/_${VER}_net.iso"
@@ -43,6 +44,7 @@ declare -A SRC=(
   [golden-usb]="$ISO_DIR/_${VER}_golden_usb8g.img"
 )
 declare -A DST=(
+  [raw]="CachyWin-${VER}.img"
   [iso]="CachyWin-${VER}.iso"
   [usb]="CachyWin-${VER}-usb.img"
   [net]="CachyWin-${VER}-net.iso"
@@ -50,7 +52,7 @@ declare -A DST=(
   [golden]="CachyWin-${VER}-golden.iso"
   [golden-usb]="CachyWin-${VER}-golden-usb.img"
 )
-ORDER=(iso net)
+ORDER=(raw iso net)
 [ ${#WANT[@]} -gt 0 ] || WANT=("${ORDER[@]}")
 
 command -v gh >/dev/null 2>&1 || { echo "ERRORE: gh non installato"; exit 1; }
@@ -66,7 +68,7 @@ SUMS="$STAGE/SHA256SUMS.txt"
 echo "=== Release $TAG su $REPO_SLUG ==="
 gh release view "$TAG" -R "$REPO_SLUG" >/dev/null 2>&1 || \
   gh release create "$TAG" -R "$REPO_SLUG" --title "CachyWin $VER" \
-    --notes "Due immagini di CachyWin $VER: ISO completa (divisa in parti .part-aa/.part-ab... per il limite di 2 GiB per asset di GitHub) e netinstall. Verifica: scripts/download-release.sh $VER <iso|net>, oppure SHA256SUMS.txt (file interi + parti). Vedi README, releases/manifest.json e il mirror netinstall-v$VER."
+    --notes "Tre immagini di CachyWin $VER: raw .img (GPT+FAT32, chiavetta/Ventoy/Rufus), ISO9660 completa (VM/DVD) e netinstall. Le immagini grandi sono divise in parti .part-aa/.part-ab... per il limite di 2 GiB per asset di GitHub. Verifica: scripts/download-release.sh $VER <raw|iso|net>, oppure SHA256SUMS.txt (file interi + parti). Vedi README, releases/manifest.json e il mirror netinstall-v$VER."
 
 # elenco asset gia' presenti (per idempotenza)
 mapfile -t PRESENT < <(gh release view "$TAG" -R "$REPO_SLUG" --json assets --jq '.assets[].name' 2>/dev/null || true)
