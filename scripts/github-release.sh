@@ -89,7 +89,13 @@ for v in "${WANT[@]}"; do
   echo "$whole  $base" >> "$SUMS"
   lim=$((LIMIT_MIB * 1024 * 1024))
   if [ "$size" -le "$lim" ]; then
-    upload "$f" "$base"
+    # Il nome dell'asset su GitHub e' il NOME DEL FILE caricato (il suffisso #label imposta solo
+    # l'etichetta, non il nome ne' l'URL di download). Per far combaciare l'asset con SHA256SUMS.txt
+    # e con download-release.sh (che si aspetta "$base", es. CachyWin-vNN-net.iso) carichiamo un
+    # hardlink/copia chiamato "$base" invece del file sorgente (_vNN_net.iso).
+    wf="$STAGE/$base"; ln -f "$f" "$wf" 2>/dev/null || cp -f "$f" "$wf"
+    upload "$wf" "$base"
+    rm -f "$wf"
   else
     nparts=$(( (size + lim - 1) / lim ))
     echo "    $nparts parti da ${LIMIT_MIB} MiB"
