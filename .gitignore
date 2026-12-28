@@ -19,6 +19,7 @@ control/cachywin-optimizer/target/
 Thumbs.db
 !iso/assets/Installers/Apps/*.msi
 !iso/assets/Installers/Apps/*.zip
+!iso/assets/windows/scoop/*.zip
 .g3.png
 .golden_oobe*.png
 control/cachywin-netget/target/

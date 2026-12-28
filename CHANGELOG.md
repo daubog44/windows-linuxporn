@@ -31,6 +31,13 @@ Sviluppo in corso (p28). La build, l'E2E su VM 9002 e la Release le farà p29. P
   **Bitdefender Free** facoltativo da UniGetUI/sito (nessun hash inventato); Sandboxie-Plus/simplewall come
   opzioni esperte. `docs/SECURITY.md`. Script provato su Windows (`-Status` exit 0, JSON valido). Build e
   `verify-v36.sh` controllano lo script e l'uso di INetFwPolicy2.
+- **Scoop offline, per utente** (`CachyWin-Scoop.ps1`): bundle Scoop core + bucket `main`/`extras`
+  (`iso/assets/windows/scoop/*.zip`, istantanea con SHA-256) estratto in `%USERPROFILE%\scoop` al primo
+  accesso, senza amministratore; aggiunto il PATH; UniGetUI lo riconosce. `-Install`/`-Status`, ripiego
+  online se il bundle manca. Installato da V36-AutoSetup; build/verify controllano script e bundle.
+  `docs/STORE.md` (incl. Chocolatey/PSGallery opzionali, msstore senza Store). Provato su Windows: sintassi
+  ok, `-Status` exit 0, estrazione del bucket main → 1808 manifest. Install completo + search/install/remove
+  da provare su VM 9002 (p29).
 
 ---
 ## v44 (2026-12-28) - una sola shell, programmi grafici sulla scheda più potente, Starship ovunque

@@ -123,6 +123,12 @@ PY
   # v45: firewall/sicurezza via INetFwPolicy2 (pagina Sicurezza di Orbit)
   test -f "$C/CachyWin-Firewall.ps1"
   grep -q 'INetFwPolicy2\|HNetCfg.FwPolicy2' "$C/CachyWin-Firewall.ps1"
+  # v45: Scoop offline (core + bucket main/extras), installato per-utente al primo accesso
+  test -f "$C/CachyWin-Scoop.ps1"
+  test -s "$C/scoop/scoop-core.zip"
+  test -s "$C/scoop/scoop-main.zip"
+  test -s "$C/scoop/scoop-extras.zip"
+  grep -q 'CachyWin-Scoop.ps1' "$S/V30-AutoSetup.ps1"
   test -s "$R/sources/\$OEM\$/\$1/Installers/WSL/wsl.msi"
   test -s "$R/sources/\$OEM\$/\$1/Installers/WSL/rootfs.tar.gz"
   test -s "$R/sources/\$OEM\$/\$1/Installers/WSL/docker.tgz"

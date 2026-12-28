@@ -313,6 +313,10 @@ if (Test-Path $smScript) { & powershell.exe -NoProfile -ExecutionPolicy Bypass -
 $gpScript = 'C:\Program Files\CachyWin\CachyWin-GpuVulkan.ps1'
 if (Test-Path $gpScript) { & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $gpScript -Preference on | ForEach-Object { W "  $_" } }
 
+# v45: Scoop per l'utente (offline dal bundle, niente amministratore), cosi' UniGetUI lo vede (docs/STORE.md)
+$scScript = 'C:\Program Files\CachyWin\CachyWin-Scoop.ps1'
+if (Test-Path $scScript) { try { & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $scScript -Install | ForEach-Object { W "  Scoop: $_" } } catch { W "  Scoop ERR: $($_.Exception.Message)" } }
+
 # app predefinite: dopo i programmi del catalogo e WinRust, che portano Screenbox, NanaZip, PDFgear e il Blocco note
 $faScript = 'C:\Program Files\CachyWin\CachyWin-FileAssoc.ps1'
 if (Test-Path $faScript) {
