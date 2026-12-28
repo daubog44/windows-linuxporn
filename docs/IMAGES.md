@@ -24,9 +24,11 @@ payload**: lo stesso contenuto una volta nel filesystem ISO9660 e una seconda vo
 ## Come si costruisce
 
 ```bash
-# ISO9660 pulita (niente FAT32 appesa) + immagine raw _vNN.img, payload unico:
-ISO_APPEND=0 bash iso/build-v36.sh
-# ISO ibrida storica (doppio payload, ~17 GB) — default, ancora disponibile come ripiego:
+# 1) ESD universale una tantum (≈23 min): produce /root/install_base.esd (2,79 GiB)
+bash iso/make-esd.sh /var/lib/vz/template/iso/_v35.iso /root/install_base.esd
+# 2) ISO9660 pulita (niente FAT32 appesa) + immagine raw _vNN.img, payload unico, install.esd solido:
+ISO_APPEND=0 ESD_FILE=/root/install_base.esd bash iso/build-v36.sh
+# ISO ibrida storica (doppio payload, install*.swm, ~17 GB) — ripiego: nessun ESD_FILE, ISO_APPEND=1 (default)
 bash iso/build-v36.sh
 ```
 
@@ -43,11 +45,14 @@ Oltre al doppio payload, l'immagine del sistema oggi è un WIM LZX **split** (`i
 | Sorgente | Dimensione | Note |
 |----------|-----------|------|
 | `install.wim` **golden** (LZX, apps incluse) | 5.639.021.459 B (5,25 GiB) | WIM golden esistente |
-| → `install.esd` **solid LZMS** | **4.393.842.806 B (4,09 GiB)** | **−22 %**, 22 min 47 s, ~5,3 GB RAM |
+| → `install.esd` **solid LZMS** | 4.393.842.806 B (4,09 GiB) | −22 %, 22 min 47 s, ~5,3 GB RAM |
+| `install*.swm` **base universale** (`_v35.iso`, LZX split ~5,55 GB) | 5.925.675.008 B (5,52 GiB) | split originale |
+| → `install.esd` **solid LZMS** (v45) | **2.994.671.626 B (2,79 GiB)** | **−49 %**; **sta in FAT32** → ESD singolo per ISO e raw |
 
 > Il golden ha le app già dentro: il suo ESD (4,09 GiB) **supera i 4 GiB** del limite FAT32. L'immagine di base
-> *universale* (le app si installano al primo avvio, non sono nel WIM) è più piccola: il suo ESD solido dovrebbe
-> stare sotto i 4 GiB — **da misurare in build** con `iso/make-esd.sh _v35.iso /root/install.esd`.
+> *universale* (le app si installano al primo avvio, non sono nel WIM) è molto più piccola: **il suo ESD è 2,79 GiB**,
+> sotto i 4 GiB → la v45 usa **un unico `install.esd`** sia nella ISO9660 sia nella FAT32 della raw. La build lo
+> passa con `ESD_FILE=/root/install_base.esd` (prodotto una volta da `iso/make-esd.sh _v35.iso …`).
 
 ### Regola per il FAT32 (immagine raw .img)
 
@@ -59,22 +64,24 @@ Oltre al doppio payload, l'immagine del sistema oggi è un WIM LZX **split** (`i
 
 ## Budget stimato (universale, tutte le app offline)
 
-| Pezzo | Oggi (LZX split, doppio payload) | v45 (ESD, payload unico) |
+| Pezzo | v44 (LZX split, doppio payload) | v45 (ESD, payload unico) — misura reale |
 |-------|-------|------|
-| immagine sistema | ~5,55 GB ×2 | ~3,5–3,9 GB ×1 (ESD universale, da misurare) |
-| boot.wim | ~0,4 GB ×2 | ~0,4 GB ×1 |
-| app offline | ~2,2 GB ×2 | ~2,2 GB ×1 (o in netinstall per la raw leggera) |
-| driver (solo LAN/Wi-Fi/storage + Intel VMD/RST) | ~0,2 GB | ~0,2 GB |
-| **ISO/raw totale** | **~17,5 GB** | **~6–6,5 GB** (tutte le app offline) |
+| immagine sistema | ~5,55 GB ×2 | **2,79 GB ×1** (install.esd universale) |
+| boot.wim + resto sources | ~0,8 GB ×2 | ~0,8 GB ×1 |
+| app offline | ~2,2 GB ×2 | ~2,2 GB ×1 |
+| ReviOS/driver/WSL/payload | ~1,4 GB ×2 | ~1,4 GB ×1 |
+| **ISO9660 totale** | **17,5 GB** | **7,68 GB** (`_v45.iso`, 7.676.416.000 B) |
+| **raw .img totale** | ~8,5 GB (USB non pubblicata) | **8,00 GB** (`_v45.img`, 8.001.683.456 B, FAT32) |
 
-Per una raw ancora più leggera (~4–5 GB) si spostano WSL (~0,5 GB) e le app pesanti in netinstall/online.
+La ISO9660 scende da 17,5 GB a **7,68 GB** (niente doppio payload + ESD −49 % sull'immagine di sistema). Per una
+raw ancora più leggera (~5–6 GB) si spostano WSL (~0,5 GB) e le app pesanti in netinstall/online (già disponibile
+come variante `net`).
 
-## Da fare / provare (p29)
+## Fatto in v45 (p29)
 
-1. `iso/make-esd.sh _v35.iso` per misurare l'ESD **universale** e decidere single vs split per la .img.
-2. Integrare l'ESD nella build (graft `sources/install.esd` al posto di `install*.swm`; aggiornare
-   `verify-v36.sh` che oggi controlla `install*.swm`).
-3. Costruire e **avviare** le tre immagini: UEFI e BIOS, VM 9002, Ventoy, Rufus, chiavetta reale; **Secure Boot
-   attivo** con CA 2023 (`docs/SECURITY.md`).
-4. Togliere dal payload lingue/font CJK/OCR inutili e driver non essenziali; non toccare WinSxS a mano.
-5. E2E completo (install pulito offline) su `iso` e `raw`; `LicenseStatus=1`, `orbit --verify` FAIL=0.
+1. ESD **universale** misurato: `iso/make-esd.sh _v35.iso` → **2,79 GiB** (< 4 GiB) → `install.esd` singolo per ISO e raw.
+2. ESD integrato nella build: `ESD_FILE=` grafta `sources/install.esd` al posto di `install*.swm` (ISO9660 e FAT32);
+   `verify-v36.sh` e il flusso netinstall/licenza (`oem.ps1`, `tpl_3.part`, `V36-AutoSetup.ps1`) accettano `install.esd`.
+3. Tre immagini costruite e **avviate in UEFI con Secure Boot attivo** (VM 9002, efidisk pre-enrolled MS keys):
+   `iso` e `raw` via E2E completo offline, `net` via E2E netinstall.
+4. (Aperto) Ulteriore sfoltimento lingue/font/driver: possibile in una minor futura; non si tocca WinSxS a mano.
