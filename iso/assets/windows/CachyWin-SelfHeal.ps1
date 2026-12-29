@@ -17,7 +17,7 @@ $res = [ordered]@{
   version = '1.0'; task = 'CachyWin-SelfHeal-WU'; trigger = 'WindowsUpdateClient Event ID 19/43'
   startedAt = $start.ToString('o'); finishedAt = $null; durationSec = 0
   policiesReapplied = $false; policiesCount = 0; lgpoRc = -1
-  servicesChecked = @(); servicesRestored = @(); autologgersRelocked = $false; memoryProfile = $null; updateTaskRestored = $false; tcpProviderFixed = $false
+  servicesChecked = @(); servicesRestored = @(); autologgersRelocked = $false; memoryProfile = $null; updateTaskRestored = $false; tcpProviderFixed = $false; systemSlim = $null
   status = 'ok'; notes = @()
 }
 W "=== CachyWin-SelfHeal START ==="
@@ -38,7 +38,16 @@ $policies = @(
   @('HKLM\SOFTWARE\Policies\Microsoft\Windows\Device Metadata', 'PreventDeviceMetadataFromNetwork', 'REG_DWORD', '1'),
   @('HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\DriverSearching', 'SearchOrderConfig', 'REG_DWORD', '0'),
   @('HKLM\SYSTEM\CurrentControlSet\Control\FileSystem', 'MaximumTunnelEntries', 'REG_DWORD', '0'),
-  @('HKLM\SOFTWARE\Policies\Microsoft\Windows NT\DNSClient', 'DoHPolicy', 'REG_DWORD', '1')
+  @('HKLM\SOFTWARE\Policies\Microsoft\Windows NT\DNSClient', 'DoHPolicy', 'REG_DWORD', '1'),
+  @('HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Schedule\Maintenance', 'MaintenanceDisabled', 'REG_DWORD', '1'),
+  @('HKLM\SOFTWARE\Microsoft\Windows\Windows Error Reporting', 'Disabled', 'REG_DWORD', '1'),
+  @('HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Error Reporting', 'Disabled', 'REG_DWORD', '1'),
+  @('HKLM\SYSTEM\CurrentControlSet\Control', 'WaitToKillServiceTimeout', 'REG_SZ', '2000'),
+  @('HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management', 'ClearPageFileAtShutdown', 'REG_DWORD', '0'),
+  # v46: ottimizzazione gaming statica sempre attiva (niente interruttore e niente pagina dedicata in Orbit)
+  @('HKLM\SOFTWARE\Policies\Microsoft\Windows\GameDVR', 'AllowGameDVR', 'REG_DWORD', '0'),
+  @('HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile', 'SystemResponsiveness', 'REG_DWORD', '10'),
+  @('HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile', 'NetworkThrottlingIndex', 'REG_DWORD', '0xffffffff')
 )
 $okPol = 0
 foreach ($p in $policies) {
@@ -97,6 +106,15 @@ try {
     W ("MemoryProfile: SysMain={0} Comp={1} Comb={2} PreLaunch={3} changed={4}" -f $mp.sysMain, $mp.memoryCompression, $mp.pageCombining, $mp.preLaunch, ($mp.servicesChanged -join ','))
   } else { $res.notes += 'CachyWin-MemoryProfile.ps1 assente' }
 } catch { $res.notes += ("MemoryProfile ERR: " + $_.Exception.Message) }
+# v46: Reserved Storage stays off and redundant native UIs stay hidden after a cumulative update (cheap, no scans)
+try {
+  $slim = 'C:\Program Files\CachyWin\CachyWin-SystemSlim.ps1'
+  if (Test-Path $slim) {
+    $sl = & $slim -UiOnly
+    $res.systemSlim = "reserved=$($sl.reservedStorage) uiHidden=$(@($sl.uiHiddenNow).Count)"
+    W "SystemSlim: $($res.systemSlim)"
+  } else { $res.systemSlim = 'missing' }
+} catch { $res.systemSlim = 'error'; $res.notes += ("SystemSlim ERR: " + $_.Exception.Message) }
 # v43: dopo un driver video arrivato da Windows Update il ripiego Vulkan software va rivalutato
 try {
   $gs = 'C:\Program Files\CachyWin\CachyWin-GpuVulkan.ps1'

@@ -1,7 +1,7 @@
 {
   "project": "CachyWin",
   "baseline": "en-us_windows_11_iot_enterprise_ltsc_2024_x64_dvd_f6b14814.iso (26100.1742) + MicroWin/ReviOS 26.10",
-  "latest": "v45",
+  "latest": "v46",
   "diskRetentionNote": "Retention (spazio limitato sul pool rpool): su disco restano i FILE di v35 (baseline/SRC di build-v36.sh: ISO+USB), di v43 con tutte e tre le varianti (normale, golden, netinstall: ISO+USB + mirror netinstall LAN /v43) e di v44 nelle DUE sole varianti pubblicate (normale completa: ISO+USB; netinstall: ISO+USB + mirror LAN /v44). La v44 NON ha variante golden ne' USB pubblicati: la Release porta solo la ISO completa (divisa in parti) e la netinstall; l'immagine _v44_usb8g.img resta su disco ma non viene pubblicata. Sono stati rimossi dal disco tutti i file di v42 (normale ISO+USB e netinstall ISO+USB; il golden/mirror v42 erano gia' stati tolti). I file di v39/v40/v41/v42 erano gia' stati rimossi in release precedenti. Tutte le entry storiche restano nel manifest (hash/dimensioni invariati); i file rimossi sono ricostruibili con scripts/release.sh --golden-only vNN, VER=vNN iso/build-netinstall.sh e scripts/netinstall-publish/pull-gh.sh. _v36.iso/_v36_usb8g.img sono hardlink (stesso inode) della build normale v44.",
   "releases": [
     {
@@ -821,6 +821,87 @@
         "netinstallCleanup": "CWNET=False LOG=True C=39.9/40GB",
         "updater": "TASK=True RC=0 INDEX=9 CHECKOK=True STATE=True",
         "desktopIcons": "MISSING=[] BACKREST=0"
+      }
+    },
+    {
+      "version": "v46",
+      "releasedAt": "2026-12-29T13:00:00+01:00",
+      "commit": "e89abc8",
+      "iso": {
+        "file": "/var/lib/vz/template/iso/_v46.iso",
+        "size": 7691220992,
+        "sha256": "12c0fee1e7b4ee98b10e395f1e66471840aafa7a14fdee94ca9f89915042fe3a"
+      },
+      "usbImg": {
+        "file": "/var/lib/vz/template/iso/_v46.img",
+        "size": 8031043584,
+        "sha256": "4fa0e1f87640acf0c8c31aa2362480fa236f382801dec4dd642e95f46ce7b82f",
+        "note": "Immagine raw (dd su USB/disco, usb-storage). ISO offline (_v46.iso) resta il default per CD/DVD."
+      },
+      "control": {
+        "file": "iso/assets/tools/cachywin-control.exe",
+        "size": 4584960,
+        "sha256": "dfe1b71f041fdbf8a8e9327e88b4b20f1f2c14aa6bdca0b80bb0f86f66c74bde",
+        "version": "0.46.0",
+        "note": "Orbit 0.46.0 (cachywin-control.exe copia byte-identica di orbit.exe, stesso SHA-256). Senza pagina Giochi/Game Mode e senza voci Bitdefender/Sandboxie; nuovi check Heronite/pin Smooth/scrivania pulita/SystemSlim."
+      },
+      "metrics": {
+        "e2e": "clean offline install VM 9002 su _v46.img (usb-storage, Secure Boot 2023k): E2E_RESULT=PASS (FAILS=0), commit e89abc8 (payload offline identico a ac7ccb5: la fix netinstall non tocca l'immagine offline)",
+        "verify": "DevUser PASS=86 WARN=0 FAIL=0; SYSTEM PASS=75 WARN=8 FAIL=3 (HKCU FAIL by design)",
+        "convergenceSec": 3348,
+        "provisioning": "LicenseStatus=1 (offline)",
+        "maintenance": "status=ok durationSec=393.1 reclaimedMB=2337.5 drift=0",
+        "selfHeal": "status=ok durationSec=23.1 policies=23/15",
+        "catalogApps": "APPS=25/25 BAD=[] LEFTOVER=False",
+        "v46": "HERONITE=1 PINS=1 scrivania pulita (MISSING=[] EXTRA=[] BACKREST=0) SLIM UI_DISABLED=6",
+        "upscaylVulkan": "Upscayl (Mesa lavapipe): 256x192 in 18.3 s",
+        "ramIdleMB": 917,
+        "ramNote": "RAM a riposo ~917 MB a regime; audit System32 3,14 GB / WinSxS 6,76 GB (docs/SYSTEM32_AUDIT.md), top processi in docs/IDLE_PROCESSES.md"
+      },
+      "changelog": "CHANGELOG.md#v46",
+      "docs": [
+        "docs/SYSTEM32_AUDIT.md",
+        "docs/IDLE_PROCESSES.md",
+        "docs/STORE.md",
+        "docs/V46_PLAN.md"
+      ]
+    },
+    {
+      "version": "v46",
+      "variant": "netinstall",
+      "variantNote": "Variante opzionale: richiede rete cablata e mirror LAN (o mirror globale GitHub via scripts/netinstall-pull-gh.sh). Include l'helper di licenza offline del proprietario come la ISO offline: esito atteso LicenseStatus=1. La ISO offline resta il default. Fix v46: build-netinstall.sh versiona mirror.txt a $VER (prima restava a /v45 e netget scaricava il manifest v45 senza Heronite).",
+      "releasedAt": "2026-12-29T13:00:00+01:00",
+      "commit": "e89abc8",
+      "iso": {
+        "file": "/var/lib/vz/template/iso/_v46_net.iso",
+        "size": 841216000,
+        "sha256": "bc8ee24012a7ed9284bd921f7d617d05be3004b0048a0bfb6795476d3c279164"
+      },
+      "usbImg": {
+        "file": "/var/lib/vz/template/iso/_v46_net_usb.img",
+        "size": 1007681536,
+        "sha256": "a8bab4ca55606bac95ae4c74d08c3820eddb9c782aa67b32b70857798d738aaa"
+      },
+      "mirror": {
+        "manifest": "/var/lib/vz/netinstall/v46/manifest.json",
+        "sha256": "f88aef012b868e48b86e6c89c3c0da444bcb8e1f39440cb6d8324a16cf825f74",
+        "files": 427,
+        "bytes": 6793655265,
+        "global": "scripts/netinstall-publish-gh.sh v46 pubblica su GitHub Releases (blob > 2 GiB divisi in parti, gh-manifest Ed25519); scripts/netinstall-pull-gh.sh ricostruisce il mirror LAN. mirror.txt della ISO punta a /v46."
+      },
+      "metrics": {
+        "e2e": "clean install VM 9002 in rete da _v46_net.iso (CD) + mirror LAN v46 Ed25519 + helper di licenza offline: E2E_RESULT=PASS (FAILS=0), LicenseStatus=1, commit e89abc8. Fix mirror.txt verificato: App 25/25 (Heronite presente), prima era 24/25.",
+        "verify": "DevUser PASS=86 WARN=0 FAIL=0; SYSTEM PASS=75 WARN=8 FAIL=3 (HKCU FAIL by design)",
+        "convergenceSec": 3312,
+        "provisioning": "LicenseStatus=1 (offline; oem.ps1 esegue l'helper ricopiato su CWNET)",
+        "maintenance": "status=ok durationSec=338.7 reclaimedMB=2074.3 drift=0",
+        "selfHeal": "status=ok durationSec=22.8 policies=23/15",
+        "catalogApps": "APPS=25/25 BAD=[] LEFTOVER=False",
+        "v46": "HERONITE=1 PINS=1 scrivania pulita; netinstallCleanup CWNET=False C=39.9/40GB",
+        "upscaylVulkan": "Upscayl (Mesa lavapipe): 256x192 in 18.5 s",
+        "ramUsedMB12min": 1095,
+        "processes": 68,
+        "services": 65
       }
     }
   ]

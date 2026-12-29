@@ -58,7 +58,11 @@ cp "$A/V36-AutoSetup.ps1" "$S/V30-AutoSetup.ps1"
 cp "$A/V36-PostBootFinalize.ps1" "$S/V36-PostBootFinalize.ps1"
 sed -i 's/\r$//' "$S/V30-AutoSetup.ps1" "$S/V36-PostBootFinalize.ps1"
 mkdir -p "$STAGE/sources/netinstall"
-cp "$N/mirror.txt" "$STAGE/sources/netinstall/"
+# Il mirror e' versionato (.../vNN): la versione nell'URL DEVE combaciare con questa build, altrimenti
+# netget scarica il manifest di un'altra versione (p.es. la v45 non ha Heronite -> l'app manca). Qui si
+# riscrive sempre l'ultimo segmento /vNN degli URL http:// a $VER, cosi' il template non resta indietro.
+sed -E "s#(http://[^[:space:]]+)/v[0-9]+#\1/$VER#g" "$N/mirror.txt" > "$STAGE/sources/netinstall/mirror.txt"
+grep -q "/$VER\b" "$STAGE/sources/netinstall/mirror.txt" || { echo "ERRORE: mirror.txt senza URL /$VER dopo il template"; exit 1; }
 
 step "boot.wim: launcher netinstall al posto di /sources/oem"
 # tpl_3.part copiato invariato: il comando FirstLogon "OEM provisioning" esegue sources\oem\oem.ps1 dalla stessa

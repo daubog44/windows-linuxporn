@@ -129,6 +129,27 @@ PY
   test -s "$C/scoop/scoop-main.zip"
   test -s "$C/scoop/scoop-extras.zip"
   grep -q 'CachyWin-Scoop.ps1' "$S/V30-AutoSetup.ps1"
+  # v46: SystemSlim (Reserved Storage off, UI native ridondanti nascoste) + System32 audit
+  test -f "$C/CachyWin-SystemSlim.ps1"
+  grep -q 'system-slim-last.json' "$C/CachyWin-SystemSlim.ps1"
+  grep -q 'Set-ReservedStorageState' "$C/CachyWin-SystemSlim.ps1"
+  grep -q 'CachyWin-SystemSlim.ps1' "$S/V36-PostBootFinalize.ps1"
+  grep -q 'CachyWin-SystemSlim.ps1' "$C/CachyWin-SelfHeal.ps1"
+  grep -q 'CachyWin-SystemSlim.ps1' "$C/CachyWin-Maintenance.ps1"
+  test -f "$C/CachyWin-System32Audit.ps1"
+  grep -q 'system32-audit' "$C/CachyWin-System32Audit.ps1"
+  # v46: WSearch slimming tool presente e reversibile (-Restore). NON cablato nel first-boot:
+  # il percorso -Remove (DISM) resta opt-in finché non superata la e2e su VM 9002 (owner rule).
+  test -f "$C/CachyWin-WSearch.ps1"
+  grep -q 'wsearch-last.json' "$C/CachyWin-WSearch.ps1"
+  grep -q 'Restore' "$C/CachyWin-WSearch.ps1"
+  # v46: Heronite = unica app gaming, inclusa offline (builtin, per-utente, SHA-256 dal SHA256SUMS ufficiale)
+  python3 -c 'import json,sys; a={x["id"]:x for x in json.load(open(sys.argv[1],encoding="utf-8"))["apps"]}; h=a.get("heronite",{}); sys.exit(0 if h.get("builtin") and h.get("perUser") and len(h.get("sha256",""))==64 and h.get("url","").startswith("https://github.com/RafaelGoulartB/Heronite/") else 1)' "$C/appstore-catalog.json"
+  # v46: pin della barra Smooth + scrivania pulita (solo Dev e Backup, scorciatoie app nel menu Start)
+  grep -q 'Set-SmoothPins' "$C/CachyWin-Smooth.ps1"
+  grep -q 'desktop pulito' "$S/V30-AutoSetup.ps1"
+  # v46: nessun riferimento "Game Mode" come funzione nel payload degli script (è un'ottimizzazione statica)
+  if grep -rIl 'Game Mode\|Modalità gioco\|gamemode\|gamedvr' "$C"/*.ps1 "$S"/V3*.ps1 2>/dev/null | grep -q .; then echo "FAIL: riferimento Game Mode nel payload"; exit 1; fi
   test -s "$R/sources/\$OEM\$/\$1/Installers/WSL/wsl.msi"
   test -s "$R/sources/\$OEM\$/\$1/Installers/WSL/rootfs.tar.gz"
   test -s "$R/sources/\$OEM\$/\$1/Installers/WSL/docker.tgz"

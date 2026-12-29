@@ -3,6 +3,87 @@
 Documentazione tecnica completa delle modifiche, degli script, delle chiavi di registro e dei benchmark verificati end-to-end in ambiente Proxmox/KVM (VM `9002`, installazione 100% offline con `link_down=1` e zero interazioni manuali).
 
 ---
+## v46 (in sviluppo) — Heronite, barra Smooth con pin, desktop pulito, SystemSlim, Orbit senza Game Mode
+
+Sviluppo in corso (p30) sul ramo `v46`. Regole: nessuna app opzionale/fallback/doppione (ogni app
+nominata è inclusa, predefinita, usata); nessun antivirus di terze parti (Bitdefender non esiste); nessun
+riferimento a «Game Mode» (è solo un'ottimizzazione statica sempre attiva); RAM a riposo < 1 GB; Spooler
+attivo (Automatic Delayed Start), SysMain e Memory Compression invariati; ISO universale. Punti completati finora:
+
+- **SystemSlim** (`iso/assets/windows/CachyWin-SystemSlim.ps1`, `docs/SYSTEM_SLIM.md`): Reserved Storage off
+  (`DISM /Set-ReservedStorageState /State:Disabled`, ~7 GB su C:, 0 MB RAM), UI native ridondanti nascoste
+  (rinominate `*.disabled` in System32: `resmon`, `perfmon(.exe/.msc)`, `taskschd.msc`, `wf.msc`,
+  `firewall.cpl` anche in SysWOW64, `cleanmgr`), DriverStore doppi vecchi (solo manutenzione), cache
+  LCU/WinSxS/log/WER/dump, `ResetBase` periodico. Richiamato da PostBootFinalize (first boot), SelfHeal
+  (`-UiOnly`) e Maintenance. Stato in `C:\ProgramData\CachyWin\system-slim-last.json`.
+- **MemoryProfile**: `Spooler` resta attivo (Automatic Delayed Start, mai on-demand); `SysMain` Automatic
+  (Memory Compression + Page Combining invariati); `wscsvc` e `SecurityHealthService` disattivati.
+- **Ottimizzazioni gaming statiche** (in `V36-AutoSetup.ps1` + reasserite da `CachyWin-SelfHeal.ps1`):
+  `AutoGameModeEnabled=1`/`AllowAutoGameMode=1`, Game DVR off, Automatic Maintenance off
+  (`MaintenanceDisabled=1`), WER off (registro + policy), `WaitToKillServiceTimeout=2000`,
+  `ClearPageFileAtShutdown=0`. Sempre attive, senza alcun interruttore o watcher.
+- **Heronite 2.5.0** (`RafaelGoulartB/Heronite`, GPL-3.0, Rust/GPUI): unica app gaming, inclusa offline nel
+  catalogo (`appstore-catalog.json`, `builtin`, `perUser`). Installer Inno per-utente in
+  `%LOCALAPPDATA%\Programs\Heronite\heronite-rs.exe` (`/VERYSILENT /SUPPRESSMSGBOXES /NORESTART`), voce
+  Start creata dall'installer, SHA-256 dal `SHA256SUMS` ufficiale (`dc72bb90…`, 30.081.658 B). Niente
+  Xbox/Steam opzionali.
+- **Barra Smooth con pin** (`CachyWin-Smooth.ps1`): alla prima creazione del `config.toml` scrive
+  `[bar] pins` con RustyFiles, WezTerm, Zed, Helium, Heronite, Orbit (percorsi reali come id — Smooth 0.5.0
+  accetta un path con `:\`) e l'AUMID delle Impostazioni di Windows. `-Pins` li riscrive. Stringhe TOML
+  letterali (apici singoli) per i backslash di Windows.
+- **Desktop pulito** (`V36-AutoSetup.ps1`): le scorciatoie delle app non vanno più sul desktop (restano nel
+  menu Start e nei pin della barra); sul desktop restano solo `Dev` e `Backup` (con lo sfondo). Stamp/PrintScreen
+  resta la cattura di Smooth (`PrintScreenKeyForSnippingEnabled=0`, Strumento di cattura rimosso).
+- **Orbit 0.46.0**:
+  - Rimossa la pagina «Giochi» e le voci «Modalità gioco»/«Registrazione in background»; zero riferimenti a
+    «Game Mode». Preferenza GPU, HAGS e MPO restano in *Ottimizzazioni*.
+  - *Sicurezza*: tolte le voci Bitdefender e Sandboxie/simplewall. CachyWin non include né consiglia alcun
+    antivirus di terze parti (Defender assente per scelta). `docs/SECURITY.md` aggiornato.
+  - *Aggiornamenti*: scorciatoie a Windows Update e App predefinite (`ms-settings:`), gestite da Windows.
+  - `--verify`: nuovi controlli **Heronite** (per-utente), **pin della barra Smooth**, **scrivania pulita**,
+    **SystemSlim** (Reserved Storage off, UI native nascoste, `system-slim-last.json`). `CatalogItem.perUser`
+    esclude le app per-utente dal controllo «App incluse» di macchina (verifica come SYSTEM/QGA).
+  - Rebuild `orbit.exe` + `cachywin-control.exe` identici (SHA-256 `dfe1b71f…`), `Cargo.toml` 0.45.0 → 0.46.0.
+- **System32 audit** (`CachyWin-System32Audit.ps1`): inventario read-only (file/cartelle più grandi, duplicati
+  SHA-256, DriverStore, residui noti, UI nascoste, feature/capability/AppX) → `system32-audit.json`/`.md`, da
+  eseguire su VM 9002 pulita e copiare in `docs/SYSTEM32_AUDIT.md`.
+- **WinRust senza `photoview`**: tolto il visualizzatore immagini di riserva (doppione di Oculante, il visore
+  predefinito): niente app di riserva. `CachyWin-WinRust.ps1` non lo installa più e disinstalla un eventuale
+  residuo da immagini precedenti; `orbit --verify` non lo conta più tra i componenti WinRust attesi (vedi
+  `docs/WINRUST.md`). Le alternative backup non primarie (UrBackup/Hasleo/Veeam VBR) restano solo in
+  documentazione/catalogo, **non** installate nell'ISO.
+- **WSearch slimming** (`CachyWin-WSearch.ps1`): strumento reversibile nel payload, **non cablato nel
+  first-boot** e **resta opt-in** (deciso dopo prova reale su VM 9002). Provato `-DisableOnly`: mette/lascia il
+  servizio `WSearch` **Disabled** (già di serie nell'immagine) — questo è l'effetto utile; la rinomina opzionale di
+  `SearchIndexer/SearchProtocolHost/SearchFilterHost` in `*.disabled` **fallisce come semplice amministratore**
+  (`Access denied`: in System32 sono di proprietà di TrustedInstaller, servirebbe `takeown`/`icacls`), perciò per
+  ora non si esegue e si annota nel log/`wsearch-last.json`. Percorso `-Remove` (DISM) resta opt-in. Siccome il
+  servizio è già disattivato dall'immagine, non c'è guadagno a cablarlo nel first-boot. Vedi `docs/SERVICES.md`.
+- **Fix netinstall: `mirror.txt` versionato** (`iso/build-netinstall.sh`, `iso/netinstall/mirror.txt`): il template
+  `mirror.txt` era fermo a `/v45`, copiato invariato nella ISO netinstall; `netget` scaricava così il **manifest v45
+  (426 file, senza Heronite)** invece di v46, e `Heronite-Setup-x86_64.exe` non veniva messo in `C:\Installers\Apps`
+  → l'App Store falliva (`APPS=24/25 BAD=[heronite]`). Ora la build riscrive sempre l'ultimo segmento `/vNN` degli
+  URL `http://` del mirror a `$VER` (con guardia `grep`), così la versione del mirror combacia con quella della build.
+  Confermato dai log di `netget` sulla VM (`manifest: 426 file` → dopo il fix `25/25`, Heronite presente).
+- **System32 audit eseguito** (reale, QGA su VM 9002 netinstall v46): System32 3,14 GB / 14 399 file, WinSxS 6,76 GB;
+  candidati (MUI lingue non usate, `migwiz`, `IME`, `F12`, legacy `edgehtml/mshtml`) **elencati ma non rimossi in v46**
+  (la rimozione richiede un ciclo build+`--verify`+e2e dedicato, regola 3 — rinviata a v47). Dettaglio in
+  `docs/SYSTEM32_AUDIT.md`; top processi a riposo reali in `docs/IDLE_PROCESSES.md`.
+- **Camera / Orologio / Registratore vocale**: pacchetti ufficiali Store **scaricati e verificati** (SHA-256 del
+  catalogo, `docs/STORE.md`) ma **non integrati in v46** (dipendenze framework multiple; integrazione+E2E rinviate a
+  v47 per non rischiare regressioni a ridosso del rilascio). Nessun hash inventato.
+- **Build + E2E v46 (VM 9002, 100% offline)**: entrambe le immagini **PASS**, `FAILS=0`. **raw `_v46.img`** (usb-storage,
+  Secure Boot 2023k): convergenza 3348 s, `LicenseStatus=1`, `--verify` DevUser PASS=86 FAIL=0, App 25/25, Heronite=1,
+  pin barra=1, scrivania pulita, Upscayl/Vulkan OK, RAM a riposo ~917 MB. **netinstall `_v46_net.iso`** (mirror LAN v46):
+  convergenza 3312 s, `LicenseStatus=1`, `--verify` DevUser PASS=86 FAIL=0, App 25/25, Heronite=1, CWNET rimossa, C: 39,9 GB.
+- **Release GitHub = solo netinstall** (`scripts/github-release.sh`, default `ORDER=(net)`): nella Release della
+  versione vanno solo `CachyWin-v46-net.iso` + `SHA256SUMS.txt` + `download-release.sh`; raw `.img` e ISO9660
+  completi restano fuori da GitHub (Internet Archive) e in `releases/manifest.json`.
+- **Rinviato a v47 (documentato, non fatto in v46)**: integrazione Camera/Orologio/Registratore; shim COM WezTerm
+  (`cachywin-console-handoff`); porting Rust-first del runtime; extra Tiny11; tagli System32/lingue. Entrambe le E2E
+  sono verdi senza questi: si rilascia v46 stabile e si riprendono in v47.
+
+---
 ## v45 (2026-12-29) — immagini più leggere, aria2, sicurezza/gaming/driver in Orbit, Scoop
 
 **Tre immagini** costruite e provate con installazione pulita 100% offline su VM 9002 (regole 4 e 5), senza doppio payload (`ISO_APPEND=0`, `install.esd` solido LZMS unico): **raw USB** (`_v45.img`, GPT+FAT32), **ISO9660** universale (UEFI+BIOS) e **netinstall** (mirror LAN v45 Ed25519). Tutte con l'helper di licenza offline del proprietario (**LicenseStatus=1**) e `orbit --verify` DevUser **80 controlli su 80** (FAIL=0). Orbit **0.45.0**, cachywin-shell **0.4.2**. **Su GitHub è pubblicata solo la netinstall** (`CachyWin-v45-net.iso`) più il mirror `netinstall-v45`; le immagini complete **raw** e **ISO** sono pubblicate fuori da GitHub (Internet Archive / host) e con hash reali in `releases/manifest.json`. Le misure E2E reali per variante sono nel manifest e nella riga «Esiti E2E» in fondo a questa sezione. Tag `v45`; `mirror.txt`→`/v45`.

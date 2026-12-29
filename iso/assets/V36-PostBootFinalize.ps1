@@ -561,6 +561,16 @@ if ($cmpState -notmatch 'in the Compact state') {
   if ($cmpP) { $null = $cmpP.WaitForExit(300000) }
 }
 
+# v46: Reserved Storage off (~7 GB on C:, 0 RAM), redundant native UIs hidden (resmon/perfmon/taskschd.msc/
+# firewall.cpl/WF.msc/cleanmgr), dead LCU/log/WER/dump files removed. DriverStore duplicates: weekly maintenance.
+$slimScript = 'C:\Program Files\CachyWin\CachyWin-SystemSlim.ps1'
+if (Test-Path $slimScript) {
+  try {
+    $sl = & $slimScript -FirstBoot
+    W "[8a] SystemSlim: reserved=$($sl.reservedStorage) uiHidden=$(@($sl.uiHiddenNow).Count) lcu=$($sl.lcuCacheMB)MB logs=$($sl.logsMB)MB"
+  } catch { W "  SystemSlim ERR: $($_.Exception.Message)" }
+}
+
 # ---------------------------------------------------------------------------
 # [8b] v40: LZX on static application folders (measured: -1.8 GB on C:), low priority, capped; maintenance does the rest
 # ---------------------------------------------------------------------------

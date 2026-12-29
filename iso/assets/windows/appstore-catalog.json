@@ -561,6 +561,32 @@
       ]
     },
     {
+      "id": "heronite",
+      "name": "Heronite",
+      "version": "2.5.0",
+      "category": "giochi",
+      "license": "GPL-3.0",
+      "builtin": true,
+      "perUser": true,
+      "description": "Raccoglie in un solo posto i giochi di Steam, Epic, GOG, Xbox/Game Pass e quelli installati. App nativa (Rust/GPUI).",
+      "homepage": "https://github.com/RafaelGoulartB/Heronite",
+      "url": "https://github.com/RafaelGoulartB/Heronite/releases/download/v2.5.0/Heronite-Setup-x86_64.exe",
+      "file": "Heronite-Setup-x86_64.exe",
+      "sha256": "dc72bb90bbb731e1b2d7781a8bc50d2baa094a7dabc387829d0c57ba2d247002",
+      "size": 30081658,
+      "install": "exe",
+      "okCodes": [
+        0
+      ],
+      "rebootCodes": [
+        3010
+      ],
+      "args": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART",
+      "detect": [
+        "%LOCALAPPDATA%\\Programs\\Heronite\\heronite-rs.exe"
+      ]
+    },
+    {
       "id": "vulkan-lavapipe",
       "name": "Mesa lavapipe",
       "version": "26.3.3",

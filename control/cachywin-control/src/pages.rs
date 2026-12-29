@@ -32,7 +32,6 @@ impl Orbit {
             Tab::Services => self.services(cx),
             Tab::Updates => self.updates_page(cx),
             Tab::Gpu => self.gpu_page(cx),
-            Tab::Gaming => self.gaming_page(cx),
             Tab::Security => self.security_page(cx),
             Tab::Backup => self.backups(cx),
             Tab::Look => self.look(cx),
@@ -211,6 +210,11 @@ impl Orbit {
             _ => format!("Versione nuova per: {old}. Non installati: {gone}."),
         }, b));
         v.push(self.row("Altri programmi", "UniGetUI cerca, installa e aggiorna da winget, Scoop, npm, pip e altri.", vec![self.job("unigetui", "Apri UniGetUI", false, "Apro UniGetUI...", cx, || tools::open_app(r"C:\Program Files\UniGetUI\UniGetUI.exe"))]));
+        // v46: scorciatoie a Windows Update e alle app predefinite di Windows (le gestisce Windows, non Orbit)
+        v.push(self.row("Windows Update e app predefinite", "Gli aggiornamenti di Windows e la scelta dei programmi predefiniti restano nelle Impostazioni di Windows.", vec![
+            self.job("win-update", "Windows Update", false, "Apro Windows Update...", cx, || tools::open("ms-settings:windowsupdate")),
+            self.job("win-defaults", "App predefinite", false, "Apro le app predefinite...", cx, || tools::open("ms-settings:defaultapps")),
+        ]));
         v
     }
 
@@ -249,40 +253,6 @@ impl Orbit {
         v
     }
 
-    fn gaming_page(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
-        let p = self.p;
-        let val = |id: &str| self.values.get(id).cloned().unwrap_or_default();
-        // riassunto: modalità gioco attiva, cattura in background spenta, scheda più potente ai giochi
-        let gm = val("gamemode") == "on";
-        let dvr_off = val("gamedvr") == "off";
-        let (txt, color) = if gm && dvr_off { ("Pronto per giocare", p.ok) } else { ("Da rifinire", p.warn) };
-        let mut v: Vec<_> = self.need_admin().into_iter().collect();
-        v.push(self.row("Impostazioni per i giochi", "Modalità gioco accesa, registrazione in background spenta: la ricetta consigliata.", vec![self.badge(txt, color)]));
-        // le voci della pagina Giochi (modalità gioco, registrazione in background)
-        v.extend(tweaks::TWEAKS.iter().filter(|t| t.page == tweaks::Page::Gaming).map(|t| self.tweak(t, cx)));
-        v.push(self.heading("Scheda video"));
-        // voci utili già presenti altrove, raccolte qui per comodità
-        for id in ["gpupref", "hags", "mpo"] {
-            if let Some(t) = tweaks::find(id) {
-                v.push(self.tweak(t, cx));
-            }
-        }
-        v.push(self.heading("Launcher e runtime"));
-        v.push(self.row("Heronite", "Launcher di giochi open source (Steam, Epic, GOG, Game Pass) scritto in Rust. Si scarica e si aggiorna da UniGetUI; non è incluso nella ISO.", vec![
-            self.job("heronite-ug", "Apri UniGetUI", false, "Apro UniGetUI...", cx, || tools::open_app(r"C:\Program Files\UniGetUI\UniGetUI.exe")),
-            self.job("heronite-web", "Sito", false, "Apro il sito...", cx, || tools::open("https://github.com/search?q=heronite+launcher")),
-        ]));
-        v.push(self.row("Librerie di gioco (Visual C++ e DirectX)", "Alcuni giochi chiedono le vecchie librerie runtime. UniGetUI le installa (Microsoft.VCRedist, Microsoft.DirectX).", vec![
-            self.job("vcredist", "Apri UniGetUI", false, "Apro UniGetUI...", cx, || tools::open_app(r"C:\Program Files\UniGetUI\UniGetUI.exe")),
-        ]));
-        v.push(self.row("Xbox e Game Pass", "L'app Xbox non è inclusa (richiede account e Store). I giochi del Game Pass si avviano da Heronite o dall'app Xbox installata a parte.", vec![
-            self.job("xbox-doc", "Guida", false, "Apro la guida...", cx, || tools::open("https://support.xbox.com/help/games-apps/game-setup-and-play/xbox-app-for-windows")),
-        ]));
-        v.push(div().px_4().py_2().rounded_lg().bg(rgba((p.muted << 8) | 0x18)).text_xs().text_color(rgb(p.muted))
-            .child("CachyWin non spegne Integrità della memoria (HVCI), non tocca i timer del kernel (bcdedit), le impostazioni TCP o le mitigazioni Spectre: cambiarli per guadagnare qualche fotogramma rischia anti-cheat e stabilità. Le voci qui sopra sono quelle sicure.").into_any_element());
-        v
-    }
-
     fn security_page(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let (p, s, admin) = (self.p, &self.security, self.admin());
         let mut v: Vec<_> = self.need_admin().into_iter().collect();
@@ -311,13 +281,9 @@ impl Orbit {
         v.push(self.heading("Antivirus"));
         let av = if s.antivirus.is_empty() { "Nessun antivirus registrato (Microsoft Defender è assente in CachyWin).".to_string() } else { s.antivirus.iter().map(|a| format!("{}{}", a.name, if a.enabled { "" } else { " (spento)" })).collect::<Vec<_>>().join(", ") };
         v.push(self.row("Antivirus installati", av, vec![]));
-        v.push(self.row("Bitdefender Free (facoltativo)", "Antivirus leggero e gratuito, da installare da UniGetUI o dal sito. Usa circa 190 MB di memoria e rallenta un po' l'avvio; non parte da solo finché non lo configuri.", vec![
-            self.job("bd-ug", "Apri UniGetUI", false, "Apro UniGetUI...", cx, || tools::open_app(r"C:\Program Files\UniGetUI\UniGetUI.exe")),
-            self.job("bd-web", "Sito", false, "Apro il sito...", cx, || tools::open("https://www.bitdefender.com/solutions/free.html")),
-        ]));
-        v.push(self.row("Isolamento e regole avanzate (esperti)", "Sandboxie-Plus isola un programma; simplewall dà regole firewall dettagliate. Opzionali, da UniGetUI.", vec![
-            self.job("sec-ug", "Apri UniGetUI", false, "Apro UniGetUI...", cx, || tools::open_app(r"C:\Program Files\UniGetUI\UniGetUI.exe")),
-        ]));
+        // v46: CachyWin non include né consiglia alcun antivirus di terze parti (nessun Bitdefender/Sandboxie/simplewall).
+        v.push(div().px_4().py_2().rounded_lg().bg(rgba((p.muted << 8) | 0x18)).text_xs().text_color(rgb(p.muted))
+            .child("CachyWin punta su firewall attivo, nessun software inutile in esecuzione e aggiornamenti regolari di Windows. Microsoft Defender è assente per scelta e non c'è un antivirus residente di terze parti. Chi ne vuole uno può installarlo da sé.").into_any_element());
         v
     }
 

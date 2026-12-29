@@ -65,6 +65,9 @@ try {
 # The store process appears once the first pages are compressed; it is created at boot when compression is on.
 $res.memCompProcess = [bool](Get-Process -Name 'Memory Compression' -EA SilentlyContinue)
 
+# v46: Spooler stays Automatic (Delayed Start), never on-demand: printing works without toggles (0 MB until first
+# print request, then the service stays loaded). SysMain stays Automatic too (Memory Compression, see header).
+Set-Start 'Spooler' 2 1
 # 3) On-demand services (RAM at idle). Started by their client when needed:
 #    vmms      -> Orbit "Avvia Hyper-V" / Hyper-V Manager after `net start vmms` (WSL2/Docker use vmcompute, not vmms)
 #    WSLService-> COM-activated by wsl.exe        ssh-agent -> started by `ssh-add`/Start-Service when keys are used
@@ -92,11 +95,13 @@ try {
   }
 } catch { $res.notes += "WslIdle task ERR: $($_.Exception.Message)" }
 # Never used on a desktop LTSC install (reasons and how to undo: docs/SERVICES.md); trigger-start only, so 0 MB at
-# idle but no surprise wakeups.
+# idle but no surprise wakeups. v46: Windows Security Center (wscsvc + SecurityHealthService) is off too:
+# Defender is absent, the Security app was removed, Orbit Sicurezza shows the firewall state.
 foreach ($s in @('WalletService', 'PhoneSvc', 'SmsRouter', 'perceptionsimulation', 'WSAIFabricSvc', 'McpManagementService', 'workfolderssvc', 'RetailDemo',
-                 'WpcMonSvc', 'NaturalAuthentication', 'AssignedAccessManagerSvc', 'SEMgrSvc', 'PushToInstall')) {
+                 'WpcMonSvc', 'NaturalAuthentication', 'AssignedAccessManagerSvc', 'SEMgrSvc', 'PushToInstall', 'wscsvc', 'SecurityHealthService')) {
   Set-Start $s 4
 }
+foreach ($s in @('wscsvc', 'SecurityHealthService')) { & sc.exe stop $s 2>&1 | Out-Null }
 
 # 4) Wi-Fi: WlanSvc Manual has no start trigger, so a laptop would boot without Wi-Fi. Automatic when a
 #    wireless adapter exists (universal ISO), untouched (Manual) on wired-only PCs and VMs.

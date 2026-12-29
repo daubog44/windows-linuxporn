@@ -311,7 +311,31 @@ Elenco completo in `CHANGELOG.md`. **Sviluppo locale (p28); build/E2E/release re
 **Da fare a p29**: build dei tre artefatti, misura ESD della base universale, E2E su VM 9002 (firewall `-Status` JSON, Scoop idle,
 aria2, Game Mode), poi tag/manifest/release. Possibile aggiunta di check `--verify` live per i nuovi componenti (ora coperti a livello di payload in `verify-v36.sh`).
 
-## 12. Backlog prioritizzato
+## 12. Heronite, barra Smooth, SystemSlim, niente Game Mode (v46 — IN SVILUPPO)
+
+Sviluppo p30 sul ramo `v46`. Regole ferree: nessuna app opzionale/fallback/doppione; nessun antivirus di
+terze parti (Bitdefender non esiste); nessun riferimento «Game Mode» (ottimizzazione statica sempre attiva);
+RAM a riposo < 1 GB; Spooler attivo (Automatic Delayed), SysMain/Memory Compression invariati; ISO universale.
+
+1. **SystemSlim** (`CachyWin-SystemSlim.ps1`, `docs/SYSTEM_SLIM.md`): Reserved Storage off, UI native ridondanti
+   nascoste (`*.disabled`), DriverStore doppi, cache LCU/log/WER, `ResetBase` periodico. Da finalize/self-heal/manutenzione.
+2. **Heronite 2.5.0** (unica app gaming): inclusa offline nel catalogo (`builtin`, `perUser`), Setup Inno per-utente,
+   SHA-256 dal `SHA256SUMS` ufficiale; voce Start + pin nella barra Smooth. Niente Xbox/Steam opzionali.
+3. **Barra Smooth con pin** (RustyFiles, WezTerm, Zed, Helium, Heronite, Orbit, Impostazioni) e **scrivania pulita**
+   (solo `Dev` e `Backup`). Stamp/PrintScreen = cattura di Smooth.
+4. **Orbit 0.46**: rimossa la pagina «Giochi» e ogni riferimento «Game Mode» (le ottimizzazioni gaming sono statiche
+   e sempre attive, riasserite da SelfHeal); Sicurezza senza Bitdefender/Sandboxie; scorciatoie Windows Update / App
+   predefinite; nuovi check `--verify` (Heronite, pin, scrivania, SystemSlim). Rebuild `orbit.exe`+`cachywin-control.exe`.
+5. **Release GitHub = solo netinstall** (`scripts/github-release.sh`): raw/iso completi fuori da GitHub
+   (Internet Archive) e in `releases/manifest.json`.
+
+**Ancora da fare in v46**: Camera/Orologio/Registratore vocale (pacchetti Store CDN offline — serve una macchina con
+winget/Store); WezTerm terminale predefinito via shim COM Rust `cachywin-console-handoff` (sperimentale, da testare su
+VM); rimozione completa di WSearch (DISM/pacchetti + self-heal, solo se i test passano); porting Rust-first del runtime
+(firewall/GPU/driver/processi); audit System32 reale su VM 9002; top 60 processi a riposo reale; eventuale ImageGlass
+al posto di Oculante. Poi build 3 immagini, E2E (ISO+net+raw) ed E2E `--verify` FAIL=0 su VM 9002, release.
+
+## 13. Backlog prioritizzato
 
 - **P1, v44** passaggio da una v43 con la barra WinRust · PC con due schede video · HAGS e MPO su PC vero (installazione pulita ed E2E: ✔ fatte in release).
 - **P1** Revisione dei 103 task rimanenti · WebView2 runtime aggiornato · tempo di boot · verifica che il CLR non si carichi più.

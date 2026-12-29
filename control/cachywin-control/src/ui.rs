@@ -12,7 +12,6 @@ pub enum Tab {
     Backup,
     Look,
     Gpu,
-    Gaming,
     Security,
     Disk,
     Dev,
@@ -21,7 +20,7 @@ pub enum Tab {
 }
 
 /// (pagina, nome per `--page`, voce della barra laterale, sottotitolo)
-pub const TABS: [(Tab, &str, &str, &str); 13] = [
+pub const TABS: [(Tab, &str, &str, &str); 12] = [
     (Tab::Home, "home", "Panoramica", "Come sta il PC adesso"),
     (Tab::Tuning, "ottimizzazioni", "Ottimizzazioni", "Ogni voce si può annullare"),
     (Tab::Services, "servizi", "Avvio e servizi", "Cosa parte da solo e cosa solo quando serve"),
@@ -29,8 +28,7 @@ pub const TABS: [(Tab, &str, &str, &str); 13] = [
     (Tab::Backup, "backup", "Backup e ripristino", "Tutto il PC e le versioni dei tuoi file"),
     (Tab::Look, "estetica", "Aspetto", "Temi, sfondo e barra"),
     (Tab::Gpu, "gpu", "GPU e Vulkan", "Scheda video, driver e ripiego software"),
-    (Tab::Gaming, "giochi", "Giochi", "Modalità gioco, cattura e scheda video"),
-    (Tab::Security, "sicurezza", "Sicurezza", "Firewall, antivirus, Secure Boot e VBS"),
+    (Tab::Security, "sicurezza", "Sicurezza", "Firewall, Secure Boot e VBS"),
     (Tab::Disk, "disco", "Pulizia e disco", "Spazio, file inutili e doppi"),
     (Tab::Dev, "sviluppo", "Sviluppo", "WSL2, Docker e cartella Dev"),
     (Tab::Keys, "scorciatoie", "Scorciatoie", "Tutte le combinazioni di tasti"),

@@ -29,16 +29,16 @@ Tutte le caratteristiche della ISO, dalla v1 a oggi.
 **Shell, scrivania e finestre**
 - **Sessione *Smooth hybrid* senza Explorer**: Smooth (barra, Start, Alt+Tab, quick settings, mixer per-app, appunti Win+V, screenshot) + `cachywin-shell` (sfondo, icone desktop trascinabili con menu, Win+E/D/I/P, Win+P, always-on-top, watchdog con fallback Explorer). Niente WinRust topbar né doppioni.
 - **GlazeWM** per il tiling (bordi, gap, floating, workspace), con scorciatoie coordinate e Always-on-Top che convive col tiling.
-- **Scorciatoie e collegamenti Web** sul desktop; cartella **`Desktop\Dev`** neutra, collegabile a qualsiasi disco/NAS con l'helper Orbit.
+- **Scrivania pulita**: nessuna scorciatoia app sul desktop (sono nel menu Start e nei **pin della barra Smooth**: RustyFiles, WezTerm, Zed, Helium, Heronite, Orbit, Impostazioni); sul desktop restano solo **`Dev`** (cartella neutra, collegabile a qualsiasi disco/NAS con l'helper Orbit) e **`Backup`**.
 
 **Orbit (hub di controllo, Rust+GPUI)**
-- **Orbit 0.45** (ex CachyWin Control): Dashboard, Ottimizzazioni con undo/rollback, Aggiornamenti (con aria2), Backup, Temi/Estetica, Pulizia & Disco, Avvio & Servizi (con la lista dei programmi che usano più memoria adesso), **Sicurezza** (firewall per profilo, app consentite, antivirus, Secure Boot/VBS), **Giochi** (Game Mode, Game DVR, HAGS/MPO, preferenza GPU), Scorciatoie, Diagnostica/Log, Sviluppo/NAS, GPU/Vulkan (con backup/ripristino driver), Awake.
+- **Orbit 0.46** (ex CachyWin Control): Dashboard, Ottimizzazioni con undo/rollback (incluse preferenza GPU, HAGS, MPO), Aggiornamenti (con aria2, scorciatoie a Windows Update e App predefinite), Backup, Temi/Estetica, Pulizia & Disco, Avvio & Servizi (con la lista dei programmi che usano più memoria adesso), **Sicurezza** (firewall per profilo via INetFwPolicy2, app consentite, stato antivirus, Secure Boot/VBS; nessun antivirus di terze parti), Scorciatoie, Diagnostica/Log, Sviluppo/NAS, GPU/Vulkan (con backup/ripristino driver), Awake. Le ottimizzazioni per i giochi sono statiche e sempre attive (nessuna pagina «Game Mode»).
 - CLI completa (`orbit --verify`, `--json`, tweak, backup, updater, `--dev-link`, ecc.); `cachywin-control.exe` resta come alias identico.
 
 **App e strumenti offline**
 - **File manager**: **RustyFiles** (DirectLook con Spazio, rinomina in blocco, anteprime, archivi) al posto di Explorer; **Argus** task manager, **DigUp** ricerca semantica, **Oculante** immagini, **Zed** editor, **WezTerm** terminale, **Helium** browser.
 - **WinRust** (7 componenti): **rust-search** (ricerca NTFS Alt+Spazio/Win+R), **rust-settings** (Win+I), **wiztree**, **photoview**, **wintools** (Blocco note predefinito per i testi), **debloat**, **purge**.
-- **App offline verificate SHA-256**: Smooth, Starship, RustyFiles, Screenbox (audio/video), NanaZip, PDFgear, FluentWeather, **FluentInfo**, LosslessCut, LocalSend, Upscayl, Filee (+ motori FFmpeg/LibreOffice/Ghostscript/Pandoc/calibre), Text-Grab, Krokiet, FluentCleaner, RustDesk, UniGetUI, Obsidian, Windows App Runtime, Claude Code, RTK, GitHub CLI, ecc.
+- **App offline verificate SHA-256**: Smooth, Starship, RustyFiles, Screenbox (audio/video), NanaZip, PDFgear, FluentWeather, **FluentInfo**, LosslessCut, LocalSend, Upscayl, Filee (+ motori FFmpeg/LibreOffice/Ghostscript/Pandoc/calibre), Text-Grab, Krokiet, FluentCleaner, RustDesk, UniGetUI, Obsidian, **Heronite** (launcher giochi Steam/Epic/GOG/Xbox, unica app gaming), Windows App Runtime, Claude Code, RTK, GitHub CLI, ecc.
 - **UniGetUI come negozio** (winget/Scoop/Chocolatey/pip/npm/cargo) senza Microsoft Store; aggiornamenti di sistema con **Orbit updater firmato Ed25519** (check settimanale, apply, dry-run, rollback, repair, catalogo App Store offline).
 
 **Sviluppo e Claude Code**
@@ -78,23 +78,21 @@ mirror nella release `netinstall-vNN`. Le **immagini complete `raw` (.img) e `is
 GitHub e sono pubblicate **fuori da GitHub** (Internet Archive / host del proprietario); dimensioni e **SHA-256
 reali** di tutte e tre le immagini sono in [`releases/manifest.json`](releases/manifest.json).
 
-Modo più semplice — lo script riassembla e **verifica lo SHA-256** da solo:
+Modo più semplice — lo script scarica (`aria2`, ripiego `curl`) e **verifica lo SHA-256** da solo:
 
 ```bash
 # netinstall: scarica e verifica dalla Release GitHub
-bash scripts/download-release.sh v45 net        # netinstall (CachyWin-v45-net.iso)
+bash scripts/download-release.sh vNN net        # netinstall (CachyWin-vNN-net.iso)
 # raw/iso complete: dall'host indicato (non su GitHub); verifica con il manifest
-bash scripts/download-release.sh v45 raw        # immagine raw USB (.img)
-bash scripts/download-release.sh v45 iso        # ISO9660 standard universale
-bash scripts/download-release.sh --list v45      # varianti disponibili
+bash scripts/download-release.sh vNN raw        # immagine raw USB (.img)
+bash scripts/download-release.sh vNN iso        # ISO9660 standard universale
+bash scripts/download-release.sh --list vNN      # varianti e sorgenti
 ```
 
-A mano:
+A mano, confronta con l'hash del manifest:
 
 ```bash
-# riassembla le parti e confronta con SHA256SUMS.txt (iso o img a seconda della variante)
-cat CachyWin-v45.img.part-* > CachyWin-v45.img
-sha256sum -c SHA256SUMS.txt --ignore-missing
+sha256sum CachyWin-vNN.img            # confronta con releases/manifest.json
 ```
 
 Scrittura del supporto: la ISO completa (~7,7 GB) va su DVD, VM o **Ventoy**; l'immagine **raw USB**
@@ -155,5 +153,6 @@ dell'autore e resta di sua proprietà. CachyWin non è affiliato né sponsorizza
 
 > *EN — CachyWin is a riced Windows 11 IoT Enterprise LTSC 2024 custom ISO: Explorer-less Smooth session,
 > a Rust/GPUI control center (Orbit), offline apps, themes & dotfiles, Vulkan, and a signed updater. Fully
-> offline install. Three images: raw USB image, standard ISO9660 and netinstall. Download from the Releases, verify with
-> `SHA256SUMS.txt` or `scripts/download-release.sh`.*
+> offline install. Three images: raw USB image, standard ISO9660 and netinstall. The GitHub Release ships the
+> netinstall only; the full raw/iso images are hosted externally and listed in `releases/manifest.json`. Verify
+> with `SHA256SUMS.txt` / the manifest hashes or `scripts/download-release.sh`.*

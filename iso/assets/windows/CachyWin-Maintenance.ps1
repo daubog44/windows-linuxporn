@@ -21,7 +21,7 @@ $res = [ordered]@{
   status = 'running'; durationSec = 0
   freeBeforeMB = 0; freeAfterMB = 0; reclaimedMB = 0
   dismCleanup = 'skipped'; cleanupDownload = 'skipped'; cleanupTemp = 'skipped'; cleanupCbsLogs = 'skipped'
-  trim = 'skipped'; logCaps = 'skipped'; lgpoReapply = 'skipped'; memoryProfile = 'skipped'; fileAssoc = 'skipped'; appConfig = 'skipped'; winRust = 'skipped'; diskCompact = 'skipped'; backupStatus = 'skipped'
+  trim = 'skipped'; logCaps = 'skipped'; lgpoReapply = 'skipped'; memoryProfile = 'skipped'; fileAssoc = 'skipped'; appConfig = 'skipped'; winRust = 'skipped'; diskCompact = 'skipped'; backupStatus = 'skipped'; systemSlim = 'skipped'
   driftAuditOk = $false; driftNewServices = @(); driftNewTasks = @(); driftNewDrivers = @(); driftNewFilters = @()
   notes = @()
 }
@@ -142,6 +142,17 @@ try {
     W "DiskCompact: $($res.diskCompact)"
   } else { $res.diskCompact = 'missing' }
 } catch { $res.diskCompact = 'error'; W "DiskCompact ERR: $($_.Exception.Message)" }
+
+# 7f2) v46: Reserved Storage off, redundant native UIs hidden, DriverStore old duplicates removed,
+#      dead LCU/log/WER/dump files cleaned, periodic WinSxS ResetBase (~75 days)
+try {
+  $slScript = 'C:\Program Files\CachyWin\CachyWin-SystemSlim.ps1'
+  if (Test-Path $slScript) {
+    $sl = & $slScript
+    $res.systemSlim = "reserved=$($sl.reservedStorage) uiHidden=$(@($sl.uiHiddenNow).Count) driverStore=$($sl.driverStore) lcu=$($sl.lcuCacheMB)MB logs=$($sl.logsMB)MB freed=$($sl.freedMB)MB resetBase=$($sl.resetBase)"
+    W "SystemSlim: $($res.systemSlim)"
+  } else { $res.systemSlim = 'missing' }
+} catch { $res.systemSlim = 'error'; W "SystemSlim ERR: $($_.Exception.Message)" }
 
 # 7g) v41: refresh backup status (free space at the destination, last image/file backup) for the Dashboard
 try {

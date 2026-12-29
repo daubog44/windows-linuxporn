@@ -7,7 +7,8 @@ param([switch]$Install, [switch]$Remove)
 $ErrorActionPreference = 'Continue'
 $version = '0.8.9'
 $sha256 = '483504E50015D844014096CC09907E15EB9687ACD47664D4C0257CEBF44CDC19'
-$plugins = @('rust-search', 'rust-settings', 'wiztree', 'photoview', 'wintools', 'debloat', 'purge')
+# v46: 'photoview' rimosso (duplicato di Oculante, il visore predefinito) - niente visore di riserva
+$plugins = @('rust-search', 'rust-settings', 'wiztree', 'wintools', 'debloat', 'purge')
 $root = 'C:\ProgramData\CachyWin'
 $ifeo = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options'
 $argus = 'C:\Program Files\Argus\argus.exe'
@@ -34,6 +35,8 @@ if ($Install) {
     # images up to v41 had its task manager
     if (Test-Path 'C:\Program Files\rtaskmgr') { $null = Invoke-WinRust $exe @('uninstall', 'rtaskmgr-win32') }
     if (Test-Path 'C:\Program Files\topbar') { $null = Invoke-WinRust $exe @('uninstall', 'topbar') }
+    # v46: photoview rimosso (duplicato di Oculante): togli un eventuale residuo da immagini precedenti
+    if (Test-Path 'C:\Program Files\photoview') { $null = Invoke-WinRust $exe @('uninstall', 'photoview') }
     $res.rc = Invoke-WinRust $exe (@('install') + $plugins + '--yes')
     # kept for -Remove and repairs: C:\Installers is deleted at the end of AutoSetup
     if ($exe -notlike "$root\*") { Copy-Item $exe "$root\WinRust-$version.exe" -Force }
@@ -83,7 +86,7 @@ $res.autoUpdateOff = (-not $t) -or ($t.State -eq 'Disabled')
 $res.barOff = @(Get-ScheduledTask -TaskName 'topbar', 'reshell' -EA SilentlyContinue | Where-Object State -ne 'Disabled').Count -eq 0
 $pf = 'C:\Program Files'
 $files = [ordered]@{ 'rust-search' = "$pf\rs-search\rs.exe"; 'rust-settings' = "$pf\rust-settings\rust-settings.exe"; 'wiztree' = "$pf\winrust-disk\wiztree.exe"
-  'photoview' = "$pf\photoview\photoview.exe"; 'wintools' = "$pf\wintools\wintools.exe"; 'debloat' = "$pf\debloat\debloat.exe"; 'purge' = "$pf\purge\purge.exe" }
+  'wintools' = "$pf\wintools\wintools.exe"; 'debloat' = "$pf\debloat\debloat.exe"; 'purge' = "$pf\purge\purge.exe" }
 $res.components = @($files.Keys | Where-Object { Test-Path $files[$_] })
 $res.missing = @($files.Keys | Where-Object { -not (Test-Path $files[$_]) })
 New-Item -ItemType Directory -Force -Path $root | Out-Null

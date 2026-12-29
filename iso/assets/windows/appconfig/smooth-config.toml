@@ -21,6 +21,9 @@ order = ["status", "memory", "cpu", "pill", "apps", "tray"]
 floating_panels = true
 reserve_space = true
 magnify = false
+# v46: pin predefiniti (app a percorso fisso + Impostazioni). CachyWin-Smooth.ps1 al primo accesso completa
+# l'elenco con le app per-utente (Zed, Helium, Heronite). Stringhe TOML letterali (apici singoli).
+pins = ['C:\Program Files\RustyFiles\rustyfiles.exe', 'C:\Program Files\WezTerm\wezterm-gui.exe', 'C:\Program Files\CachyWin\orbit.exe', 'windows.immersivecontrolpanel_cw5n1h2txyewy!microsoft.windows.immersivecontrolpanel']
 
 [search]
 engine = "duck-duck-go"

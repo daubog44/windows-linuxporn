@@ -1,17 +1,19 @@
-# Prova su PC reale (v43)
+# Prova su PC reale (v46)
 
-La VM non ha una scheda video, più monitor, Bluetooth o una stampante. Questa lista copre ciò che resta da provare su un PC vero.
+La VM non ha una scheda video, più monitor, Bluetooth o una stampante. Questa lista copre ciò che resta da provare su un PC vero
+(riferimento: HP 255 G8, iGPU AMD, 8 GB, Win11 IoT LTSC 26100).
 Prima di iniziare: backup fatto e chiavetta di ripristino pronta. **L'installazione cancella il disco scelto.**
 
 ## Subito dopo l'installazione
 
 | Cosa | Come | Atteso |
 | --- | --- | --- |
-| Controllo generale | da amministratore: `orbit --verify` | FAIL=0 |
+| Controllo generale | da amministratore: `orbit --verify` | FAIL=0 (versione **0.46**) |
 | Dispositivi | `devmgmt.msc` | nessun triangolo giallo |
 | Vulkan | Orbit, *GPU e Vulkan*, prova Upscayl | il nome della scheda, non `llvmpipe` |
 | Driver video | `CachyWin-GpuVulkan.ps1 -FindDriver` | mostra i driver, non installa nulla |
 | Windows Update | Impostazioni, cerca aggiornamenti | si installano, il PC riparte con la barra Smooth |
+| RAM a riposo | Orbit, *Home*, dopo qualche minuto di idle | < 1 GB |
 
 ## Uso normale
 
@@ -21,6 +23,16 @@ Prima di iniziare: backup fatto e chiavetta di ripristino pronta. **L'installazi
 - Un gioco con anti-cheat e uno Vulkan.
 - `wsl`, poi `docker run --rm hello-world`. Dopo un po' di inattività `wsl -l -v` deve dire *Stopped*.
 - WezTerm e Zed: aperti con la scheda video vera, senza sfarfallio.
+
+## Novità v46 da verificare
+
+- **Scrivania pulita:** sul desktop solo `Dev` e `Backup` (nessuna scorciatoia app); le app sono nel menu Start e nei pin
+  della barra. Stamp/PrintScreen apre la cattura di Smooth.
+- **Pin della barra Smooth:** RustyFiles, WezTerm, Zed, Helium, Heronite, Orbit e Impostazioni compaiono nei pin al primo accesso.
+- **Heronite** (unica app gaming): Menu Start → *Heronite*, si apre con la GPU vera.
+- **Nessuna pagina «Giochi»/«Game Mode» in Orbit:** le ottimizzazioni gaming sono statiche (sempre attive).
+- **WSearch (opzionale):** solo se si vuole provare la rimozione componente, da amministratore `CachyWin-WSearch.ps1 -Remove`
+  su una macchina sacrificabile, poi verificare Impostazioni/UWP/Start/WU; annullabile con `-Restore` (la parte DISM no).
 
 ## Claude Code
 

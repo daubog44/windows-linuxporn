@@ -47,6 +47,12 @@ Git, Node.js, Python e gli strumenti da riga di comando in Rust.
 
 Le imposta `CachyWin-FileAssoc.ps1` per l'utente e per i nuovi account; il controllo è in `orbit --verify`.
 
+> **v46 — ImageGlass vs Oculante:** valutata la sostituzione del visore immagini con ImageGlass. Decisione:
+> **restare su Oculante** (Rust, Vulkan, leggero, già integrato e provato) e **non** aggiungere ImageGlass in
+> v46 — ImageGlass porta la dipendenza .NET/WebView e un secondo visore significherebbe un doppione (contro la
+> regola «nessuna app opzionale/doppione»). Rivalutare in v47 solo se emerge un vantaggio concreto, con prova
+> affiancata su VM/PC; in tal caso ImageGlass **sostituirebbe** Oculante, non si aggiungerebbe.
+
 ## Il negozio è UniGetUI
 
 Il Microsoft Store non c'è, e Orbit non ha più una pagina App Store. Per tutto ciò che non è incluso si usa **UniGetUI** (menu Start, oppure

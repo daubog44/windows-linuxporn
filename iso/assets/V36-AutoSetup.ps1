@@ -110,7 +110,7 @@ if ((Test-Path $heliumInst) -and -not (Test-Path $heliumExe)) {
   W "Helium installer rc=$($hp.ExitCode) exeExists=$(Test-Path $heliumExe)"
 }
 if (Test-Path $heliumExe) {
-  New-AppShortcut 'Helium' $heliumExe '' $true
+  New-AppShortcut 'Helium' $heliumExe '' $false   # v46: desktop pulito, le app stanno nel menu Start e nei pin della barra Smooth
   if (Test-Path 'C:\Windows\Setup\Scripts\Set-HeliumDefault.ps1') {
     & 'C:\Windows\Setup\Scripts\Set-HeliumDefault.ps1'
     # v38: Set-HeliumDefault rewrites DefaultAssociationsConfiguration -> CachyWin-FileAssoc runs right after it in the
@@ -164,13 +164,13 @@ if (Test-Path "$devDir\Argus-setup.exe") {
     if ($p) { $null = $p.WaitForExit(60000) }
     W "  Argus rc=$($p.ExitCode) exists=$(Test-Path 'C:\Program Files\Argus\argus.exe')"
   }
-  New-AppShortcut 'Argus Task Manager' 'C:\Program Files\Argus\argus.exe' '' $true
+  New-AppShortcut 'Argus Task Manager' 'C:\Program Files\Argus\argus.exe' '' $false
 }
 
 # Rust 2: RustyFiles (dal catalogo)
 $rfExe = 'C:\Program Files\RustyFiles\rustyfiles.exe'
 if (Test-Path $rfExe) {
-  New-AppShortcut 'RustyFiles' $rfExe '' $true
+  New-AppShortcut 'RustyFiles' $rfExe '' $false
   # v36 final fixes 6: RustyFiles = default file manager (folders, Win+E, This PC, Recycle Bin). Same per-user keys as
   # RustyFiles' own "Set as default file manager" (rf-win default_fm::enable). Explorer stays the Windows shell.
   $rfCur = 'C:\Program Files\RustyFiles\current\rustyfiles.exe'
@@ -209,7 +209,7 @@ if (Test-Path "$devDir\DigUp-setup.exe") {
     if ($p) { $null = $p.WaitForExit(60000) }
     W "  DigUp rc=$($p.ExitCode) exists=$(Test-Path 'C:\Program Files\DigUp\DigUp.exe')"
   }
-  New-AppShortcut 'DigUp Search' 'C:\Program Files\DigUp\DigUp.exe' '' $true
+  New-AppShortcut 'DigUp Search' 'C:\Program Files\DigUp\DigUp.exe' '' $false
 }
 
 # Rust 4: WezTerm (Rust GPU Terminal + context menu + config)
@@ -221,7 +221,7 @@ if (Test-Path "$devDir\WezTerm-setup.exe") {
     W "  WezTerm rc=$($p.ExitCode) exists=$(Test-Path 'C:\Program Files\WezTerm\wezterm-gui.exe')"
   }
   # v39: ~/.wezterm.lua comes from appconfig\wezterm.lua (CachyWin-AppConfig.ps1, below)
-  New-AppShortcut 'WezTerm' 'C:\Program Files\WezTerm\wezterm-gui.exe' '' $true
+  New-AppShortcut 'WezTerm' 'C:\Program Files\WezTerm\wezterm-gui.exe' '' $false
   & reg.exe add "HKCU\Software\Classes\Directory\Background\shell\WezTerm" /ve /t REG_SZ /d "Open in WezTerm" /f | Out-Null
   & reg.exe add "HKCU\Software\Classes\Directory\Background\shell\WezTerm" /v Icon /t REG_SZ /d "C:\Program Files\WezTerm\wezterm-gui.exe,0" /f | Out-Null
   & reg.exe add "HKCU\Software\Classes\Directory\Background\shell\WezTerm\command" /ve /t REG_SZ /d "`"C:\Program Files\WezTerm\wezterm-gui.exe`" start --cwd `"%V`"" /f | Out-Null
@@ -235,7 +235,7 @@ if (Test-Path "$devDir\Zed-setup.exe") {
   $p = Start-Process "$devDir\Zed-setup.exe" -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-' -PassThru -WindowStyle Hidden
   if ($p) { $null = $p.WaitForExit(90000) }
   W "  Zed rc=$($p.ExitCode) exists=$(Test-Path $zedExe)"
-  New-AppShortcut 'Zed' $zedExe '' $true
+  New-AppShortcut 'Zed' $zedExe '' $false
   if (Test-Path $zedExe) {
     & reg.exe add "HKCU\Software\Classes\CachyWin.Zed\shell\open\command" /ve /t REG_SZ /d "`"$zedExe`" `"%1`"" /f | Out-Null
     & reg.exe add "HKCU\Software\Classes\CachyWin.Zed\DefaultIcon" /ve /t REG_SZ /d "`"$zedExe`",0" /f | Out-Null
@@ -309,6 +309,20 @@ if (Test-Path $wrScript) {
 # v42: Smooth con cachywin-shell come shell dell'utente, dal prossimo accesso (docs/SHELL.md)
 $smScript = 'C:\Program Files\CachyWin\CachyWin-Smooth.ps1'
 if (Test-Path $smScript) { & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $smScript -Mode hybrid | ForEach-Object { W "  $_" } }
+
+# v46: scrivania pulita. Alcuni installer (es. Helium) creano un collegamento sul desktop da soli: qui si tolgono
+# i collegamenti delle app dal desktop utente e dal desktop pubblico (le app restano nel menu Start e nei pin Smooth).
+# Restano solo Dev e Backup (con lo sfondo). Gira una sola volta al primo accesso, quindi non tocca scelte future.
+$deskForbidden = @('Helium', 'RustyFiles', 'WezTerm', 'Zed', 'Argus Task Manager', 'Argus', 'Orbit', 'DigUp Search', 'DigUp', 'Heronite', 'cachywin-control')
+$deskDirs = @([Environment]::GetFolderPath('Desktop'), (Join-Path $env:PUBLIC 'Desktop'))
+$deskRemoved = @()
+foreach ($dd in $deskDirs) {
+  foreach ($fn in $deskForbidden) {
+    $lp = Join-Path $dd "$fn.lnk"
+    if (Test-Path $lp) { Remove-Item $lp -Force -EA SilentlyContinue; if (-not (Test-Path $lp)) { $deskRemoved += $fn } }
+  }
+}
+W "  Scrivania pulita: rimossi [$($deskRemoved -join ', ')] (restano Dev, Backup)"
 # v44: scheda video piu' potente per i programmi grafici, dopo che sono stati installati tutti (docs/GPU_VULKAN.md)
 $gpScript = 'C:\Program Files\CachyWin\CachyWin-GpuVulkan.ps1'
 if (Test-Path $gpScript) { & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $gpScript -Preference on | ForEach-Object { W "  $_" } }
@@ -333,8 +347,8 @@ try { $null = Remove-WindowsCapability -Online -Name 'Microsoft.Windows.Snipping
 # Orbit: centro di controllo (Rust + GPUI), eseguito come amministratore
 $ctrlExe = 'C:\Program Files\CachyWin\orbit.exe'
 if (Test-Path $ctrlExe) {
-  New-AppShortcut 'Orbit' $ctrlExe '' $true $true
-  New-AppShortcut 'Backup' $ctrlExe '--page backup' $true $true 'C:\Windows\System32\sdcpl.dll,0'
+  New-AppShortcut 'Orbit' $ctrlExe '' $false $true   # v46: Orbit sta nei pin della barra Smooth, non sul desktop
+  New-AppShortcut 'Backup' $ctrlExe '--page backup' $true $true 'C:\Windows\System32\sdcpl.dll,0'   # Backup resta sul desktop (con Dev e lo sfondo)
   # tema predefinito: Fluent Dark + vetro (Smooth, GlazeWM, Windows, sfondo, WezTerm, Zed)
   $thScript = 'C:\Program Files\CachyWin\CachyWin-Theme.ps1'
   if (Test-Path $thScript) {
@@ -409,6 +423,9 @@ cmd /c 'bcdedit /deletevalue useplatformclock >nul 2>&1'
 & reg.exe add "HKCU\System\GameConfigStore" /v GameDVR_Enabled /t REG_DWORD /d 0 /f | Out-Null
 & reg.exe add "HKCU\System\GameConfigStore" /v GameDVR_FSEBehaviorMode /t REG_DWORD /d 2 /f | Out-Null
 & reg.exe add "HKCU\Software\Microsoft\Windows\CurrentVersion\GameDVR" /v AppCaptureEnabled /t REG_DWORD /d 0 /f | Out-Null
+# v46: static gaming optimisation (always on; no watcher, no dedicated page)
+& reg.exe add "HKCU\Software\Microsoft\GameBar" /v AutoGameModeEnabled /t REG_DWORD /d 1 /f | Out-Null
+& reg.exe add "HKCU\Software\Microsoft\GameBar" /v AllowAutoGameMode /t REG_DWORD /d 1 /f | Out-Null
 & reg.exe add "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile" /v SystemResponsiveness /t REG_DWORD /d 10 /f | Out-Null
 & reg.exe add "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile" /v NetworkThrottlingIndex /t REG_DWORD /d 0xffffffff /f | Out-Null
 & reg.exe add "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\Tasks\Games" /v "GPU Priority" /t REG_DWORD /d 8 /f | Out-Null
@@ -469,6 +486,13 @@ if (Test-Path 'C:\Program Files (x86)\Microsoft\EdgeUpdate') {
 & reg.exe add 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\DriverSearching' /v SearchOrderConfig /t REG_DWORD /d 0 /f | Out-Null
 & reg.exe add 'HKLM\SYSTEM\CurrentControlSet\Control\FileSystem' /v MaximumTunnelEntries /t REG_DWORD /d 0 /f | Out-Null
 & fsutil.exe behavior set mftzone 2 2>&1 | Out-Null
+# v46: no idle Windows Automatic Maintenance (CachyWin-Maintenance weekly covers TRIM/debloat), WER stays silent,
+# faster service shutdown (2 s), pagefile not cleared at shutdown (it never was: explicit 0).
+& reg.exe add 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Schedule\Maintenance' /v MaintenanceDisabled /t REG_DWORD /d 1 /f | Out-Null
+& reg.exe add 'HKLM\SOFTWARE\Microsoft\Windows\Windows Error Reporting' /v Disabled /t REG_DWORD /d 1 /f | Out-Null
+& reg.exe add 'HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Error Reporting' /v Disabled /t REG_DWORD /d 1 /f | Out-Null
+& reg.exe add 'HKLM\SYSTEM\CurrentControlSet\Control' /v WaitToKillServiceTimeout /t REG_SZ /d "2000" /f | Out-Null
+& reg.exe add 'HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management' /v ClearPageFileAtShutdown /t REG_DWORD /d 0 /f | Out-Null
 & wevtutil.exe sl System /ms:8388608 2>$null | Out-Null
 & wevtutil.exe sl Application /ms:8388608 2>$null | Out-Null
 # Ultimate Performance + NVMe APST 0 ms + C-State C1E Cap + PERFEPP=0 + Thread Director + Dynamic AC/DC Config

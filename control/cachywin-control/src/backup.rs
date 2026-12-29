@@ -45,6 +45,10 @@ pub struct CatalogItem {
     pub version: String,
     pub doc_only: bool,
     pub builtin: bool,
+    /// v46: app installata per-utente (es. Heronite in %LOCALAPPDATA%): esclusa dal controllo
+    /// "App incluse" di macchina perche' come SYSTEM/QGA non si vede nel profilo dell'utente.
+    #[serde(default, rename = "perUser")]
+    pub per_user: bool,
     pub category: String,
     detect: Vec<String>,
     /// exe | msi | msix | zip | file | archive; vedi CachyWin-AppStore.ps1

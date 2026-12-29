@@ -25,8 +25,27 @@ Li applica `CachyWin-MemoryProfile.ps1` al primo avvio; il self-heal (dopo Windo
 | `DPS`, `WdiServiceHost`, `WdiSystemHost`, `PcaSvc`, `DusmSvc`, `TrkWks` | diagnostica automatica e statistiche |
 | `DoSvc` | scambio di aggiornamenti con altri PC; Windows Update scarica comunque |
 | `SSDPSRV`, `upnphost`, `lmhosts`, `RemoteRegistry`, `RemoteAccess`, `NetTcpPortSharing`, `shpamsvc` | rete esposta e non necessaria |
-| `edgeupdate`, `edgeupdatem`, `wscsvc` | Edge e Defender non ci sono |
+| `edgeupdate`, `edgeupdatem`, `wscsvc`, `SecurityHealthService` | Edge, Defender e Windows Security non ci sono; `wscsvc` e `SecurityHealthService` sono spenti dal profilo v46, `SecHealthUI` e' rimossa. Lo stato del firewall lo mostra Orbit, *Sicurezza* (v46: anche `resmon.exe`, `perfmon.exe`, `taskschd.msc`, `WF.msc`, `firewall.cpl` e `cleanmgr.exe` sono nascosti, vedi `docs/SYSTEM_SLIM.md`) |
 | `AppVClient`, `UevAgentService`, `DialogBlockingService`, `MsKeyboardFilter` | spenti da Windows stesso |
+
+## WSearch: disattivo di serie, rimozione componente opt-in (v46)
+
+Il servizio `WSearch` resta `Disabled` (SelfHeal lo tiene a `Start=4`) e `SearchHost.exe` è già
+rinominato in `.disabled` dall'AutoSetup. Lo strumento `CachyWin-WSearch.ps1` (nel payload, **non
+cablato nel first-boot**) aggiunge due percorsi, entrambi reversibili:
+
+- **`-DisableOnly` (default sicuro):** rinomina `SearchIndexer.exe` / `SearchProtocolHost.exe` /
+  `SearchFilterHost.exe` in `*.disabled` in `System32`. Reversibile con `-Restore`. Libera RAM/IO
+  dell'indicizzatore senza toccare alcun componente di servicing (Windows Update / WinSxS /
+  Impostazioni / UWP restano intatti).
+- **`-Remove` (opt-in):** rimozione DISM delle capability/pacchetti Search. È il percorso aggressivo:
+  **deve superare `scripts/e2e-test.sh` su una VM 9002 pulita** (Impostazioni, app UWP, Start/Smooth,
+  avvio app, Windows Update tutti OK) **prima** di essere abilitato di default. Finché non è
+  convalidato su VM resta dietro il flag esplicito. Se rompe una di quelle funzioni, si lascia spento
+  (regola owner). La rimozione DISM **non** è ripristinabile automaticamente da `-Restore`.
+
+Stato scritto in `C:\ProgramData\CachyWin\wsearch-last.json`. `iso/verify-v36.sh` verifica solo la
+**presenza** dello script e del percorso `-Restore`, non che sia stato eseguito.
 
 ## Accesi solo quando servono
 
@@ -58,7 +77,7 @@ una parte della memoria anche mentre WSL è acceso.
 | --- | --- |
 | `wuauserv`, `UsoSvc`, `BITS`, `TrustedInstaller`, `CryptSvc`, `sppsvc` | aggiornamenti, componenti, licenza |
 | `HvHost`, `HNS`, `nvagent`, `SharedAccess`, `iphlpsvc`, `PolicyAgent` | reti di WSL2, Docker e Hyper-V |
-| `Spooler`, `bthserv`, `LanmanServer`, `LanmanWorkstation` | stampa, Bluetooth, SMB. Stampa, Bluetooth e SMB si spengono da Orbit |
+| `Spooler`, `bthserv`, `LanmanServer`, `LanmanWorkstation` | stampa, Bluetooth, SMB. `Spooler` resta attivo (Automatic Delayed Start), mai on-demand: v46 lo riasserisce in `CachyWin-MemoryProfile.ps1`. Stampa, Bluetooth e SMB si spengono da Orbit |
 | `SysMain` | gestisce la compressione della memoria |
 | `Audiosrv`, `AudioEndpointBuilder`, `Themes`, `FontCache`, `TextInputManagementService` | audio, aspetto, tastiera |
 | `StateRepository`, `AppXSvc`, `ClipSVC`, `TokenBroker` | Screenbox, NanaZip, FluentWeather e Impostazioni |

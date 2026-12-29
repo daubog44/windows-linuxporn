@@ -296,7 +296,7 @@ qgaps '$j=Get-Content C:\ProgramData\CachyWin\appconfig-last.json -Raw | Convert
 # v37: the WSL cold-start check (WSLService Manual -> `wsl -d CachyWin-Ubuntu -e docker run --rm hello-world`)
 # must run as DevUser over SSH: WSL distros are per-user, so QGA (SYSTEM) cannot see CachyWin-Ubuntu.
 echo "=== v40/v42 WinRust components + LZX ==="
-qgaps '$j=Get-Content C:\ProgramData\CachyWin\winrust-last.json -Raw | ConvertFrom-Json; "winrust rc=$($j.rc) installer=$($j.installer) components=$(@($j.components).Count)/7 autoUpdateOff=$($j.autoUpdateOff) notes=$($j.notes -join ";")"; $d=Get-Content C:\ProgramData\CachyWin\diskcompact-last.json -Raw | ConvertFrom-Json; "lzx $($d.mode) $($d.done)/$($d.folders) gainedMB=$($d.gainedMB) sec=$($d.durationSec)"'
+qgaps '$j=Get-Content C:\ProgramData\CachyWin\winrust-last.json -Raw | ConvertFrom-Json; "winrust rc=$($j.rc) installer=$($j.installer) components=$(@($j.components).Count)/6 autoUpdateOff=$($j.autoUpdateOff) notes=$($j.notes -join ";")"; $d=Get-Content C:\ProgramData\CachyWin\diskcompact-last.json -Raw | ConvertFrom-Json; "lzx $($d.mode) $($d.done)/$($d.folders) gainedMB=$($d.gainedMB) sec=$($d.durationSec)"'
 
 echo "=== v42 session shell (Smooth + cachywin-shell, no Explorer, no WinRust bar) ==="
 SHL=$(qgaps '$n={param($p) @(Get-Process $p -EA 0).Count}; "SMOOTH=$([int]((&$n smooth) -ge 1)) GUARD=$(&$n cachywin-shell) EXPLORER=$(&$n explorer) TOPBAR=$(&$n topbar) CFG=$(Test-Path C:\Users\*\AppData\Local\Smooth\config.toml) THEME=$(Test-Path C:\Users\*\AppData\Local\CachyWin\theme.json) STARSHIP=$(Test-Path "C:\Program Files\Starship\starship.exe")"')
@@ -321,10 +321,16 @@ echo "  updater: $UPD"
 if echo "$UPD" | grep -qE 'TASK=True RC=0 INDEX=[1-9][0-9]* .*STATE=True'; then record "updater" PASS "$UPD"; else record "updater" FAIL "$UPD"; fi
 qgaps '& powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\Program Files\CachyWin\CachyWin-Backup.ps1" -Status | Out-Null; "backup-last=" + (Test-Path C:\ProgramData\CachyWin\backup-last.json); & powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\Program Files\CachyWin\CachyWin-AppStore.ps1" -List | Out-String'
 
-echo "=== v41 desktop icons + Backrest off at rest ==="
-DESK=$(qgaps '$d=@(Get-ChildItem C:\Users\*\Desktop\*.lnk -EA 0 | ForEach-Object BaseName | Select-Object -Unique); $need="Helium","RustyFiles","WezTerm","Zed","Argus Task Manager","Orbit","Backup","Dev"; "MISSING=[" + (($need | Where-Object { $_ -notin $d }) -join ",") + "] BACKREST=" + @(Get-Process backrest -EA 0).Count')
+echo "=== v46 scrivania pulita (solo Dev e Backup) + Backrest off at rest ==="
+DESK=$(qgaps '$d=@(Get-ChildItem C:\Users\*\Desktop\*.lnk -EA 0 | ForEach-Object BaseName | Select-Object -Unique); $need="Dev","Backup"; $forbidden="Helium","RustyFiles","WezTerm","Zed","Argus Task Manager","Orbit","DigUp Search"; "MISSING=[" + (($need | Where-Object { $_ -notin $d }) -join ",") + "] EXTRA=[" + (($forbidden | Where-Object { $_ -in $d }) -join ",") + "] BACKREST=" + @(Get-Process backrest -EA 0).Count')
 echo "  desktop: $DESK"
-if echo "$DESK" | grep -q 'MISSING=\[\] BACKREST=0'; then record "desktop icons" PASS "$DESK"; else record "desktop icons" FAIL "$DESK"; fi
+if echo "$DESK" | grep -q 'MISSING=\[\] EXTRA=\[\] BACKREST=0'; then record "scrivania pulita" PASS "$DESK"; else record "scrivania pulita" FAIL "$DESK"; fi
+
+echo "=== v46 Heronite + pin barra Smooth + SystemSlim ==="
+V46=$(qgaps '$her=Test-Path "C:\Users\*\AppData\Local\Programs\Heronite\heronite-rs.exe"; $cfg=@(Get-ChildItem C:\Users\*\AppData\Local\Smooth\config.toml -EA 0 | Select-Object -First 1); $pins=if ($cfg) { [bool]((Get-Content $cfg[0].FullName -Raw) -match "(?m)^\s*pins\s*=\s*\[[^\]]") } else { $false }; $s=Get-Content C:\ProgramData\CachyWin\system-slim-last.json -Raw -EA 0 | ConvertFrom-Json; $ui=@("resmon.exe","perfmon.exe","taskschd.msc","wf.msc","firewall.cpl","cleanmgr.exe"); $uiOrig=@($ui | ? { Test-Path "$env:WINDIR\System32\$_" }).Count; $uiDis=@($ui | ? { Test-Path "$env:WINDIR\System32\$_.disabled" }).Count; "HERONITE=$([int][bool]$her) PINS=$([int]$pins) SLIM_RESERVED=$($s.reservedStorage) UI_ORIG=$uiOrig UI_DISABLED=$uiDis"')
+echo "  v46: $V46"
+# Reserved Storage puo' essere riprovato in manutenzione se il servicing e' in sospeso: non blocca l'E2E (resta informativo).
+if echo "$V46" | grep -qE 'HERONITE=1 PINS=1 .*UI_ORIG=0 UI_DISABLED=[1-9]'; then record "v46 heronite/pins/slim" PASS "$V46"; else record "v46 heronite/pins/slim" FAIL "$V46"; fi
 
 echo "=== Screendump ==="
 qm sendkey 9002 shift >/dev/null 2>&1 || true

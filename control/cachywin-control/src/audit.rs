@@ -204,7 +204,7 @@ fn add_check(
 /// Nomi dei check che leggono HKCU / il profilo dell'utente corrente: il loro esito dipende da
 /// CHI esegue il verifier (DevUser vs SYSTEM vs Administrator in Audit Mode). Marcati user_scoped
 /// cosi' il gate golden (--ignore-user) non blocca su di essi.
-pub const USER_SCOPED_CHECKS: [&str; 11] = [
+pub const USER_SCOPED_CHECKS: [&str; 14] = [
     "Programmi grafici sulla scheda piu' potente",
     "WSL rende la memoria a Windows",
     "TDR=10s & trasparenza del tema",
@@ -216,6 +216,9 @@ pub const USER_SCOPED_CHECKS: [&str; 11] = [
     "App predefinite dell'utente",
     "Avvii automatici indesiderati spenti",
     "Cartella Dev sul desktop",
+    "Heronite incluso e installato",
+    "Pin della barra Smooth",
+    "Scrivania pulita",
 ];
 
 fn task_query(name: &str) -> (bool, String) {
@@ -375,7 +378,7 @@ $helBg = (Get-ItemProperty $helKey -Name BackgroundModeEnabled -EA SilentlyConti
 $gwExe = Test-Path 'C:\Program Files\glzr.io\GlazeWM\glazewm.exe'
 $gwRun = "$((Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run' -Name GlazeWM -EA SilentlyContinue).GlazeWM)"
 $gwProc = ($procs | ? ProcessName -eq 'glazewm').Count
-$wrFiles = 'rs-search\rs.exe','rust-settings\rust-settings.exe','winrust-disk\wiztree.exe','photoview\photoview.exe','wintools\wintools.exe','debloat\debloat.exe','purge\purge.exe','CachyWin\cachywin-shell.exe' | % { "C:\Program Files\$_" }
+$wrFiles = 'rs-search\rs.exe','rust-settings\rust-settings.exe','winrust-disk\wiztree.exe','wintools\wintools.exe','debloat\debloat.exe','purge\purge.exe','CachyWin\cachywin-shell.exe' | % { "C:\Program Files\$_" }
 $wrMissing = @($wrFiles | ? { -not (Test-Path $_) } | % { Split-Path $_ -Leaf }) -join ','
 $wrTask = Get-ScheduledTask -TaskName 'WinRust-update' -EA SilentlyContinue
 $dcSt = Get-Content 'C:\ProgramData\CachyWin\diskcompact-last.json' -Raw -EA SilentlyContinue | ConvertFrom-Json
@@ -392,6 +395,14 @@ $thmGw = $thm -and $gwCfg -match [regex]::Escape($thm.accent)
 $devL = "$env:USERPROFILE\Desktop\Dev.lnk"; $devT = if (Test-Path $devL) { (New-Object -ComObject WScript.Shell).CreateShortcut($devL).TargetPath }
 $lsFw = @(Get-NetFirewallRule -DisplayName 'LocalSend TCP','LocalSend UDP' -EA SilentlyContinue | ? Enabled -eq 'True').Count
 $sameExe = try { (Get-FileHash 'C:\Program Files\CachyWin\orbit.exe' -EA Stop).Hash -eq (Get-FileHash 'C:\Program Files\CachyWin\cachywin-control.exe' -EA Stop).Hash } catch { $false }
+# v46: SystemSlim (Reserved Storage off, UI native nascoste), Heronite, pin barra Smooth, scrivania pulita
+$slim = Get-Content 'C:\ProgramData\CachyWin\system-slim-last.json' -Raw -EA SilentlyContinue | ConvertFrom-Json
+$uiNames = 'resmon.exe','perfmon.exe','perfmon.msc','taskschd.msc','wf.msc','firewall.cpl','cleanmgr.exe'
+$uiOrig = @($uiNames | ? { Test-Path "$env:WINDIR\System32\$_" })
+$uiDis = @($uiNames | ? { Test-Path "$env:WINDIR\System32\$_.disabled" }).Count
+$heronite = Test-Path (Join-Path $env:LOCALAPPDATA 'Programs\Heronite\heronite-rs.exe')
+$smPins = [bool]($smCfg -match '(?m)^\s*pins\s*=\s*\[[^\]]')
+$deskExtra = @(Get-ChildItem "$env:USERPROFILE\Desktop",'C:\Users\Public\Desktop' -Filter *.lnk -EA SilentlyContinue | ? { $_.BaseName -notin 'Dev','Backup' } | % BaseName) | Select-Object -Unique
 $wrShell = "$((Get-ItemProperty 'HKCU:\Software\Microsoft\Windows NT\CurrentVersion\Winlogon' -Name Shell -EA SilentlyContinue).Shell)"
 $wf = FeatState 'WorkFolders-Client'
 $shui = try { if (Get-AppxProvisionedPackage -Online -EA Stop | ? DisplayName -eq 'Microsoft.SecHealthUI') { 'Provisioned' } else { 'Absent' } } catch { 'NoAdmin' }
@@ -475,6 +486,13 @@ foreach ($s in 'HvHost','vmms','vmcompute','HNS','WSLService','sshd','Spooler','
   devTarget = "$devT"
   fwRules = $lsFw
   orbitAlias = [bool]$sameExe
+  slimReserved = "$($slim.reservedStorage)"
+  slimAt = "$($slim.at)"
+  slimUiOrig = ($uiOrig -join ',')
+  slimUiDisabled = $uiDis
+  heronite = [bool]$heronite
+  smPins = $smPins
+  deskExtra = (@($deskExtra) -join ',')
   starship = [bool]((Test-Path 'C:\Program Files\Starship\starship.exe') -and (Test-Path 'C:\Users\Default\.config\starship.toml'))
   heliumSavings = $helSav
   heliumHighEff = $helHe
@@ -676,12 +694,14 @@ foreach ($s in 'HvHost','vmms','vmcompute','HNS','WSLService','sshd','Spooler','
     add_check(&mut checks, "Storage & Rete", "Associazioni file (testo/immagini)", "policy CachyWin + handler esistenti", format!("testo={}({}) immagini={} policy={}", get_s("txtApp"), txt_ok, img_ok, if pol.is_empty() { "n/d".to_string() } else { pol.clone() }), txt_ok && img_ok && pol.to_ascii_lowercase().ends_with(r"cachywin\defaultassoc.xml"), false);
     let ext_bad = get_s("extBad");
     add_check(&mut checks, "App", "App predefinite dell'utente", "testo WinRust, immagini Oculante, video Screenbox, pdf PDFgear, archivi NanaZip", if ext_bad.is_empty() { "tutte".into() } else { format!("diverse per: {ext_bad}") }, ext_bad.is_empty(), true);
-    // v42: le app del catalogo spedite con la ISO
+    // v42: le app del catalogo spedite con la ISO (v46: le app per-utente, es. Heronite, hanno un check a parte)
     let cat = crate::backup::catalog();
-    let builtin: Vec<_> = cat.iter().filter(|c| c.builtin).collect();
+    let builtin: Vec<_> = cat.iter().filter(|c| c.builtin && !c.per_user).collect();
     let list = |f: &dyn Fn(&crate::backup::CatalogItem) -> bool| builtin.iter().filter(|c| f(c)).map(|c| c.name.as_str()).collect::<Vec<_>>().join(", ");
     let (absent, old) = (list(&|c| !c.installed), list(&|c| c.outdated));
     add_check(&mut checks, "App", "App incluse nella ISO", "tutte installate", format!("{} su {}{}{}", builtin.iter().filter(|c| c.installed).count(), builtin.len(), if absent.is_empty() { String::new() } else { format!(", mancano: {absent}") }, if old.is_empty() { String::new() } else { format!(", da aggiornare: {old}") }), !builtin.is_empty() && absent.is_empty(), false);
+    // v46: Heronite, unica app gaming, inclusa e installata per l'utente (Setup Inno in %LOCALAPPDATA%\Programs\Heronite)
+    add_check(&mut checks, "App", "Heronite incluso e installato", "heronite-rs.exe nel profilo utente", format!("{}", get_b("heronite")), get_b("heronite"), true);
     let auto_bad = get_s("autoBad");
     add_check(&mut checks, "App", "Avvii automatici indesiderati spenti", "nessuna app residente non richiesta", if auto_bad.is_empty() { "nessuno".into() } else { auto_bad.clone() }, auto_bad.is_empty(), true);
     add_check(&mut checks, "App", "Firewall per LocalSend", "2 regole, reti private e di dominio", format!("{} regole", get_i("fwRules")), get_i("fwRules") >= 2, true);
@@ -743,6 +763,18 @@ foreach ($s in 'HvHost','vmms','vmcompute','HNS','WSLService','sshd','Spooler','
     add_check(&mut checks, "Barra e scrivania", "Orbit e nome precedente identici", "orbit.exe = cachywin-control.exe", format!("{}", get_b("orbitAlias")), get_b("orbitAlias"), false);
     let dev = get_s("devTarget");
     add_check(&mut checks, "Barra e scrivania", "Cartella Dev sul desktop", "collegamento presente", if dev.is_empty() { "assente".into() } else { dev.clone() }, !dev.is_empty(), true);
+    // v46: pin della barra Smooth e scrivania pulita (solo Dev e Backup)
+    add_check(&mut checks, "Barra e scrivania", "Pin della barra Smooth", "[bar] pins in config.toml (RustyFiles, WezTerm, Zed, Helium, Heronite, Orbit, Impostazioni)", format!("pins={}", get_b("smPins")), get_b("smPins"), true);
+    let desk_extra = get_s("deskExtra");
+    add_check(&mut checks, "Barra e scrivania", "Scrivania pulita", "sul desktop solo Dev e Backup, nessuna scorciatoia app", if desk_extra.is_empty() { "pulita".into() } else { format!("di troppo: {desk_extra}") }, desk_extra.is_empty(), true);
+
+    // v46: SystemSlim (docs/SYSTEM_SLIM.md) - Reserved Storage off, UI native ridondanti nascoste, rapporto scritto
+    let slim_res = get_s("slimReserved");
+    let slim_res_ok = slim_res.starts_with("rc=0") || slim_res.contains("Disabled") || slim_res.contains("Disabilitat");
+    add_check(&mut checks, "Sistema sottile", "Reserved Storage disattivata", "DISM ReservedStorage Disabled (~7 GB su C:)", if slim_res.is_empty() { "mai eseguito".into() } else { slim_res.clone() }, slim_res_ok, true);
+    let slim_ui_orig = get_s("slimUiOrig");
+    add_check(&mut checks, "Sistema sottile", "UI native ridondanti nascoste", "resmon/perfmon/taskschd.msc/wf.msc/firewall.cpl/cleanmgr rinominati .disabled", format!("originali presenti: {} | nascosti: {}", if slim_ui_orig.is_empty() { "nessuno" } else { &slim_ui_orig }, get_i("slimUiDisabled")), slim_ui_orig.is_empty() && get_i("slimUiDisabled") >= 6, true);
+    add_check(&mut checks, "Sistema sottile", "Rapporto SystemSlim scritto", "system-slim-last.json valido", if get_s("slimAt").is_empty() { "assente".into() } else { get_s("slimAt") }, !get_s("slimAt").is_empty(), false);
 
     // v37: OS residues removed by the finalizer (SecHealthUI provisioned, PowerShell 2.0, Work Folders)
     let psv2 = get_s("psv2");

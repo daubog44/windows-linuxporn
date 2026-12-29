@@ -1,48 +1,55 @@
 # Giochi (CachyWin)
 
-CachyWin punta alla reattività senza rompere l'anti-cheat né Windows. La pagina **Giochi** di Orbit
-raccoglie solo le impostazioni *sicure*: niente tweak ciechi che fanno guadagnare qualche fotogramma al
-prezzo della stabilità o della compatibilità online.
+CachyWin punta alla reattività senza rompere l'anti-cheat né Windows. Le ottimizzazioni per i giochi sono
+**statiche e sempre attive**: applicate all'installazione e riasserite dal self-heal, senza alcun interruttore,
+senza watcher e **senza una pagina «Game Mode»** in Orbit. Niente tweak ciechi che fanno guadagnare qualche
+fotogramma al prezzo della stabilità o della compatibilità online.
 
-## Cosa fa la pagina Giochi di Orbit
+## Ottimizzazioni gaming statiche (sempre attive)
 
-| Voce | Chiave | Predefinito | Note |
-|------|--------|-------------|------|
-| **Modalità gioco** | `HKCU\Software\Microsoft\GameBar\AutoGameModeEnabled` | Attiva | Windows dà priorità al gioco in primo piano, sospende aggiornamenti/notifiche. |
-| **Registrazione in background** | `HKCU\System\GameConfigStore\GameDVR_Enabled`, `HKCU\…\GameDVR\AppCaptureEnabled`, `HKLM\SOFTWARE\Policies\Microsoft\Windows\GameDVR\AllowGameDVR` | Spenta | Toglie la cattura continua (Game DVR): un po' di CPU/GPU in meno. La cattura manuale resta. |
-| **Scheda più potente ai programmi grafici** | `HKCU\Software\Microsoft\DirectX\UserGpuPreferences` | — | Stessa voce della pagina GPU/Ottimizzazioni (`gpupref`). Utile solo con due schede. |
-| **Pianificazione GPU hardware (HAGS)** | `HKLM\…\GraphicsDrivers\HwSchMode` | Attiva | Raccolta qui per comodità (anche in Ottimizzazioni). Dopo il riavvio. |
-| **Piani video sovrapposti (MPO)** | `HKLM\…\Dwm\OverlayTestMode` | Attiva | Da spegnere solo se lo schermo scatta/sfarfalla. |
+Applicate da `V36-AutoSetup.ps1` al primo avvio; le chiavi di macchina sono riasserite da
+`CachyWin-SelfHeal.ps1` dopo gli aggiornamenti di Windows.
 
-Ogni voce si annulla (pulsante **Predefinito** o **Annulla** in basso).
+| Impostazione | Chiave | Valore |
+|------|--------|--------|
+| Modalità gioco di Windows | `HKCU\Software\Microsoft\GameBar\AutoGameModeEnabled` / `AllowAutoGameMode` | 1 (sempre) |
+| Cattura in background (Game DVR) off | `HKCU\System\GameConfigStore\GameDVR_Enabled`, `HKCU\…\GameDVR\AppCaptureEnabled`, `HKLM\SOFTWARE\Policies\Microsoft\Windows\GameDVR\AllowGameDVR` | 0 |
+| Reattività di sistema | `HKLM\…\Multimedia\SystemProfile\SystemResponsiveness` | 10 |
+| Throttling di rete off | `HKLM\…\Multimedia\SystemProfile\NetworkThrottlingIndex` | 0xffffffff |
+| Priorità GPU/CPU dei giochi | `HKLM\…\Multimedia\SystemProfile\Tasks\Games` | GPU 8, Priority 6, High |
+| Scheduler, timer, power throttling, ecc. | vedi `docs/BASELINE_VS_STANDARD.md` | statici |
+
+Le voci regolabili che restano in Orbit stanno in **Ottimizzazioni** (e nella pagina **GPU e Vulkan**):
+preferenza GPU «Prestazioni elevate» (`gpupref`), Pianificazione GPU hardware (**HAGS**), Piani video
+sovrapposti (**MPO**). Si annullano dal pulsante *Predefinito/Annulla*.
 
 ## Cosa CachyWin NON tocca (di proposito)
 
-- **Integrità della memoria (HVCI/VBS)**: resta attivabile; non lo spegniamo per i giochi. Spegnerlo
-  rischia BSOD con alcuni driver e problemi con parte degli anti-cheat.
-- **Timer del kernel** (`bcdedit useplatformclock/disabledynamictick`): nessun effetto misurato sicuro,
-  rischio di regressioni di latenza/stabilità.
-- **TCP e offload di rete**, **mitigazioni Spectre/Meltdown**: non si toccano.
+- **Integrità della memoria (HVCI/VBS)**: VBS/HVCI sono già off nell'immagine per prestazioni; non aggiungiamo
+  altri interruttori «per i giochi». (Nota sicurezza: su PC con dati importanti valutare di riattivarli.)
+- **Timer del kernel** oltre a quelli già impostati (`disabledynamictick`), **TCP/offload di rete**,
+  **mitigazioni Spectre/Meltdown**: non si toccano per guadagnare fotogrammi.
 
-## Launcher
+## Launcher: Heronite (incluso)
 
-- **Heronite** (Rust, open source — Steam/Epic/GOG/Game Pass): consigliato, **non incluso nella ISO**.
-  Si scarica e si aggiorna da **UniGetUI** (o dalla pagina Giochi di Orbit → *Apri UniGetUI*). Quando il
-  pacchetto con hash verificato sarà disponibile nel catalogo offline, l'updater firmato potrà gestirlo.
-- **App Xbox / Game Pass**: non inclusa (richiede account Microsoft e Microsoft Store, qui assente). La
-  versione «Xbox PC in Rust» è una preview Insider senza installer offline pubblico: non la includiamo.
-  I giochi del Game Pass si avviano da Heronite o dall'app Xbox installata a parte dall'utente.
-- **Librerie runtime** (Visual C++ Redistributable, DirectX legacy): si installano da UniGetUI
-  (`Microsoft.VCRedist…`, `Microsoft.DirectX`).
+- **Heronite** (Rust/GPUI, GPL-3.0 — Steam/Epic/GOG/Xbox-Game Pass): **unica app gaming, inclusa offline**
+  nella ISO e installata al primo avvio. Installer Inno per-utente in `%LOCALAPPDATA%\Programs\Heronite`
+  (SHA-256 dal `SHA256SUMS` ufficiale del release v2.5.0). Si apre dal **menu Start** e dal **pin della barra
+  Smooth**; si aggiorna con l'updater firmato / UniGetUI. Niente Xbox/Steam opzionali.
+- **App Xbox / Game Pass**: non inclusa (richiede account Microsoft e Microsoft Store, qui assente). I giochi
+  del Game Pass si avviano da Heronite o dall'app Xbox installata a parte dall'utente.
+- **Librerie runtime** (Visual C++ Redistributable, DirectX legacy): da UniGetUI (`Microsoft.VCRedist…`,
+  `Microsoft.DirectX`), se un gioco le richiede.
 
 ## GPU e decodifica hardware
 
-I programmi grafici (Smooth, WezTerm, Zed, Helium, Screenbox, Upscayl…) ricevono la **preferenza GPU
+I programmi grafici (Smooth, WezTerm, Zed, Helium, Screenbox, Upscayl, Heronite…) ricevono la **preferenza GPU
 «Prestazioni elevate»** dal primo avvio (`CachyWin-GpuVulkan.ps1 -Preference on`, vedi `docs/GPU_VULKAN.md`).
 Per Vulkan e l'aggiornamento guidato dei driver, vedi la pagina **GPU e Vulkan** di Orbit.
 
-## Da provare su PC reale (p29 / proprietario)
+## Da provare su PC reale (VM 9002 / proprietario)
 
-- Game Mode e Game DVR off su un gioco vero; misura FPS/1% low prima e dopo (atteso: piccolo guadagno da DVR off).
+- Avvio di Heronite dal pin Smooth e dal menu Start; libreria giochi.
+- Game DVR off su un gioco vero; misura FPS/1% low (atteso: piccolo guadagno).
 - HAGS/MPO su GPU reale (HP 255 G8 AMD): verifica che non compaiano scatti/sfarfallii.
-- Anti-cheat (EAC/BattlEye) con HVCI **attivo**: deve restare compatibile.
+- Anti-cheat (EAC/BattlEye): deve restare compatibile.

@@ -2,21 +2,21 @@
  "components": [
   {
    "id": "orbit",
-   "version": "0.45.0",
+   "version": "0.46.0",
    "files": [
     {
      "path": "orbit.exe",
-     "sha256": "56062678ec19f8ac2be0ef062617771f8069e4d50449ef1be88c83fcfefab3df"
+     "sha256": "dfe1b71f041fdbf8a8e9327e88b4b20f1f2c14aa6bdca0b80bb0f86f66c74bde"
     }
    ]
   },
   {
    "id": "cachywin-control",
-   "version": "0.45.0",
+   "version": "0.46.0",
    "files": [
     {
      "path": "cachywin-control.exe",
-     "sha256": "56062678ec19f8ac2be0ef062617771f8069e4d50449ef1be88c83fcfefab3df"
+     "sha256": "dfe1b71f041fdbf8a8e9327e88b4b20f1f2c14aa6bdca0b80bb0f86f66c74bde"
     }
    ]
   },
@@ -78,11 +78,11 @@
     },
     {
      "path": "CachyWin-Maintenance.ps1",
-     "sha256": "78bd97d969861513cb8f582134ef32ae01d1f84a5bd1fb8ba649925452e5f016"
+     "sha256": "2204a7191472cab842b19bbdfcb627e285c99d5b594475e52a89988967ad05e7"
     },
     {
      "path": "CachyWin-MemoryProfile.ps1",
-     "sha256": "741e27bcc8fe950bc51e4492e68c299c80623e162a46426952c2e2e85bb4b953"
+     "sha256": "8e7549058cc6281f370b56da592fa08cf0530013075b91ee8a4cd45e3a124523"
     },
     {
      "path": "CachyWin-Scoop.ps1",
@@ -90,15 +90,27 @@
     },
     {
      "path": "CachyWin-SelfHeal.ps1",
-     "sha256": "9fc5f509343f0bc0d2603ed0d1f34383ae3d9e95b41db1b65938a77396d02573"
+     "sha256": "51296e5ed91f2f0d59b6d30e7a8cc3de6c3201e6c1535225bf36f6a9ace8d35c"
     },
     {
      "path": "CachyWin-Smooth.ps1",
-     "sha256": "a839ea8a169efb8bbb3453f18d2a9f0c615d6eda0cfd02e47e6c8fa52d475384"
+     "sha256": "e3a91d61301ffe78b3bb32bc49d5719f16630f9f85814ee172b754fdf2739cb3"
+    },
+    {
+     "path": "CachyWin-System32Audit.ps1",
+     "sha256": "69b16d73dcd96409baf7edef02d4c1607f87864e97be93be7f3f412bd6840111"
+    },
+    {
+     "path": "CachyWin-SystemSlim.ps1",
+     "sha256": "982ec6eac1dbbb493f1ae3b756ecaf7bf5752725037da48bfa46f2636beb20b8"
     },
     {
      "path": "CachyWin-Theme.ps1",
      "sha256": "d7575fcffcb2a63537b1402ef5bc3c1a59484f6629333f01ba37eef7b8157485"
+    },
+    {
+     "path": "CachyWin-WSearch.ps1",
+     "sha256": "1432cd6161bf487c3983a1c1a79077bc655672c0832c2af5a3b2d659fbfa811e"
     },
     {
      "path": "CachyWin-WebLink.ps1",
@@ -106,7 +118,7 @@
     },
     {
      "path": "CachyWin-WinRust.ps1",
-     "sha256": "c39ad0871ec69b37e7f60116dd714054c271ec7ca30eecccd332de987613824c"
+     "sha256": "4d448c61ac96f087ff4605f9f66fe8ef1bc717a12ebe0b13b297420d38a52418"
     },
     {
      "path": "Check-Hardware-UEFI.ps1",
@@ -300,7 +312,7 @@
     },
     {
      "path": "appconfig\\smooth-config.toml",
-     "sha256": "9a95f2620d87acd82b12913e9fd56e2049731b47b5e4fa2966b9cb9a35295599"
+     "sha256": "59e473225a2036f74407669a1157f1c1d724bbbde6d833d2c48e799d41cd95c9"
     },
     {
      "path": "appconfig\\starship.toml",
@@ -458,7 +470,7 @@
    "files": [
     {
      "path": "appstore-catalog.json",
-     "sha256": "1c6ca529c37479ca072c1f2b4d7a09d6253b03aa0bc835a80fe34962b3160599"
+     "sha256": "89f252e7086875f439c1fb77484fcc5bf0d88d68ef129f9c09b8b284af0c117c"
     }
    ]
   }
