@@ -1,0 +1,3 @@
+# I file .patch contengono per natura spazi in coda (righe di contesto/aggiunta del diff):
+# non trattarli come errori di whitespace nel controllo CI `git diff --check`.
+docs/helium-patches/*.patch -whitespace

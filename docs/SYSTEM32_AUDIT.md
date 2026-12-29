@@ -260,4 +260,3 @@ Nessun duplicato trovato.
 - `MicrosoftCorporationII.WinAppRuntime.Main.2`
 - `MicrosoftCorporationII.WinAppRuntime.Singleton`
 - `MicrosoftCorporationII.WindowsSubsystemForLinux`
-
