@@ -24,6 +24,8 @@ Tutte le caratteristiche della ISO, dalla v1 a oggi.
 **Base e installazione**
 - **Windows 11 IoT Enterprise LTSC 2024** (24H2) alleggerito (MicroWin/ReviOS) con debloat profondo: niente Edge, OneDrive, Teams, Xbox, Photos, Defender, Store, WMP legacy, telemetria e decine di task inutili.
 - **Installazione 100% offline e senza domande**: partizionamento GPT, account locale, nessun OOBE/account Microsoft/BitLocker; ISO ibrida UEFI+BIOS; **netinstall** con mirror firmato Ed25519 (LAN, GitHub, mirror globale) e **ISO completa** universale.
+- **Attivazione offline**: l'immagine porta in `sources/oem/` l'helper di attivazione offline del proprietario (`oem.ps1` + `pkg/oem-provision.exe`), eseguito al primo avvio; la licenza è applicata localmente tramite il Software Protection Platform di Windows — nessuna rete, nessun account, nessun KMS. Esito atteso e verificato: `LicenseStatus=1`.
+- **Driver installati offline durante il setup**: Wi-Fi MediaTek MT7925/MT7927, Qualcomm WCN685x, Realtek 8821CE/8822CE; Bluetooth Qualcomm QCA61x4A/WCN785x; LAN Realtek 8111/8125/8126; VirtIO completo per le VM. Nell'immagine anche Intel Wi-Fi 24.90 (AX201, AX210, AX211, BE200, BE201) e Realtek RTL8852AE. Il supporto Wi-Fi dipende anche dal modello di PC; dettagli e lacune in [Driver](docs/DRIVERS.md). **In v47**, integrati nella build e non ancora provati sui dispositivi: MediaTek MT7921/MT7922, Realtek 8852BE/8851BE/8852CE/8922AE, Qualcomm WCN785x, LAN Intel I225/I226/I219 e Marvell AQC, Intel VMD in WinPE. I driver video arrivano da Windows Update.
 - **Universalità**: nessun percorso/IP/NAS cablato; Wi-Fi, VirtIO, Hyper-V/WSL2/Docker, stampa, Bluetooth, SMB e anti-cheat compatibili; manutenzione settimanale e self-heal automatici.
 
 **Shell, scrivania e finestre**
@@ -32,12 +34,12 @@ Tutte le caratteristiche della ISO, dalla v1 a oggi.
 - **Scrivania pulita**: nessuna scorciatoia app sul desktop (sono nel menu Start e nei **pin della barra Smooth**: RustyFiles, WezTerm, Zed, Helium, Heronite, Orbit, Impostazioni); sul desktop restano solo **`Dev`** (cartella neutra, collegabile a qualsiasi disco/NAS con l'helper Orbit) e **`Backup`**.
 
 **Orbit (hub di controllo, Rust+GPUI)**
-- **Orbit 0.46** (ex CachyWin Control): Dashboard, Ottimizzazioni con undo/rollback (incluse preferenza GPU, HAGS, MPO), Aggiornamenti (con aria2, scorciatoie a Windows Update e App predefinite), Backup, Temi/Estetica, Pulizia & Disco, Avvio & Servizi (con la lista dei programmi che usano più memoria adesso), **Sicurezza** (firewall per profilo via INetFwPolicy2, app consentite, stato antivirus, Secure Boot/VBS; nessun antivirus di terze parti), Scorciatoie, Diagnostica/Log, Sviluppo/NAS, GPU/Vulkan (con backup/ripristino driver), Awake. Le ottimizzazioni per i giochi sono statiche e sempre attive (nessuna pagina «Game Mode»).
+- **Orbit 0.47** (ex CachyWin Control): Dashboard, Ottimizzazioni con undo/rollback (incluse preferenza GPU, HAGS, MPO), Aggiornamenti (con aria2, scorciatoie a Windows Update e App predefinite), Backup, Temi/Estetica, Pulizia & Disco, Avvio & Servizi (con la lista dei programmi che usano più memoria adesso), **Sicurezza** (firewall per profilo via INetFwPolicy2, app consentite, stato antivirus, Secure Boot/VBS; nessun antivirus di terze parti), Scorciatoie, Diagnostica/Log, Sviluppo/NAS, GPU/Vulkan (con backup/ripristino driver), Awake. Le ottimizzazioni per i giochi sono statiche e sempre attive (nessuna pagina «Game Mode»).
 - CLI completa (`orbit --verify`, `--json`, tweak, backup, updater, `--dev-link`, ecc.); `cachywin-control.exe` resta come alias identico.
 
 **App e strumenti offline**
 - **File manager**: **RustyFiles** (DirectLook con Spazio, rinomina in blocco, anteprime, archivi) al posto di Explorer; **Argus** task manager, **DigUp** ricerca semantica, **Oculante** immagini, **Zed** editor, **WezTerm** terminale, **Helium** browser.
-- **WinRust** (7 componenti): **rust-search** (ricerca NTFS Alt+Spazio/Win+R), **rust-settings** (Win+I), **wiztree**, **photoview**, **wintools** (Blocco note predefinito per i testi), **debloat**, **purge**.
+- **WinRust** (6 componenti): **rust-search** (ricerca NTFS Alt+Spazio/Win+R), **rust-settings** (Win+I), **wiztree**, **wintools** (Blocco note predefinito per i testi), **debloat**, **purge**.
 - **App offline verificate SHA-256**: Smooth, Starship, RustyFiles, Screenbox (audio/video), NanaZip, PDFgear, FluentWeather, **FluentInfo**, LosslessCut, LocalSend, Upscayl, Filee (+ motori FFmpeg/LibreOffice/Ghostscript/Pandoc/calibre), Text-Grab, Krokiet, FluentCleaner, RustDesk, UniGetUI, Obsidian, **Heronite** (launcher giochi Steam/Epic/GOG/Xbox, unica app gaming), Windows App Runtime, Claude Code, RTK, GitHub CLI, ecc.
 - **UniGetUI come negozio** (winget/Scoop/Chocolatey/pip/npm/cargo) senza Microsoft Store; aggiornamenti di sistema con **Orbit updater firmato Ed25519** (check settimanale, apply, dry-run, rollback, repair, catalogo App Store offline).
 
@@ -102,7 +104,9 @@ disco). La netinstall è piccola e si scrive su chiavetta da 2 GB.
 ## Requisiti
 
 - **RAM:** 4 GB (consigliati 8+). **Disco:** ~16 GB usati dopo l'installazione.
-- **USB:** chiavetta da **16 GB** per l'immagine raw USB (~8,0 GB; la ISO completa ~7,7 GB va su DVD/Ventoy) o 2 GB per la netinstall.
+- **USB:** chiavetta da **32 GB** per l'immagine completa (`iso` ~7,7 GB / `raw` ~8,0 GB) o 2 GB per la netinstall.
+- **CPU:** x64 con SSE4.2 e POPCNT (Intel Core di prima generazione o AMD Bulldozer/Jaguar e successive): senza, Windows 11 24H2 non si avvia. Non esiste una versione ARM64 ([studio](docs/ARM64.md)).
+- **Portatili Intel dall'11ª generazione:** se il setup non vede il disco, disattivare VMD/RST nel BIOS (modalità AHCI/NVMe) **prima** di installare; su un PC con un Windows già presente può impedirne l'avvio. Dalla v47 il driver Intel VMD è caricato in WinPE, ma non è ancora stato provato su un PC reale: fino ad allora vale questo consiglio.
 - **Firmware:** UEFI, Secure Boot supportato. **Installazione 100% offline** (nessun account, nessuna rete).
 - Variante **netinstall**: rete cablata + mirror (LAN o GitHub).
 
@@ -138,11 +142,11 @@ note dal changelog e crea/aggiorna la Release.
 [Barra e scrivania](docs/SHELL.md) · [App incluse](docs/APPS.md) · [Scorciatoie](docs/SHORTCUTS.md) ·
 [Aggiornamenti](docs/UPDATES.md) · [Backup](docs/BACKUP.md) · [Servizi](docs/SERVICES.md) ·
 [Manutenzione](docs/MAINTENANCE.md) · [Cartella Dev e NAS](docs/DEV_NAS.md) · [Note Obsidian](docs/NOTES.md) ·
-[WinRust](docs/WINRUST.md) · [Claude Code](docs/CLAUDE_CODE.md) · [GPU e Vulkan](docs/GPU_VULKAN.md) ·
+[WinRust](docs/WINRUST.md) · [Claude Code](docs/CLAUDE_CODE.md) · [Driver](docs/DRIVERS.md) · [GPU e Vulkan](docs/GPU_VULKAN.md) · [RAM](docs/RAM.md) ·
 [Sicurezza](docs/SECURITY.md) · [Giochi](docs/GAMING.md) · [Store e Scoop](docs/STORE.md) ·
 [Processi a riposo](docs/IDLE_PROCESSES.md) · [Immagini (raw/iso/net)](docs/IMAGES.md) ·
 [Netinstall](docs/NETINSTALL.md) · [Dotfiles](dotfiles/README.md) · [Prova su PC reale](docs/PHYSICAL_PC_TEST.md) ·
-[Differenze dalla ISO standard](docs/BASELINE_VS_STANDARD.md) · [Roadmap](docs/ROADMAP.md)
+[Differenze dalla ISO standard](docs/BASELINE_VS_STANDARD.md) · [Inventario funzioni](docs/FEATURES.md) · [Piano v47](docs/V47_PLAN.md) · [ARM64](docs/ARM64.md) · [LiberNT](docs/LIBERNT.md) · [Roadmap](docs/ROADMAP.md)
 
 ## Crediti
 

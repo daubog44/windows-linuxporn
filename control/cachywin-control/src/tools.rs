@@ -382,6 +382,50 @@ pub fn gpu() -> Gpu {
     std::fs::read_to_string(r"C:\ProgramData\CachyWin\gpu-last.json").ok().and_then(|s| serde_json::from_str(s.trim_start_matches('\u{feff}')).ok()).unwrap_or_default()
 }
 
+/// Dispositivo senza driver o con un errore.
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(default)]
+pub struct ProblemDevice {
+    pub name: String,
+    pub code: i64,
+    #[serde(rename = "hardwareId")]
+    pub hardware_id: String,
+}
+
+/// drivers-last.json, scritto da CachyWin-Drivers.ps1.
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(default)]
+pub struct Drivers {
+    pub at: String,
+    pub failed: i64,
+    #[serde(rename = "networkMissing")]
+    pub network_missing: Vec<String>,
+    #[serde(rename = "problemDevices")]
+    pub problem_devices: Vec<ProblemDevice>,
+}
+
+fn parse_drivers(s: &str) -> Drivers {
+    serde_json::from_str(s.trim_start_matches('\u{feff}')).unwrap_or_default()
+}
+
+pub fn drivers() -> Drivers {
+    std::fs::read_to_string(r"C:\ProgramData\CachyWin\drivers-last.json").map(|s| parse_drivers(&s)).unwrap_or_default()
+}
+
+pub fn drivers_script() -> Result<String, String> {
+    crate::backup::script(r"C:\Program Files\CachyWin\CachyWin-Drivers.ps1", &[])
+}
+
+#[cfg(test)]
+mod driver_tests {
+    #[test]
+    fn reads_drivers_report() {
+        let d = super::parse_drivers("\u{feff}{\"at\":\"2026-12-29T10:00:00\",\"failed\":0,\"networkMissing\":[\"Controller di rete [PCI\\\\VEN_14C3&DEV_0616]\"],\"problemDevices\":[{\"name\":\"Controller di rete\",\"code\":28,\"hardwareId\":\"PCI\\\\VEN_14C3&DEV_0616\"}],\"packages\":[]}");
+        assert_eq!((d.network_missing.len(), d.problem_devices.len(), d.problem_devices[0].code), (1, 1, 28));
+        assert!(super::parse_drivers("non json").at.is_empty());
+    }
+}
+
 pub fn gpu_script(args: &[&str]) -> Result<String, String> {
     crate::backup::script(r"C:\Program Files\CachyWin\CachyWin-GpuVulkan.ps1", args)
 }

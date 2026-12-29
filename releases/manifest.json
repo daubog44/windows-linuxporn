@@ -1,7 +1,7 @@
 {
   "project": "CachyWin",
   "baseline": "en-us_windows_11_iot_enterprise_ltsc_2024_x64_dvd_f6b14814.iso (26100.1742) + MicroWin/ReviOS 26.10",
-  "latest": "v46",
+  "latest": "v47",
   "diskRetentionNote": "Retention (spazio limitato sul pool rpool): su disco restano i FILE di v35 (baseline/SRC di build-v36.sh: ISO+USB), di v43 con tutte e tre le varianti (normale, golden, netinstall: ISO+USB + mirror netinstall LAN /v43) e di v44 nelle DUE sole varianti pubblicate (normale completa: ISO+USB; netinstall: ISO+USB + mirror LAN /v44). La v44 NON ha variante golden ne' USB pubblicati: la Release porta solo la ISO completa (divisa in parti) e la netinstall; l'immagine _v44_usb8g.img resta su disco ma non viene pubblicata. Sono stati rimossi dal disco tutti i file di v42 (normale ISO+USB e netinstall ISO+USB; il golden/mirror v42 erano gia' stati tolti). I file di v39/v40/v41/v42 erano gia' stati rimossi in release precedenti. Tutte le entry storiche restano nel manifest (hash/dimensioni invariati); i file rimossi sono ricostruibili con scripts/release.sh --golden-only vNN, VER=vNN iso/build-netinstall.sh e scripts/netinstall-publish/pull-gh.sh. _v36.iso/_v36_usb8g.img sono hardlink (stesso inode) della build normale v44.",
   "releases": [
     {
@@ -908,6 +908,89 @@
         "ramUsedMB12min": 1095,
         "processes": 68,
         "services": 65
+      }
+    },
+    {
+      "version": "v47",
+      "releasedAt": "2026-12-29T16:00:00+01:00",
+      "commit": "d2c4b05",
+      "iso": {
+        "file": "/var/lib/vz/template/iso/_v47.iso",
+        "size": 7636461568,
+        "sha256": "923bda5a4afefe321a9498a2fc65373b0927c3030593e8343c9faaa1018d5456"
+      },
+      "usbImg": {
+        "file": "/var/lib/vz/template/iso/_v47.img",
+        "size": 8066695168,
+        "sha256": "e2dfad34f2d9b00aef1d31636319460fc5c26da8b32b75e178be354a33127db8",
+        "note": "Immagine raw (dd su USB/disco, usb-storage). ISO offline (_v47.iso) resta il default per CD/DVD."
+      },
+      "control": {
+        "file": "iso/assets/tools/cachywin-control.exe",
+        "size": 4586496,
+        "sha256": "7ebe4165beb19c57d5b9e24fdf6d8c0024db746fdbeae7ba82fec86a0176859e",
+        "version": "0.47.0",
+        "note": "Orbit 0.47.0 (cachywin-control.exe copia byte-identica di orbit.exe, stesso SHA-256). Nuova pagina GPU/Driver: driver GPU da Windows Update, dispositivi senza driver da drivers-last.json; --verify avvisa se una scheda di rete e' senza driver."
+      },
+      "metrics": {
+        "e2e": "clean offline install VM 9002 su _v47.img (usb-storage, Secure Boot CA 2023k, efidisk fresco): E2E_RESULT=PASS (FAILS=0), LicenseStatus=1. Payload offline dal commit b4ee5e2 (il merge main->v47 d2c4b05 tocca solo CI/docs/manifest/changelog cosmetico).",
+        "verify": "DevUser PASS=87 WARN=0 FAIL=0; SYSTEM PASS=76 WARN=8 FAIL=3 (HKCU FAIL by design)",
+        "convergenceSec": 3285,
+        "provisioning": "LicenseStatus=1 (offline; oem.ps1 esegue l'helper ricopiato)",
+        "maintenance": "status=ok durationSec=412.3 reclaimedMB=2444.8 drift=0",
+        "selfHeal": "status=ok durationSec=24 policies=23/15",
+        "catalogApps": "APPS=25/25 BAD=[] LEFTOVER=False",
+        "driverPack": "EXCLUDE=0 SEARCH=1 (driver da Windows Update) REPORT=True FAILED=0 NETMISSING=0; Intel VMD in WinPE+OS, pack 10 pacchetti (Drivers_Extra 29 INF)",
+        "upscaylVulkan": "Upscayl (Mesa lavapipe): 256x192 in 16.8 s",
+        "ramIdleMB": 932,
+        "ramUsedMB12min": 1102,
+        "processes": 66,
+        "services": 65
+      },
+      "changelog": "CHANGELOG.md#v47",
+      "docs": [
+        "docs/DRIVERS.md",
+        "docs/SYSTEM32_AUDIT.md",
+        "docs/IDLE_PROCESSES.md",
+        "docs/RAM.md",
+        "docs/BROWSER.md",
+        "docs/V47_PLAN.md"
+      ]
+    },
+    {
+      "version": "v47",
+      "variant": "netinstall",
+      "variantNote": "Variante opzionale: richiede rete cablata e mirror LAN (o mirror globale GitHub via scripts/netinstall-pull-gh.sh). Include l'helper di licenza offline del proprietario come la ISO offline: esito atteso LicenseStatus=1. La ISO offline resta il default. mirror.txt della ISO punta a /v47.",
+      "releasedAt": "2026-12-29T16:00:00+01:00",
+      "commit": "8e01c3d",
+      "iso": {
+        "file": "/var/lib/vz/template/iso/_v47_net.iso",
+        "size": 842868736,
+        "sha256": "da58054123dd48c31f01d8a5132affdfcb6ba2e074a94f285b5eb7195e149942"
+      },
+      "usbImg": {
+        "file": "/var/lib/vz/template/iso/_v47_net_usb.img",
+        "size": 1008730112,
+        "sha256": "c89e51a988bb33c1176bff187f62a72f8fae6c312395e1d99d11f70cd68f5ad3"
+      },
+      "mirror": {
+        "manifest": "/var/lib/vz/netinstall/v47/manifest.json",
+        "sha256": "9708d1fc517ba73d7706357ccb3c96a864fd907d0eb3e744e7578c45b4b0110e",
+        "files": 480,
+        "bytes": 6792566909,
+        "global": "scripts/netinstall-publish-gh.sh v47 pubblica su GitHub Releases (blob > 2 GiB divisi in parti, gh-manifest Ed25519); scripts/netinstall-pull-gh.sh ricostruisce il mirror LAN. mirror.txt della ISO punta a /v47."
+      },
+      "metrics": {
+        "e2e": "clean install VM 9002 in rete da _v47_net.iso (CD) + mirror LAN v47 Ed25519 + helper di licenza offline: E2E_RESULT=PASS (FAILS=0), LicenseStatus=1, commit 8e01c3d.",
+        "verify": "DevUser PASS=87 WARN=0 FAIL=0; SYSTEM PASS=76 WARN=8 FAIL=3 (HKCU FAIL by design)",
+        "convergenceSec": 3013,
+        "provisioning": "LicenseStatus=1 (offline)",
+        "maintenance": "status=ok durationSec=367.1 reclaimedMB=2033.3 drift=0",
+        "selfHeal": "status=ok durationSec=23.6 policies=23/15",
+        "catalogApps": "APPS=25/25 BAD=[] LEFTOVER=False",
+        "driverPack": "EXCLUDE=0 SEARCH=1 REPORT=True FAILED=0 NETMISSING=0",
+        "netinstallCleanup": "CWNET=False LOG=True C=39.9/40GB",
+        "upscaylVulkan": "Upscayl (Mesa lavapipe): 256x192 in 20.5 s"
       }
     }
   ]

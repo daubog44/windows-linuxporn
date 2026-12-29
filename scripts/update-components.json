@@ -1,6 +1,6 @@
 {
   "comment": "Indice pacchetti dell'updater (docs/UPDATES.md). version: letta da Cargo.toml, oppure payloadVersion. Mai nulla di iso/assets/oem.",
-  "payloadVersion": "0.44.2",
+  "payloadVersion": "0.47.0",
   "components": [
     { "id": "orbit", "name": "Orbit", "kind": "exe", "cargo": "control/cachywin-control/Cargo.toml", "source": "iso/assets/tools/orbit.exe", "target": "{CachyWin}\\orbit.exe" },
     { "id": "cachywin-control", "name": "Orbit, nome delle versioni precedenti", "kind": "exe", "cargo": "control/cachywin-control/Cargo.toml", "source": "iso/assets/tools/cachywin-control.exe", "target": "{CachyWin}\\cachywin-control.exe" },

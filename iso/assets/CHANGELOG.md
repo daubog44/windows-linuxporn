@@ -3,6 +3,46 @@
 Documentazione tecnica completa delle modifiche, degli script, delle chiavi di registro e dei benchmark verificati end-to-end in ambiente Proxmox/KVM (VM `9002`, installazione 100% offline con `link_down=1` e zero interazioni manuali).
 
 ---
+## v47 (2026-12-29) — Driver (pack + Intel VMD + Windows Update), Orbit 0.47, ricerca browser
+
+Rilasciato il 2026-12-29 (p35, build/E2E/release) dal ramo `v47`. Tre immagini (raw USB, ISO9660, netinstall) costruite e
+validate con installazione 100% offline su VM 9002: **E2E raw e netinstall PASS (FAILS=0)**, LicenseStatus=1, RAM a riposo
+~932 MB, convergenza 3285 s (raw) / 3013 s (net). Su GitHub è pubblicata solo la netinstall (`CachyWin-v47-net.iso`). Tag `v47`. Punti:
+
+- **`CachyWin-Drivers.ps1`**: report dei dispositivi senza driver, delle schede di rete e dei pacchetti in `C:\Drivers_Extra`
+  (`C:\ProgramData\CachyWin\drivers-last.json`); con `-Install` installa quelli che servono al PC, solo se firmati e per
+  l'architettura giusta. Il finalizer lo esegue in sola lettura. Validato in E2E su VM 9002 (raw e netinstall): report
+  `drivers-last.json` presente, `DriversExtra.log` senza errori (FAILED=0), nessuna scheda di rete senza driver (NETMISSING=0).
+- **`iso/drivers-pack.json`** e **`scripts/fetch-drivers.sh`**: 10 pacchetti dal Microsoft Update Catalog con SHA-256 (Intel VMD, I226, I219,
+  MediaTek MT7921/7922, Realtek 8852BE/8851BE/8852CE/8922AE, Qualcomm WCN785x, Marvell AQC).
+- **Documentazione corretta**: la ISO contiene 6 pacchetti fisici e 14 VirtIO, non il solo NetKVM; due cartelle Qualcomm "WiFi" contengono
+  solo Bluetooth. Nuovi `docs/DRIVERS.md`, `ARM64.md`, `RAM.md`, `LIBERNT.md`, `FEATURES.md`, `V47_PLAN.md`.
+- **Driver da Windows Update**: tolta l'esclusione (`ExcludeWUDriversInQualityUpdates=0`, `SearchOrderConfig=1`) in AutoSetup, SelfHeal e
+  LGPO. `CachyWin-GpuVulkan.ps1` e Orbit non cercano, installano o ripristinano piu' i driver: lo fanno Windows Update e Gestione dispositivi.
+- **`CachyWin-SystemSlim.ps1`, bug corretto**: toglieva come "doppioni vecchi" driver di chip diversi con lo stesso nome INF
+  (`qcwlan64.inf`: WCN685x e WCN785x). Ora servono anche hardware ID identici; se l'INF non si legge, il pacchetto resta.
+- **`iso/driver-pack.sh`**: la build mette LAN e Wi-Fi del pack in `Drivers_Extra`, toglie i `.pdb`, rinomina le due cartelle
+  Qualcomm solo Bluetooth e porta Intel VMD in WinPE (`drvload` in `prep.cmd`, `DriverPaths` nell'answer file). Provato su copie di
+  `Drivers_Extra` e `boot.wim` della v46; **mai avviato**, ne' in VM ne' su un PC con VMD.
+- **Vulkan**: loader e lavapipe si attivano solo se i file hanno gli SHA-256 del catalogo (`pinned`).
+- **Orbit 0.47.0**: pagina GPU con *Apri Windows Update* e i dispositivi senza driver; `--verify` avvisa se una scheda di rete e' senza driver.
+
+### Browser: ricerca e misure della RAM di Helium
+
+- **Nuovo `docs/BROWSER.md`**: policy e flag di Helium, Slimium, possibilità di sostituire V8 o Blink, costo di una build propria, piano v47/v48.
+- **Misure reali** su Helium 0.23.4.1 (otto schede locali, tre giri): scaricare le schede in secondo piano toglie 180-217 MB su circa 650. I flag
+  provati stanno nel rumore o costano troppo (`--disable-gpu`, `--renderer-process-limit=4`).
+- **Nessuna policy o flag nuovi**: Memory Saver al massimo e niente processi in background erano già attivi, e il precaricamento è già spento
+  nel codice di Helium. `helium-initial_preferences.json` riverificato: 13 preferenze su 13 applicate.
+- **Nuovo `scripts/bench-helium-ram.mjs`** (non incluso nella ISO) per ripetere le misure con un profilo temporaneo.
+- **Secondo giro sulla RAM di Helium**: a pagina vuota usa circa 250 MB a regime (i 352 erano 3 secondi dopo l'avvio). La cache avanti/indietro è
+  la voce più pesante durante la navigazione: 970 MB con otto schede, 766 con una sola pagina in cache.
+- **`docs/helium-patches/`**: tre patch proposte per il sorgente di Helium (scarico delle schede dopo 15 minuti, cache avanti/indietro ridotta, meno
+  processi con 8 GB di RAM o meno). Verificate solo come applicabili a Chromium 159, non compilate e non incluse nella ISO.
+- **Scartati dopo le prove**: `--in-process-gpu` (un crash della grafica chiude il browser), limiti all'heap di V8 (le pagine pesanti muoiono),
+  `--enable-low-end-device-mode`. Configurazione di Helium invariata: nessuna policy per Windows regola queste voci.
+- Da provare in VM: `TotalMemoryLimitMb` sui PC con poca RAM.
+
 ## v46 (2026-12-29) — Heronite, barra Smooth con pin, desktop pulito, SystemSlim, Orbit senza Game Mode
 
 Rilasciato il 2026-12-29 (p30) dal ramo `v46`. Regole: nessuna app opzionale/fallback/doppione (ogni app

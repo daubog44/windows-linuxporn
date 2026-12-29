@@ -603,7 +603,11 @@
       "target": "%ProgramFiles%\\Vulkan\\lavapipe",
       "detect": [
         "%ProgramFiles%\\Vulkan\\lavapipe\\vulkan_lvp.dll"
-      ]
+      ],
+      "pinned": {
+        "lvp_icd.x86_64.json": "87462974393e808de1b59bc45f3e36523bea80a986884e634d0f35f045fefa2b",
+        "vulkan_lvp.dll": "90859c338e219ffbb54fd35e6b629ec798f4b30c8d00dc7086434cd5b7bda85b"
+      }
     },
     {
       "id": "vulkan-runtime",
@@ -634,6 +638,9 @@
           "to": "LICENSE.txt"
         }
       ],
+      "pinned": {
+        "vulkan-1.dll": "9498883131ff5cf0519700bdcda52713c917b2355cc277af8fade5fd2fe45969"
+      },
       "detect": [
         "%ProgramFiles%\\Vulkan\\runtime\\vulkan-1.dll"
       ]

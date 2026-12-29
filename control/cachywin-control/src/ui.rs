@@ -118,6 +118,7 @@ struct Slow {
     active: Option<tools::Theme>,
     catalog: Vec<backup::CatalogItem>,
     gpu: tools::Gpu,
+    drivers: tools::Drivers,
     security: tools::Security,
     procs: Vec<tools::ProcInfo>,
 }
@@ -132,6 +133,7 @@ fn read_slow() -> Slow {
         active: tools::active_theme(),
         catalog: backup::catalog(),
         gpu: tools::gpu(),
+        drivers: tools::drivers(),
         security: tools::security(),
         procs: tools::top_processes(),
     }
@@ -149,6 +151,7 @@ pub struct Orbit {
     pub active: Option<tools::Theme>,
     pub catalog: Vec<backup::CatalogItem>,
     pub gpu: tools::Gpu,
+    pub drivers: tools::Drivers,
     pub security: tools::Security,
     pub procs: Vec<tools::ProcInfo>,
     pub updates: update::State,
@@ -187,6 +190,7 @@ impl Orbit {
             active,
             catalog: vec![],
             gpu: tools::Gpu::default(),
+            drivers: tools::Drivers::default(),
             security: tools::Security::default(),
             procs: vec![],
             updates: update::load_state(&env),

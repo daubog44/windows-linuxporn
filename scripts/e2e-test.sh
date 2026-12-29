@@ -315,6 +315,11 @@ if echo "$V43" | grep -qE 'CLAUDE=[0-9.]+ RTK=True GH=True VULKAN=[1-9] PANDOC=T
 UPS=$(qgaps '& powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\Program Files\CachyWin\CachyWin-GpuVulkan.ps1" -TestUpscale | Select-Object -Last 1')
 if echo "$UPS" | grep -q 'Upscayl funziona'; then record "upscayl vulkan" PASS "$UPS"; else record "upscayl vulkan" FAIL "$UPS"; fi
 
+echo "=== v47 driver: criteri di Windows Update, rapporto, pacchetti ==="
+DRV=$(qgaps '$w="HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate"; $j=Get-Content C:\ProgramData\CachyWin\drivers-last.json -Raw -EA 0 | ConvertFrom-Json; $l="C:\Windows\Setup\Scripts\DriversExtra.log"; $inf=@(Get-WindowsDriver -Online | % { Split-Path -Leaf $_.OriginalFileName }); $need="e2fn.inf","mtkwl6ex.inf","netrtwlane601.inf","netrtwlane613.inf","iaStorVD.inf"; "EXCLUDE=$([int](Get-ItemProperty $w -EA 0).ExcludeWUDriversInQualityUpdates) SEARCH=$((Get-ItemProperty HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\DriverSearching).SearchOrderConfig) REPORT=$([bool]$j.at) FAILED=$([int]$j.failed) NETMISSING=$(@($j.networkMissing | ? { $_ }).Count) LOG=$(Test-Path $l) MISSING=[$(($need | ? { $_ -notin $inf }) -join ",")]"')
+echo "  driver: $DRV"
+if echo "$DRV" | grep -q 'EXCLUDE=0 SEARCH=1 REPORT=True FAILED=0 NETMISSING=0 LOG=True MISSING=\[\]'; then record "driver pack" PASS "$DRV"; else record "driver pack" FAIL "$DRV"; fi
+
 echo "=== v41 updater (offline check, dry-run, apply + rollback from a signed test folder are in docs/UPDATES.md) ==="
 UPD=$(qgaps '$o="$env:TEMP\cwupd.txt"; $t=[bool](Get-ScheduledTask -TaskName "CachyWin-UpdateCheck" -EA 0); $p=Start-Process "C:\Program Files\CachyWin\orbit.exe" -ArgumentList "--check-updates","--scheduled","--json","--out",$o -PassThru; $null=$p.Handle; $x=$p.WaitForExit(180000); $j=Get-Content $o -Raw -EA 0 | ConvertFrom-Json; $n=@((Get-Content "C:\Program Files\CachyWin\components.json" -Raw -EA 0 | ConvertFrom-Json).components).Count; "TASK=$t RC=$($p.ExitCode) INDEX=$n CHECKOK=$($j.ok) STATE=$(Test-Path C:\ProgramData\CachyWin\updates\updates-last.json) ERR=$($j.error)"')
 echo "  updater: $UPD"

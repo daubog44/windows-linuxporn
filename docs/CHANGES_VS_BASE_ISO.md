@@ -20,8 +20,8 @@ Dettaglio cronologico per versione: `CHANGELOG.md`.
   automatico, account locale `DevUser` (amministratore, password lab documentata `DevWin11!2026`),
   autologon, nessun OOBE/account Microsoft/BitLocker, zero clic.
 - **[offline/setup] OpenSSH Server** installato e attivo sulla porta 22, accesso password abilitato.
-- **[offline] Driver VirtIO/NetKVM** iniettati in `Drivers_Extra\NetKVM` (boot.wim + install.wim) + LAN/Wi-Fi
-  inbox; `virtio-win-guest-tools` disabilitato in FirstLogon; QEMU Guest Agent installato solo su VM QEMU/KVM.
+- **[offline] Driver VirtIO/NetKVM** in `Drivers_Extra` e nell'immagine (in boot.wim solo netkvm, vioscsi, vioser, viostor) + pacchetti
+  LAN/Wi-Fi/Bluetooth, vedi `docs/DRIVERS.md`; `virtio-win-guest-tools` disabilitato in FirstLogon; QEMU Guest Agent installato solo su VM QEMU/KVM.
 - **[offline] Attivazione automatica integrata** (`sources/oem/oem.ps1` + helper `sources/oem/pkg/oem-provision.exe` in un unico file):
   attivazione al primo logon, retry via `OemActivatePostReboot`, esito `LicenseStatus=1`.
 - **[setup] Script payload** in `C:\Program Files\CachyWin\`: `V36-AutoSetup.ps1`, `V36-PostBootFinalize.ps1`,

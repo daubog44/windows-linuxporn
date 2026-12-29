@@ -1,0 +1,147 @@
+{
+  "schemaVersion": 1,
+  "comment": "Pacchetti driver aggiuntivi v47 da Microsoft Update Catalog (docs/DRIVERS.md). Usati da scripts/fetch-drivers.sh e iso/driver-pack.sh; i binari non stanno in git.",
+  "arch": "amd64",
+  "packages": [
+    {
+      "dir": "storage/intel-vmd",
+      "name": "Intel RST VMD (iaStorVD)",
+      "priority": "boot",
+      "version": "20.3.2.1007",
+      "date": "2026-09-08",
+      "hardware": [
+        "PCI\\VEN_8086&DEV_AD0B"
+      ],
+      "updateId": "a2c2c9f3-5633-4642-9642-7b400a7f75f0",
+      "url": "https://catalog.s.download.windowsupdate.com/c/msdownload/update/driver/drvs/2026/10/4da3c691-81bf-445c-b2fd-99cd8c391ec1_d4efbc4bc6fad316e76b09a1b7738e5e287adea4.cab",
+      "size": 1357535,
+      "sha256": "aef472f809ced9bdf341d9ac4c408811233b36f76645d225ca8c5a53fc401ebb"
+    },
+    {
+      "dir": "lan/intel-i225-i226",
+      "name": "Intel I225/I226 (e2fn)",
+      "priority": "P0",
+      "version": "2.1.5.12",
+      "date": "2026-03-23",
+      "hardware": [
+        "PCI\\VEN_8086&DEV_125C"
+      ],
+      "updateId": "ce86a3bf-f16c-4f37-8182-00bc02e12a53",
+      "url": "https://catalog.s.download.windowsupdate.com/d/msdownload/update/driver/drvs/2026/06/6673f0b1-5eef-4ed8-bf3d-b831fe75c7e6_498295c3726ca53ad14a5e24aae7a89a2973f979.cab",
+      "size": 389173,
+      "sha256": "1f3abb6680947d61958cf52d6c5a297ea254f537eab5a2e2a086f5139e09aed6"
+    },
+    {
+      "dir": "lan/intel-i219-new",
+      "name": "Intel I219 recenti (e1dn)",
+      "priority": "P0",
+      "version": "20.0.3.35",
+      "date": "2026-09-14",
+      "hardware": [
+        "PCI\\VEN_8086&DEV_57A0"
+      ],
+      "updateId": "8f7fdad0-8b07-4c85-94eb-bb645f3f726c",
+      "url": "https://catalog.s.download.windowsupdate.com/d/msdownload/update/driver/drvs/2026/10/421ed92b-dc28-432c-9c80-630e3fdee7f4_2e290f3596a939cae61ca8fff83108644d50060d.cab",
+      "size": 451165,
+      "sha256": "17a1dac97b178fc315d45459c348976c340bb80ca0761c3e50fac24a05ba96dd"
+    },
+    {
+      "dir": "wifi/mediatek-mt79xx",
+      "name": "MediaTek MT7921/MT7922/MT7902 (mtkwl6ex)",
+      "priority": "P0",
+      "version": "3.6.0.1441",
+      "date": "2026-08-20",
+      "hardware": [
+        "PCI\\VEN_14C3&DEV_0616"
+      ],
+      "updateId": "3ab8005d-eb07-416e-8263-6a325246a8cf",
+      "url": "https://catalog.s.download.windowsupdate.com/c/msdownload/update/driver/drvs/2026/12/c7e861c7-0b26-4a8e-9ce6-98eb5dcf6539_fc1a48fb26aed8baa525477d7e6ec6226cec93bc.cab",
+      "size": 7242944,
+      "sha256": "694bafa322808caf5ee6990827c7010dd667fcca737727df2a83049b3fcc1472"
+    },
+    {
+      "dir": "wifi/realtek-8852be",
+      "name": "Realtek RTL8852BE (netrtwlane601)",
+      "priority": "P0",
+      "version": "6001.15.165.3",
+      "date": "2026-07-12",
+      "hardware": [
+        "PCI\\VEN_10EC&DEV_B852"
+      ],
+      "updateId": "2e94bc30-23d6-4adf-96a9-2e1f45855535",
+      "url": "https://catalog.s.download.windowsupdate.com/d/msdownload/update/driver/drvs/2026/07/f69a5370-88eb-4023-886c-3e64260f5876_f512db5869cfdecdc184baa482a687e1c10c5ae8.cab",
+      "size": 2477980,
+      "sha256": "34b605c451513f1a812d01fc1ad10fb92f0461213f3d212e960c99aa0e51f8c3"
+    },
+    {
+      "dir": "wifi/realtek-8851be",
+      "name": "Realtek RTL8851BE (netrtwlane613)",
+      "priority": "P0",
+      "version": "6101.19.139.0",
+      "date": "2026-08-05",
+      "hardware": [
+        "PCI\\VEN_10EC&DEV_B851"
+      ],
+      "updateId": "add12c0f-a5cb-4ec6-a732-72db8695ccce",
+      "url": "https://catalog.s.download.windowsupdate.com/d/msdownload/update/driver/drvs/2026/11/df612f0f-f5e8-4e48-a3d5-10d42916e464_d49e1ae5eabc246bfe7beb0a211ff5f7908743da.cab",
+      "size": 3301574,
+      "sha256": "d8bfd53e5fdbd20a0c58ad28ee8f8a7bea5f03433cfba475cd8169550cb47b8e"
+    },
+    {
+      "dir": "wifi/realtek-8852ce",
+      "name": "Realtek RTL8852CE (netrtwlane602)",
+      "priority": "P1",
+      "version": "6001.16.177.1",
+      "date": "2026-09-15",
+      "hardware": [
+        "PCI\\VEN_10EC&DEV_C852"
+      ],
+      "updateId": "726c81bd-bb2b-459a-81a9-2fa2ade36f52",
+      "url": "https://catalog.s.download.windowsupdate.com/c/msdownload/update/driver/drvs/2026/11/42d85d93-8c58-44b5-8745-d0f02a2c0344_fec91bc238923ea00233123df2a2e5ea6bdc7f3e.cab",
+      "size": 2656974,
+      "sha256": "2b245d3c175a61c405f4c241947d796ed579f45477afa1f3ddc0d7bf1d600a14"
+    },
+    {
+      "dir": "wifi/qualcomm-wcn785x",
+      "name": "Qualcomm WCN785x Wi-Fi 7 (qcwlan64)",
+      "priority": "P1",
+      "version": "3.1.0.1794",
+      "date": "2026-07-12",
+      "hardware": [
+        "PCI\\VEN_17CB&DEV_1107"
+      ],
+      "updateId": "91b1cdfa-f7b0-4e96-a78e-4e7caee5a4c9",
+      "url": "https://catalog.s.download.windowsupdate.com/c/msdownload/update/driver/drvs/2026/10/e55e0e90-ca15-4896-85a1-6f9b2f4c56e0_aa2199a67ea3b23de3e3b3415481800760e885b7.cab",
+      "size": 4689864,
+      "sha256": "0049279ae67467a2e95e20a545d5d1887647e1e89387ed41bada5893a4c6c305"
+    },
+    {
+      "dir": "wifi/realtek-8922ae",
+      "name": "Realtek RTL8922AE Wi-Fi 7 (netrtwlane711)",
+      "priority": "P1",
+      "version": "6102.24.149.0",
+      "date": "2026-10-04",
+      "hardware": [
+        "PCI\\VEN_10EC&DEV_8922"
+      ],
+      "updateId": "e364493d-6735-45ee-a4aa-0f2901f586f4",
+      "url": "https://catalog.s.download.windowsupdate.com/d/msdownload/update/driver/drvs/2026/11/12e49841-308d-4d14-8ec5-9ec1b450930a_c88d489bd42b624772344868f65c9554ca036925.cab",
+      "size": 4398382,
+      "sha256": "f550482382f03ab8a8b6426c3406d9b177a360c41cae03d5b2ab15626078a36e"
+    },
+    {
+      "dir": "lan/marvell-aqc",
+      "name": "Marvell/Aquantia AQC 10G (aqnic650)",
+      "priority": "P2",
+      "version": "3.1.10.0",
+      "date": "2024-04-22",
+      "hardware": [
+        "PCI\\VEN_1D6A&DEV_94C0"
+      ],
+      "updateId": "aa0c7ad4-a44c-4980-80c8-3f67a7db52da",
+      "url": "https://catalog.s.download.windowsupdate.com/c/msdownload/update/driver/drvs/2025/06/2ec645a2-393f-4039-b2d0-d713d74af1c2_9b66a801e541c0a0fab34e078fc58600da6eb6ce.cab",
+      "size": 141555,
+      "sha256": "b4267c880b102685cf3819f7a54560f330cf274f7229eb9bc64886970f621afc"
+    }
+  ]
+}

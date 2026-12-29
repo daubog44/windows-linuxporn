@@ -37,6 +37,9 @@ e togliere il nome dall'elenco in `CachyWin-MemoryProfile.ps1`.
 
 ## 3. DriverStore: doppioni vecchi
 
+Dalla v47 due pacchetti sono doppioni solo se, oltre a nome INF, produttore e classe, hanno **gli stessi hardware ID**. Se gli ID non si
+leggono il pacchetto resta (`unreadable` nel rapporto).
+
 `Get-WindowsDriver -Online` elenca i pacchetti `oemNN.inf`; quelli con lo stesso INF originale + provider + classe
 vengono raggruppati e, se ci sono piu' versioni, si tengono solo la piu' recente e la piu' recente per data. Le versioni
 piu' vecchie vengono rimosse con `pnputil /delete-driver oemNN.inf` **senza `/force` e senza `/uninstall`**: se un

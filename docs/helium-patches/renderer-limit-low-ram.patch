@@ -1,0 +1,23 @@
+# PC con 8 GB di RAM o meno: oltre 4 processi, le schede dello stesso sito condividono il processo.
+# Base: Chromium 159.0.8154.112. Non compilata ne' provata in un browser: verificato solo che si applica.
+# Stesso effetto di --renderer-process-limit=4, che pero' su Windows non si puo' applicare in modo affidabile.
+
+--- a/content/browser/renderer_host/render_process_host_impl.cc
++++ b/content/browser/renderer_host/render_process_host_impl.cc
+@@ -1609,6 +1609,16 @@ size_t RenderProcessHost::GetMaxRendererProcessCount() {
+ 
+     max_count = std::clamp(max_count, kMinRendererProcessCount,
+                            kMaxRendererProcessCount);
++
++    // With 8 GiB of RAM or less, start sharing processes between tabs of the
++    // same site much earlier. This is a soft limit: different sites still get
++    // different processes, so site isolation is unchanged.
++    static constexpr size_t kLowRamThresholdMiB = 8 * 1024;
++    static constexpr size_t kLowRamRendererProcessCount = 4;
++    if (base::SysInfo::AmountOfTotalPhysicalMemory().InMiB() <=
++        kLowRamThresholdMiB) {
++      max_count = std::min(max_count, kLowRamRendererProcessCount);
++    }
+     MAYBEVLOG(1) << __func__ << ": Calculated max " << max_count;
+   }
+   return max_count;

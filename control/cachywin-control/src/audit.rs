@@ -417,6 +417,8 @@ $cpu = Get-CimInstance Win32_Processor | Select -First 1
 $byp = (fsutil bypassio state c:\) -join ' | '
 $wuKey = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate'
 $wuDrv = [int](Get-ItemProperty -Path $wuKey -Name ExcludeWUDriversInQualityUpdates -EA SilentlyContinue).ExcludeWUDriversInQualityUpdates
+$wuSearch = [int](Get-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\DriverSearching' -Name SearchOrderConfig -EA SilentlyContinue).SearchOrderConfig
+$drvRep = Get-Content 'C:\ProgramData\CachyWin\drivers-last.json' -Raw -Encoding UTF8 -EA SilentlyContinue | ConvertFrom-Json
 $wuTrv = [int](Get-ItemProperty -Path $wuKey -Name TargetReleaseVersion -EA SilentlyContinue).TargetReleaseVersion
 $wuProd = "$((Get-ItemProperty -Path $wuKey -Name ProductVersion -EA SilentlyContinue).ProductVersion)"
 $wuInfo = "$((Get-ItemProperty -Path $wuKey -Name TargetReleaseVersionInfo -EA SilentlyContinue).TargetReleaseVersionInfo)"
@@ -537,6 +539,11 @@ foreach ($s in 'HvHost','vmms','vmcompute','HNS','WSLService','sshd','Spooler','
   virtFw = "$($cpu.VirtualizationFirmwareEnabled)"
   bypassIo = $byp
   wuDrv = $wuDrv
+  wuSearch = $wuSearch
+  drvAt = "$($drvRep.at)"
+  drvFail = [int]$drvRep.failed
+  drvProb = @($drvRep.problemDevices | ? { $_ }).Count
+  drvNet = (@($drvRep.networkMissing | ? { $_ }) -join ', ')
   wuTrv = $wuTrv
   wuProd = $wuProd
   wuInfo = $wuInfo
@@ -716,6 +723,8 @@ foreach ($s in 'HvHost','vmms','vmcompute','HNS','WSLService','sshd','Spooler','
     add_check(&mut checks, "App", "Motori di Filee per tutti gli utenti", "pandoc, ghostscript, ffmpeg", format!("manca: {}", none(&eng_miss)), eng_miss.is_empty(), false);
     let (vk, vk_err) = (get_s("gpuVk"), get_s("gpuErr"));
     add_check(&mut checks, "GPU & Input", "Vulkan", "almeno un dispositivo (anche software)", if vk.is_empty() { format!("nessuno: {}", if vk_err.is_empty() { "CachyWin-GpuVulkan.ps1 mai eseguito" } else { &vk_err }) } else { format!("{vk}{} (scheda: {})", if get_b("gpuSoft") { ", ripiego software" } else { "" }, get_s("gpuCard")) }, !vk.is_empty(), true);
+    let (drv_at, drv_net) = (get_s("drvAt"), get_s("drvNet"));
+    add_check(&mut checks, "GPU & Input", "Driver dei dispositivi", "rapporto presente, nessuna scheda di rete senza driver", if drv_at.is_empty() { "CachyWin-Drivers.ps1 mai eseguito".into() } else { format!("rete senza driver: {}; dispositivi con problemi: {}; pacchetti in errore: {}", none(&drv_net), get_i("drvProb"), get_i("drvFail")) }, !drv_at.is_empty() && drv_net.is_empty() && get_i("drvFail") == 0, true);
     add_check(&mut checks, "GPU & Input", "Programmi grafici sulla scheda piu' potente", "preferenza impostata per l'utente", format!("{} programmi", get_i("gpuPref")), get_i("gpuPref") > 0, true);
     add_check(&mut checks, "Kernel & Memoria", "Task che spegne WSL a riposo", "CachyWin-WslIdle attivo", format!("{}", get_b("wslTask")), get_b("wslTask"), false);
     add_check(&mut checks, "Kernel & Memoria", "WSL rende la memoria a Windows", "autoMemoryReclaim in .wslconfig", format!("{}", get_b("wslCfg")), get_b("wslCfg"), true);
@@ -887,7 +896,7 @@ foreach ($s in 'HvHost','vmms','vmcompute','HNS','WSLService','sshd','Spooler','
         format!("status={} reclaimed={:.1}MB drift={} ({})", maintenance.status, maintenance.reclaimed_mb, maintenance.drift_summary, maintenance.last_run)
     };
     add_check(&mut checks, "Manutenzione & Self-Healing", "Ultimo audit drift vs golden", "status=ok e 0 aggiunte", maint_txt, maint_ok, true);
-    let wu_drv = get_i("wuDrv");
+    let (wu_drv, wu_search) = (get_i("wuDrv"), get_i("wuSearch"));
     let wu_trv = get_i("wuTrv");
     let wu_prod = get_s("wuProd");
     let wu_info = get_s("wuInfo");
@@ -895,8 +904,8 @@ foreach ($s in 'HvHost','vmms','vmcompute','HNS','WSLService','sshd','Spooler','
     let edge_inst = get_i("edgeInst");
     let edge_upd = get_i("edgeUpd");
     let dis_sr = get_i("disSR");
-    let pol_ok = wu_drv == 1 && wu_trv == 1 && wu_prod == "Windows 11" && wu_info == "24H2" && wu_noauto == 0 && edge_inst == 0 && edge_upd == 0 && dis_sr == 1;
-    add_check(&mut checks, "Manutenzione & Self-Healing", "Policy WU lock / EdgeUpdate / SystemRestore", "ExcludeDrivers=1, 24H2, SR=off", format!("WUDrv={} TRV={} {}/{} NoAuto={} Edge={}/{} DisableSR={}", wu_drv, wu_trv, wu_prod, wu_info, wu_noauto, edge_inst, edge_upd, dis_sr), pol_ok, false);
+    let pol_ok = wu_drv == 0 && wu_search == 1 && wu_trv == 1 && wu_prod == "Windows 11" && wu_info == "24H2" && wu_noauto == 0 && edge_inst == 0 && edge_upd == 0 && dis_sr == 1;
+    add_check(&mut checks, "Manutenzione & Self-Healing", "Policy WU lock / EdgeUpdate / SystemRestore", "driver da Windows Update, 24H2, SR=off", format!("ExcludeDrivers={} SearchOrder={} TRV={} {}/{} NoAuto={} Edge={}/{} DisableSR={}", wu_drv, wu_search, wu_trv, wu_prod, wu_info, wu_noauto, edge_inst, edge_upd, dis_sr), pol_ok, false);
 
     // v41: updater (indice componenti, task, ultimo esito) e backup a due livelli
     let env = crate::update::Env::system();

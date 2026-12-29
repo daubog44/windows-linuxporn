@@ -12,6 +12,7 @@ SRC_USB="$ISO_DIR/_v35_usb8g.img"
 OUT_ISO="$ISO_DIR/_v36.iso"
 OUT_USB="$ISO_DIR/_v36_usb8g.img"
 APPS_CACHE="${APPS_CACHE:-/root/cachywin-apps}"; export APPS_CACHE   # v42: riempita da scripts/fetch-apps.sh
+source "$REPO/iso/driver-pack.sh"   # v47: driver pack e Intel VMD in WinPE
 REL_APPS='sources/$OEM$/$1/Installers/Apps'
 # v45: l'efisys_noprompt.bin di _v35 e' shim+GRUB (avvia da USB/FAT32 ma NON da CD El Torito). Per la ISO9660
 # pulita (ISO_APPEND=0, avviata come CD) serve il cdboot Microsoft originale, preso dalla ISO base MicroWin.
@@ -47,6 +48,8 @@ bash "$REPO/scripts/update-publish.sh" index --check
 cmp "$A/tools/orbit.exe" "$A/tools/cachywin-control.exe"
 # v42: le app offline (~2 GB) non stanno in git: arrivano dalla cache, ognuna con lo SHA-256 del catalogo
 bash "$REPO/scripts/fetch-apps.sh"
+# v47: driver aggiuntivi dal Microsoft Update Catalog, ognuno con lo SHA-256 di iso/drivers-pack.json
+bash "$REPO/scripts/fetch-drivers.sh"
 mapfile -t APP_FILES < <(bash "$REPO/scripts/fetch-apps.sh" --list)
 [ "${#APP_FILES[@]}" -gt 0 ] || { echo "ERRORE: nessuna app nel catalogo"; exit 1; }
 if command -v pwsh >/dev/null 2>&1; then
@@ -93,7 +96,7 @@ apply_payload() {  # $1 = root that contains sources/
   for f in CachyWin-Maintenance.ps1 CachyWin-SelfHeal.ps1 CachyWin-MemoryProfile.ps1 Tune-NetworkHardware.ps1 Tune-NvidiaGpu.ps1 \
            Lock-AutoLogger.ps1 Enable-IrqTuning.ps1 Enable-MsiMode.ps1 Toggle-MPO.ps1 Toggle-Printer.ps1 \
            Check-Hardware-UEFI.ps1 Setup-WSL2-Docker.sh CachyWin-Optimizer.cs cachywin_lgpo.txt CachyWin-FileAssoc.ps1 CachyWin-AppConfig.ps1 CachyWin-WinRust.ps1 CachyWin-DiskCompact.ps1 \
-           CachyWin-AppStore.ps1 CachyWin-Backup.ps1 CachyWin-WebLink.ps1 CachyWin-Smooth.ps1 CachyWin-Theme.ps1 CachyWin-Dotfiles.ps1 CachyWin-GpuVulkan.ps1 CachyWin-Firewall.ps1 CachyWin-Scoop.ps1 CachyWin-SystemSlim.ps1 CachyWin-System32Audit.ps1 CachyWin-WSearch.ps1 appstore-catalog.json components.json; do
+           CachyWin-AppStore.ps1 CachyWin-Backup.ps1 CachyWin-WebLink.ps1 CachyWin-Smooth.ps1 CachyWin-Theme.ps1 CachyWin-Dotfiles.ps1 CachyWin-GpuVulkan.ps1 CachyWin-Firewall.ps1 CachyWin-Scoop.ps1 CachyWin-SystemSlim.ps1 CachyWin-System32Audit.ps1 CachyWin-WSearch.ps1 CachyWin-Drivers.ps1 appstore-catalog.json components.json; do
     cp -f "$A/windows/$f" "$C/$f"
   done
   # v45: bundle Scoop offline (core + bucket main/extras) estratto da CachyWin-Scoop.ps1 al primo accesso
@@ -125,6 +128,8 @@ apply_payload() {  # $1 = root that contains sources/
   # v42: sostituiti dalle app del catalogo (NanaZip, WSearch/rust-search, RustyFiles 1.3.4, Screenbox)
   local I="$R/sources/\$OEM\$/\$1/Installers"
   rm -rf "$I/DevTools/7zip.msi" "$I/DevTools/Everything.msi" "$I/DevTools/RustyFiles" "$I"/Apps/MPC-HC.*.exe "$I"/Apps/lite-xl-*.zip
+  driver_pack_apply "$R"
+  driver_pack_bootwim "$R/sources/boot.wim"
   # any pre-existing legacy V35 readme variants
   rm -f "$C/README-CachyWin-v35.txt" 2>/dev/null || true
 }

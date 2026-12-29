@@ -1,0 +1,18 @@
+# Cache avanti/indietro: 1 pagina per scheda invece di 6.
+# Stesso effetto, gia' misurato, di --enable-features=BackForwardCacheSize:cache_size/1
+# Base: Chromium 159.0.8154.112. Non compilata ne' provata in un browser: verificato solo che si applica.
+
+--- a/content/browser/back_forward_cache/back_forward_cache_impl.cc
++++ b/content/browser/back_forward_cache/back_forward_cache_impl.cc
+@@ -77,9 +77,9 @@ class RenderProcessHostInternalObserver;
+ //  - desktop: https://crbug.com/1291435.
+ //  - android: https://crbug.com/1395281.
+ BASE_FEATURE(kBackForwardCacheSize, base::FEATURE_ENABLED_BY_DEFAULT);
+-// Sets BackForwardCache cache_size=6.
++// Sets BackForwardCache cache_size=1 (upstream: 6).
+ const base::FeatureParam<int> kBackForwardCacheSizeCacheSize{
+-    &kBackForwardCacheSize, "cache_size", 6};
++    &kBackForwardCacheSize, "cache_size", 1};
+ // Disables EnforceCacheSizeLimitInternal() with foreground_cache_size=0, as
+ // the BFCachePolicy manager takes care of pruning for foreground tabs as well.
+ const base::FeatureParam<int> kBackForwardCacheSizeForegroundCacheSize{

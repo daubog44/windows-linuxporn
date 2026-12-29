@@ -1,0 +1,59 @@
+# Memory Saver al massimo: scarica le schede in secondo piano dopo 15 minuti invece di 2 ore.
+# Base: Chromium 159.0.8154.112. Non compilata ne' provata in un browser: verificato solo che si applica.
+# Tempo regolabile: --enable-features=MemorySaverFastDiscard:time_before_discard/10m
+
+--- a/chrome/browser/performance_manager/policies/memory_saver_mode_policy.cc
++++ b/chrome/browser/performance_manager/policies/memory_saver_mode_policy.cc
+@@ -225,6 +225,9 @@ base::TimeDelta MemorySaverModePolicy::GetTimeBeforeDiscardForCurrentMode()
+     case MemorySaverModeAggressiveness::kMedium:
+       return base::Hours(4);
+     case MemorySaverModeAggressiveness::kAggressive:
++      if (base::FeatureList::IsEnabled(features::kMemorySaverFastDiscard)) {
++        return features::kMemorySaverFastDiscard_TimeBeforeDiscard.Get();
++      }
+       return base::Hours(2);
+   }
+   NOTREACHED();
+--- a/chrome/browser/performance_manager/policies/memory_saver_mode_policy_unittest.cc
++++ b/chrome/browser/performance_manager/policies/memory_saver_mode_policy_unittest.cc
+@@ -23,7 +23,7 @@ namespace performance_manager::policies {
+ namespace {
+ // These discard timeouts are based on the values in
+ // `MemorySaverModePolicy::GetTimeBeforeDiscardForCurrentMode`.
+-constexpr base::TimeDelta AGGRESSIVE_TIMEOUT = base::Hours(2);
++constexpr base::TimeDelta AGGRESSIVE_TIMEOUT = base::Minutes(15);
+ constexpr base::TimeDelta MEDIUM_TIMEOUT = base::Hours(4);
+ constexpr base::TimeDelta CONSERVATIVE_TIMEOUT = base::Hours(6);
+ }  // namespace
+--- a/components/performance_manager/features.cc
++++ b/components/performance_manager/features.cc
+@@ -158,6 +158,14 @@ BASE_FEATURE_PARAM(int,
+ BASE_FEATURE(kMemorySaverMemoryCoordinatorPolicy,
+              base::FEATURE_DISABLED_BY_DEFAULT);
+ 
++BASE_FEATURE(kMemorySaverFastDiscard, base::FEATURE_ENABLED_BY_DEFAULT);
++
++BASE_FEATURE_PARAM(base::TimeDelta,
++                   kMemorySaverFastDiscard_TimeBeforeDiscard,
++                   &kMemorySaverFastDiscard,
++                   "time_before_discard",
++                   base::Minutes(15));
++
+ #if BUILDFLAG(IS_CHROMEOS)
+ BASE_FEATURE(kUnthrottledTabProcessReporting, base::FEATURE_ENABLED_BY_DEFAULT);
+ #endif  // BUILDFLAG(IS_CHROMEOS)
+--- a/components/performance_manager/public/features.h
++++ b/components/performance_manager/public/features.h
+@@ -112,6 +112,12 @@ BASE_DECLARE_FEATURE_PARAM(int, kNotificationStringVersion);
+ // configured MemorySaverModeAggressiveness level.
+ BASE_DECLARE_FEATURE(kMemorySaverMemoryCoordinatorPolicy);
+ 
++// Shortens the time a background tab stays loaded when Memory Saver is set to
++// maximum savings. Upstream hardcodes 2 hours.
++BASE_DECLARE_FEATURE(kMemorySaverFastDiscard);
++BASE_DECLARE_FEATURE_PARAM(base::TimeDelta,
++                           kMemorySaverFastDiscard_TimeBeforeDiscard);
++
+ #endif
+ 
+ // When enabled, LevelDBSiteDataStore uses BEST_EFFORT priority for its task

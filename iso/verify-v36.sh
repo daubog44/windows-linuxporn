@@ -2,6 +2,7 @@
 set -euo pipefail
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 A="$REPO/iso/assets"
+source "$REPO/iso/driver-pack.sh"
 # OUT_ISO/OUT_USB sono sovrascrivibili via env: cosi' golden/build-golden-iso.sh riusa
 # questa stessa verifica sui due layer della ISO golden (stesso payload $OEM$, swm diverso).
 OUT_ISO="${OUT_ISO:-/var/lib/vz/template/iso/_v36.iso}"
@@ -17,7 +18,7 @@ check() {
   grep -q 'CachyWin-Maintenance' "$S/V36-PostBootFinalize.ps1"
   grep -q 'CachyWin-SelfHeal-WU' "$S/V36-PostBootFinalize.ps1"
   grep -q 'golden-state.json' "$S/V36-PostBootFinalize.ps1"
-  grep -q 'ExcludeWUDriversInQualityUpdates' "$O/Windows/Setup/Scripts/V30-AutoSetup.ps1"
+  grep -q 'ExcludeWUDriversInQualityUpdates /t REG_DWORD /d 0' "$O/Windows/Setup/Scripts/V30-AutoSetup.ps1"
   grep -q 'CachyWin-Maintenance' "$S/V30-AutoSetup.ps1" || true
   test -f "$C/CachyWin-Maintenance.ps1"
   test -f "$C/CachyWin-SelfHeal.ps1"
@@ -136,6 +137,13 @@ PY
   grep -q 'CachyWin-SystemSlim.ps1' "$S/V36-PostBootFinalize.ps1"
   grep -q 'CachyWin-SystemSlim.ps1' "$C/CachyWin-SelfHeal.ps1"
   grep -q 'CachyWin-SystemSlim.ps1' "$C/CachyWin-Maintenance.ps1"
+  # v47: report/installazione del driver pack
+  test -f "$C/CachyWin-Drivers.ps1"
+  grep -q 'drivers-last.json' "$C/CachyWin-Drivers.ps1"
+  driver_pack_verify "$R"
+  # v47: i driver li gestisce Windows Update, senza doppioni nostri
+  ! grep -qE 'FindDriver|InstallDriver|RollbackDriver|BackupDrivers' "$C/CachyWin-GpuVulkan.ps1" || { echo 'FAIL: gestione driver duplicata in CachyWin-GpuVulkan.ps1'; exit 1; }
+  grep -q 'CachyWin-Drivers.ps1' "$S/V36-PostBootFinalize.ps1"
   test -f "$C/CachyWin-System32Audit.ps1"
   grep -q 'system32-audit' "$C/CachyWin-System32Audit.ps1"
   # v46: WSearch slimming tool presente e reversibile (-Restore). NON cablato nel first-boot:

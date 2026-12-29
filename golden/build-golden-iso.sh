@@ -116,6 +116,7 @@ inject_oem_bootwim() {  # $1 = path a boot.wim
   done
   echo "  boot.wim($bw) image 2 /sources/oem <- repo (script, no pkg; tpl_3.part=golden Skip*)"
   wimlib-imagex update "$bw" 2 --rebuild < "$upd"
+  bash "$REPO/scripts/fetch-drivers.sh" && ( source "$REPO/iso/driver-pack.sh"; driver_pack_bootwim "$bw" )   # v47: X:\drivers per DriverPaths
   rm -f "$upd"
 }
 echo "=== Inietto gli script oem del repo in boot.wim (ISO9660 layer) ==="

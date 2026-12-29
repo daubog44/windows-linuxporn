@@ -1,19 +1,16 @@
-# CachyWin v45 - scheda video e Vulkan (docs/GPU_VULKAN.md). Vulkan serve a Upscayl e a diversi giochi e programmi.
+# CachyWin v47 - scheda video e Vulkan (docs/GPU_VULKAN.md). Vulkan serve a Upscayl e a diversi giochi e programmi.
 #   (niente)          stato: schede, driver, loader, dispositivi Vulkan; scrive C:\ProgramData\CachyWin\gpu-last.json
 #   -Setup            mette il loader se manca e decide il ripiego software (primo avvio, manutenzione, dopo un driver nuovo)
 #   -Fallback auto|on|off   ripiego software (Mesa lavapipe): auto = solo se nessuna scheda ha Vulkan
 #   -Preference on|off      Windows assegna ai programmi grafici la scheda piu' potente (solo per l'utente che lo esegue)
 #   -TestUpscale      ingrandisce davvero un'immagine piccola con il motore di Upscayl
-#   -FindDriver [-InstallDriver]   cerca (e installa) il driver video in Windows Update (prima fa un backup dei driver)
 #   -OpenDriver       pagina ufficiale dei driver del produttore (OEM HP se il PC e' HP, altrimenti AMD/NVIDIA/Intel)
-#   -BackupDrivers    esporta i driver di terze parti (pnputil /export-driver) in C:\ProgramData\CachyWin\driver-backup\<data>
-#   -RollbackDriver   rimuove il piu' recente driver video di terze parti (pnputil /delete-driver /uninstall): torna al precedente
+# I driver video li trova, li installa e li ripristina Windows (Windows Update e Gestione dispositivi): qui non si toccano.
 # I driver recenti registrano Vulkan nella chiave della scheda (VulkanDriverName), non in Khronos\Vulkan\Drivers: per questo qui
 # si chiede a Vulkan quali dispositivi vede, invece di guardare solo il registro. L'ultima riga e' il riassunto.
-param([switch]$Setup, [ValidateSet('auto', 'on', 'off')][string]$Fallback, [ValidateSet('on', 'off')][string]$Preference, [switch]$TestUpscale, [switch]$FindDriver, [switch]$InstallDriver, [switch]$OpenDriver, [switch]$BackupDrivers, [switch]$RollbackDriver, [switch]$Json)
+param([switch]$Setup, [ValidateSet('auto', 'on', 'off')][string]$Fallback, [ValidateSet('on', 'off')][string]$Preference, [switch]$TestUpscale, [switch]$OpenDriver, [switch]$Json)
 $ErrorActionPreference = 'Stop'
 $state = 'C:\ProgramData\CachyWin\gpu-last.json'
-$drvBackup = 'C:\ProgramData\CachyWin\driver-backup'
 $icds = 'HKLM:\SOFTWARE\Khronos\Vulkan\Drivers'
 $lvp = "$env:ProgramFiles\Vulkan\lavapipe\lvp_icd.x86_64.json"
 $loader = "$env:WINDIR\System32\vulkan-1.dll"
@@ -65,12 +62,21 @@ function Get-Cards {
     [pscustomobject]@{ name = $v.Name; vendor = $vendor; pci = $id; driver = "$($v.DriverVersion)"; date = $(if ($v.DriverDate) { $v.DriverDate.ToString('yyyy-MM-dd') } else { '' }); basic = [bool]($v.Name -match 'Basic Display|di base') }
   }
 }
+# File controllati con gli SHA-256 del catalogo ("pinned"): o sono tutti quelli attesi, o il componente non si usa
+function Test-Pinned([string]$id, [string]$dir) {
+  $a = @((Get-Content "$PSScriptRoot\appstore-catalog.json" -Raw -Encoding UTF8 | ConvertFrom-Json).apps | Where-Object id -eq $id)[0]
+  $f = @(if ($a.pinned) { $a.pinned.PSObject.Properties })
+  if (-not $f) { return $false }
+  foreach ($x in $f) { $p = Join-Path $dir $x.Name; if (-not (Test-Path -LiteralPath $p) -or (Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ne $x.Value) { return $false } }
+  $true
+}
 function Test-Fallback { [bool]((Test-Path $icds) -and ((Get-Item $icds).Property -contains $lvp)) }
 function Set-Fallback([bool]$on) {
   if ($on -eq (Test-Fallback)) { return }
   Assert-Admin
   if ($on) {
     if (-not (Test-Path $lvp)) { throw 'manca il ripiego software (Mesa lavapipe)' }
+    if (-not (Test-Pinned 'vulkan-lavapipe' (Split-Path $lvp))) { throw 'il ripiego software (Mesa lavapipe) e'' incompleto o modificato: reinstallarlo da Orbit, Programmi' }
     if (-not (Test-Path $icds)) { $null = New-Item $icds -Force }
     $null = New-ItemProperty $icds -Name $lvp -Value 0 -PropertyType DWord -Force
   } else { Remove-ItemProperty $icds -Name $lvp }
@@ -103,43 +109,8 @@ function Get-Verdict($s) {
   elseif ($s.vulkan) { "Vulkan software ($($s.vulkan[0].name)): funziona ma e' lento" }
   else { "Vulkan non disponibile: $($s.error)" }
 }
-function Find-Drivers {
-  $w = (New-Object -ComObject Microsoft.Update.Session).CreateUpdateSearcher()
-  $w.ServerSelection = 2   # Windows Update, anche se le policy tolgono i driver dagli aggiornamenti mensili
-  @($w.Search("IsInstalled=0 and Type='Driver'").Updates | Where-Object { $_.DriverClass -eq 'Display' })
-}
-# Backup di tutti i driver di terze parti (per il rollback e per un ripristino manuale con pnputil /add-driver)
-function Backup-Drivers {
-  Assert-Admin
-  $dir = Join-Path $drvBackup (Get-Date -Format 'yyyyMMdd-HHmmss')
-  $null = New-Item -ItemType Directory -Force $dir
-  $null = & pnputil.exe /export-driver * $dir 2>&1
-  [pscustomobject]@{ dir = $dir; count = @(Get-ChildItem $dir -Directory -EA SilentlyContinue).Count }
-}
-# Pacchetti driver video di terze parti (oemNN.inf), dal piu' recente; identificazione per classe indipendente dalla lingua
-function Get-DisplayOemDrivers {
-  @(Get-CimInstance Win32_PnPSignedDriver -Filter "DeviceClass='DISPLAY'" -EA SilentlyContinue |
-    Where-Object { $_.InfName -match '^oem\d+\.inf$' } |
-    Sort-Object { "$($_.DriverDate)" } -Descending |
-    Select-Object InfName, DriverDate, DriverVersion, DeviceName -Unique)
-}
 
 try {
-  if ($BackupDrivers) {
-    $b = Backup-Drivers
-    "Driver di terze parti salvati in $($b.dir) ($($b.count) pacchetti). Si rimettono con pnputil /add-driver <inf> /install."; exit 0
-  }
-  if ($RollbackDriver) {
-    Assert-Admin
-    $d = Get-DisplayOemDrivers
-    if (-not $d) { 'Nessun driver video di terze parti installato: Windows usa gia'' il suo (niente da ripristinare)'; exit 0 }
-    $top = $d[0]
-    Backup-Drivers | Out-Null
-    $o = (& pnputil.exe /delete-driver $top.InfName /uninstall /force 2>&1 | Out-String)
-    if ($LASTEXITCODE -ne 0) { throw "pnputil non ha rimosso $($top.InfName): $($o.Trim())" }
-    & $PSCommandPath -Setup | Out-Null
-    "Rimosso $($top.InfName) ($($top.DeviceName)). Windows torna al driver precedente o a quello di base; riavviare se la grafica resta instabile."; exit 0
-  }
   if ($OpenDriver) {
     $c = @(Get-Cards | Where-Object vendor -ne 'altro')[0]
     if (-not $c) { throw 'nessuna scheda AMD, NVIDIA o Intel' }
@@ -149,22 +120,6 @@ try {
     $u = @{ AMD = 'https://www.amd.com/en/support/download/drivers.html'; NVIDIA = 'https://www.nvidia.com/en-us/drivers/'; Intel = 'https://www.intel.com/content/www/us/en/download-center/home.html' }[$c.vendor]
     Start-Process $u; "Aperta la pagina dei driver $($c.vendor) per $($c.name)"; exit 0
   }
-  if ($FindDriver -or $InstallDriver) {
-    $d = Find-Drivers
-    if (-not $d) { 'Windows Update non ha un driver video piu'' recente'; exit 0 }
-    $d | ForEach-Object { "  $($_.Title) ($($_.DriverVerDate.ToString('yyyy-MM-dd')))" }
-    if (-not $InstallDriver) { "$($d.Count) driver video in Windows Update"; exit 0 }
-    Assert-Admin
-    Backup-Drivers | Out-Null   # prima di toccare i driver, un backup per il rollback
-    $best = $d | Sort-Object DriverVerDate -Descending | Select-Object -First 1
-    $col = New-Object -ComObject Microsoft.Update.UpdateColl; if (-not $best.EulaAccepted) { $best.AcceptEula() }; $null = $col.Add($best)
-    $ses = New-Object -ComObject Microsoft.Update.Session
-    $dl = $ses.CreateUpdateDownloader(); $dl.Updates = $col; if ($dl.Download().ResultCode -ne 2) { throw 'download del driver non riuscito' }
-    $in = $ses.CreateUpdateInstaller(); $in.Updates = $col; $r = $in.Install()
-    if ($r.ResultCode -ne 2) { throw "driver non installato (codice $($r.ResultCode))" }
-    if (-not $r.RebootRequired) { & $PSCommandPath -Setup | Out-Null }
-    "Installato: $($best.Title)$(if ($r.RebootRequired) { '. Riavviare il PC' })"; exit 0
-  }
 
   if ($Preference) {
     Set-Preference $Preference; $n = Get-Preference
@@ -172,14 +127,18 @@ try {
   }
 
   $mode = if ($Fallback) { $Fallback } elseif ($old.fallbackMode) { $old.fallbackMode } else { 'auto' }
-  if ($Setup -and -not (Test-Path $loader) -and (Test-Path $ourLoader)) { Assert-Admin; Copy-Item $ourLoader $loader }
+  if ($Setup -and -not (Test-Path $loader) -and (Test-Path $ourLoader)) {
+    Assert-Admin
+    if (-not (Test-Pinned 'vulkan-runtime' (Split-Path $ourLoader))) { throw 'il loader Vulkan e'' incompleto o modificato: reinstallarlo da Orbit, Programmi' }
+    Copy-Item $ourLoader $loader
+  }
   $dev = Get-Devices
   if ($Setup -or $Fallback) {
     $real = [bool]@($dev.list | Where-Object type -ne 'software')
     $want = switch ($mode) { 'on' { $true } 'off' { $false } default { -not $real } }
     if ($want -ne (Test-Fallback)) { Set-Fallback $want; $dev = Get-Devices }
   }
-  $s = [ordered]@{ version = '44.0'; at = (Get-Date).ToString('s'); cards = @(Get-Cards); loader = $(if (Test-Path $loader) { (Get-Item $loader).VersionInfo.FileVersion } else { '' })
+  $s = [ordered]@{ version = '47.0'; at = (Get-Date).ToString('s'); cards = @(Get-Cards); loader = $(if (Test-Path $loader) { (Get-Item $loader).VersionInfo.FileVersion } else { '' })
     vulkan = @($dev.list); error = $dev.error; fallback = Test-Fallback; fallbackMode = $mode; upscale = $old.upscale }
   if ($TestUpscale) {
     $r = "$env:ProgramFiles\Upscayl\resources"; $dir = Join-Path $env:TEMP "cw-upscale-$PID"

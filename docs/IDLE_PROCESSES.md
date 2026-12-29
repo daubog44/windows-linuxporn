@@ -4,26 +4,28 @@ A che serve: capire **cosa gira** su una CachyWin appena avviata e dove sta la R
 La pagina **Avvio e servizi** di Orbit mostra i *Programmi che usano piu' memoria adesso* (top 20 per memoria
 privata, numero di istanze, CPU totale), letti con `Get-Process` raggruppato per nome.
 
-## Totali misurati (v44/v45, VM 9002, installazione pulita offline)
+## Totali misurati (VM 9002, installazione pulita offline)
 
-- **RAM a riposo**: ~961 MB (ISO completa) / ~970 MB (netinstall) - e' il **totale di sistema** (Windows,
-  kernel, servizi), non di Smooth: Smooth sta sui ~25 MB.
-- **Processi**: ~61. **Servizi in esecuzione**: ~60.
+- **RAM a riposo**: **~932 MB** (v47, ISO completa, riavvio pulito + 10 min di riposo) — in linea con v44/v45/v46
+  (~917-970 MB). E' il **totale di sistema** (Windows, kernel, servizi), non di Smooth: i processi CachyWin sommano
+  ~15 MB (Smooth ~9, cachywin-shell ~2, glazewm ~2).
+- **Processi**: ~66. **Servizi in esecuzione**: ~65.
 - Dettaglio per variante in `releases/manifest.json`.
 
-## Top processi a riposo (RAM privata / working set / CPU) — cattura reale v46
+## Top processi a riposo (RAM privata / working set / CPU) — cattura reale v47
 
-**Cattura reale (QGA, VM 9002, netinstall v46 convergente, E2E 2026-12-29, commit `e89abc8`, VM da 4 GB, uptime 12 min).**
-Totale: **usedMB=1095, liberi 2934, processi 68, servizi in esecuzione 65, somma RAM privata 314 MB.** I 1095 MB includono
-la coda di servicing WinSxS (`TiWorker`, `TrustedInstaller`) ancora attiva a 12 min; sull'ISO completa a regime la RAM a
-riposo scende a ~**917 MB** (< 1 GB). I processi di CachyWin sono minuscoli: **smooth 9,5 MB**, **cachywin-shell 2,1 MB**,
-**glazewm 2,7 MB**, **CachyWin-Optimizer 0,1 MB**.
+**Cattura reale (QGA, VM 9002, ISO completa `_v47.img` convergente, E2E 2026-12-29, commit `8e01c3d`, VM da 4 GB).**
+Due letture: subito dopo la convergenza, a uptime 12 min, **usedMB=1102** per la coda di servicing (`TiWorker`,
+`TrustedInstaller`) e la manutenzione appena eseguita; dopo un riavvio pulito e **10 minuti di riposo** scende a
+**usedMB=932 (< 1 GB), liberi 3097, 66 processi, 65 servizi, somma RAM privata 239,6 MB** — valore rappresentativo, in linea
+con la v46 (~917 MB). I processi di CachyWin restano minuscoli: **smooth 9 MB**, **cachywin-shell 2,1 MB**, **glazewm 2,2 MB**.
 
-Primi per RAM privata (MB priv / WS): `WmiPrvSE` 31/48, `svchost#2` 28/48, `powershell` 27/72 (la sonda stessa), `dwm` 27/73,
-`svchost#23` 23/43, `svchost#3` 16/56, `StartMenuExperienceHost` 14/78, `svchost#5` 14/28, **`smooth` 9,5/53**, `svchost#10` 8/22,
-`lsass` 6/24, `ctfmon`/`sihost`/`Registry`/`ShellHost` ~4, `spoolsv` 3,6/20 (Spooler resta), `TiWorker`/`TrustedInstaller`
-(servicing), `glazewm` 2,7, `cachywin-shell` 2,1, `qemu-ga` 1,6 (solo in VM). Nessun processo di gioco/telemetria/OneDrive/Edge
-residente a riposo.
+Primi per RAM privata a regime (MB priv / WS): `WmiPrvSE#1` 31/48 (parte della sonda WMI), `powershell` 27/72 (la sonda
+stessa), `svchost#2` 23/44, `svchost#6` 16/66, `dwm` 13/63, `svchost#3` 13/27, **`smooth` 9/52**, `svchost#10` 8/22,
+`lsass` 4,2/22, `provtool` 4,1 (coda provisioning primo avvio), `MoUsoCoreWorker` 3,8 (Windows Update), `ctfmon` 3,7,
+`spoolsv` 3,5/20 (Spooler resta attivo), `glazewm` 2,2, `cachywin-shell` 2,1, `qemu-ga` 1,3 (solo in VM). Nessun processo di
+gioco/telemetria/OneDrive/Edge residente a riposo. La RAM a riposo non e' peggiorata con il driver pack v47 (DriverStore a
+disco 738 MB, 0 MB a riposo).
 
 ### Metodo (per rifare la cattura)
 

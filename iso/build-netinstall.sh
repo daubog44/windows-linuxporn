@@ -76,6 +76,9 @@ delete --recursive --force /sources/oem
 add '$OEM' /sources/oem
 EOF
 
+# tpl_1.part (DriverPaths) e prep.cmd usano X:\drivers: arriva dalla ISO sorgente v47, che ha anche il driver pack per il mirror
+wimlib-imagex dir "$STAGE/sources/boot.wim" 2 --path=/drivers | grep -q iaStorVD.inf || { echo "ERRORE: $SRC_ISO senza Intel VMD in boot.wim"; exit 1; }
+
 step "Mirror: blob + manifest firmato"
 mkdir -p "$MIRROR/blobs"; chmod 755 "$(dirname "$MIRROR")" "$MIRROR" "$MIRROR/blobs"
 python3 - "$SRC/sources" "$MIRROR" "$VER" "$(git -C "$REPO" rev-parse --short HEAD)" <<'PY'

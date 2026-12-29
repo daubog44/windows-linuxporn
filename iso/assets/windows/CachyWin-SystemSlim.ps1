@@ -2,7 +2,7 @@
 #  - Reserved Storage off: DISM /Online /Set-ReservedStorageState /State:Disabled (frees ~7 GB on C:, 0 MB RAM)
 #  - Redundant native UIs hidden (renamed *.disabled in System32): resmon, perfmon, taskschd.msc, firewall.cpl, WF.msc, cleanmgr
 #    (Orbit + Argus replace them; the files are only renamed, so <name>.disabled -> <name> restores one)
-#  - DriverStore: removes superseded (older duplicate) third-party driver packages with pnputil, never /force and never
+#  - DriverStore: removes superseded third-party driver packages (same INF and same hardware IDs, older version), never /force and never
 #    a package still bound to a device (pnputil refuses and the package stays)
 #  - WinSxS/LCU/log cleanup: SoftwareDistribution\Download, old CBS/DISM/WindowsUpdate/MoSetup/Panther logs, WER, dumps,
 #    DeliveryOptimization cache, old Windows\Temp entries; periodic DISM /StartComponentCleanup /ResetBase (~75 days)
@@ -17,7 +17,7 @@ $stateFile = Join-Path $root 'system-slim-last.json'
 $start = Get-Date
 $mode = if ($FirstBoot) { 'firstboot' } elseif ($UiOnly) { 'uionly' } else { 'maintenance' }
 $res = [ordered]@{
-  version = '46.0'; at = $start.ToString('o'); mode = $mode; dryRun = [bool]$DryRun
+  version = '47.0'; at = $start.ToString('o'); mode = $mode; dryRun = [bool]$DryRun
   reservedStorage = 'skipped'; uiHiddenNow = @(); uiAlreadyHidden = @()
   driverStore = 'skipped'; driverStoreNotes = @()
   lcuCacheMB = 0; logsMB = 0; freedMB = 0; resetBase = 'skipped'; lastResetBase = $null
@@ -28,6 +28,36 @@ function Get-DirMB([string]$path) {
   $sum = (Get-ChildItem -LiteralPath $path -Recurse -Force -File -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum
   if ($null -eq $sum) { return 0 }
   [math]::Round($sum / 1MB, 1)
+}
+# Hardware IDs of an INF, each with its OS decoration (PCI\VEN_..@ntamd64.10.0), as one comparable string.
+# $null when anything is unclear (unreadable file, line continuation, string token inside an ID, no ID): the caller then keeps the package.
+function Get-InfIds([string]$path) {
+  try {
+    $sec = @{}; $cur = ''
+    foreach ($raw in [IO.File]::ReadAllLines($path)) {
+      $l = ($raw -replace ';.*$', '').Trim()
+      if ($l -match '^\[(.+)\]$') { $cur = $Matches[1].Trim().ToLowerInvariant(); if (-not $sec.ContainsKey($cur)) { $sec[$cur] = New-Object Collections.Generic.List[string] } }
+      elseif ($l -and $cur) { $sec[$cur].Add($l) }
+    }
+    if (-not $sec.ContainsKey('manufacturer')) { return $null }
+    $ids = New-Object Collections.Generic.SortedSet[string]
+    foreach ($m in $sec['manufacturer']) {
+      $eq = $m.IndexOf('='); if ($eq -lt 0 -or $m.EndsWith('\')) { return $null }
+      $f = @($m.Substring($eq + 1).Split(',') | ForEach-Object { $_.Trim().Trim('"').ToLowerInvariant() })
+      foreach ($deco in @('') + @($f | Select-Object -Skip 1 | Where-Object { $_ })) {
+        $name = if ($deco) { "$($f[0]).$deco" } else { $f[0] }
+        if (-not $sec.ContainsKey($name)) { continue }
+        foreach ($line in $sec[$name]) {
+          $eq = $line.LastIndexOf('='); if ($eq -lt 0 -or $line.EndsWith('\')) { return $null }
+          $h = @($line.Substring($eq + 1).Split(',') | Select-Object -Skip 1 | ForEach-Object { $_.Trim().Trim('"').ToUpperInvariant() } | Where-Object { $_ })
+          if ($h.Count -eq 0 -or ($h -match '%')) { return $null }
+          foreach ($x in $h) { $null = $ids.Add("$x@$deco") }
+        }
+      }
+    }
+    if ($ids.Count -eq 0) { return $null }
+    return ($ids -join '|')
+  } catch { return $null }
 }
 function ConvertTo-Ver([string]$v) { try { return [version]$v } catch { return [version]'0.0.0.0' } }
 $prev = $null
@@ -82,23 +112,32 @@ $res.uiHiddenNow = $uiNow
 $res.uiAlreadyHidden = $uiPrev
 
 # ---------------------------------------------------------------------------
-# 3) DriverStore: older duplicates of the same driver (OriginalFileName + Provider + Class).
+# 3) DriverStore: older duplicates of the same driver (OriginalFileName + Provider + Class + identical hardware IDs).
+#    v47: different chips can share an INF name (qcwlan64.inf: WCN685x and WCN785x), so the name alone is not enough.
+#    When the hardware IDs cannot be read the package is kept.
 #    Only packages strictly older than the newest one of their group are candidates; pnputil
 #    without /force deletes a package only if no device is bound to it. Weekly maintenance only.
 # ---------------------------------------------------------------------------
 if (-not $UiOnly) {
   $dsDir = Join-Path $env:WINDIR 'System32\DriverStore\FileRepository'
   $dsBefore = Get-DirMB $dsDir
-  $dsRemoved = 0; $dsCandidates = 0; $dsKept = 0; $dsNotes = @()
+  $dsRemoved = 0; $dsCandidates = 0; $dsKept = 0; $dsUnread = 0; $dsNotes = @()
   try {
     $drv = @(Get-WindowsDriver -Online -ErrorAction Stop)
-    $groups = @($drv | Where-Object { $_.Driver -match '^oem\d+\.inf$' -and $_.OriginalFileName } | Group-Object {
+    $byName = @($drv | Where-Object { $_.Driver -match '^oem\d+\.inf$' -and $_.OriginalFileName } | Group-Object {
       $leaf = Split-Path -Leaf ([string]$_.OriginalFileName)
       ("{0}|{1}|{2}" -f $leaf, $_.ProviderName, $_.ClassName).ToLowerInvariant()
+    } | Where-Object { $_.Count -gt 1 })
+    $groups = @(foreach ($n in $byName) {
+      $n.Group | ForEach-Object {
+        $ids = Get-InfIds ([string]$_.OriginalFileName)
+        if ($ids) { [pscustomobject]@{ ids = $ids; drv = $_ } }
+        else { $dsUnread++; $dsNotes += "kept $($_.Driver) $(Split-Path -Leaf ([string]$_.OriginalFileName)) $($_.Version) (hardware IDs not readable)" }
+      } | Group-Object ids
     })
     foreach ($g in $groups) {
       if ($g.Count -lt 2) { continue }
-      $sorted = @($g.Group | Sort-Object @{ Expression = { ConvertTo-Ver ([string]$_.Version) }; Descending = $true },
+      $sorted = @($g.Group.drv | Sort-Object @{ Expression = { ConvertTo-Ver ([string]$_.Version) }; Descending = $true },
                                           @{ Expression = { [string]$_.Date }; Descending = $true })
       $keep = $sorted[0]
       foreach ($old in @($sorted | Select-Object -Skip 1)) {
@@ -116,7 +155,7 @@ if (-not $UiOnly) {
     }
     $dsAfter = Get-DirMB $dsDir
     $dsFreed = [math]::Round([math]::Max(0, $dsBefore - $dsAfter), 1)
-    $res.driverStore = "removed=$dsRemoved candidates=$dsCandidates keptInUse=$dsKept freed=$($dsFreed)MB"
+    $res.driverStore = "removed=$dsRemoved candidates=$dsCandidates keptInUse=$dsKept unreadable=$dsUnread freed=$($dsFreed)MB"
   } catch {
     $res.driverStore = 'error'
     $dsNotes += "ERR: $($_.Exception.Message)"

@@ -8,10 +8,11 @@ Prima di iniziare: backup fatto e chiavetta di ripristino pronta. **L'installazi
 
 | Cosa | Come | Atteso |
 | --- | --- | --- |
-| Controllo generale | da amministratore: `orbit --verify` | FAIL=0 (versione **0.46**) |
+| Controllo generale | da amministratore: `orbit --verify` | FAIL=0 (versione **0.47**) |
 | Dispositivi | `devmgmt.msc` | nessun triangolo giallo |
 | Vulkan | Orbit, *GPU e Vulkan*, prova Upscayl | il nome della scheda, non `llvmpipe` |
-| Driver video | `CachyWin-GpuVulkan.ps1 -FindDriver` | mostra i driver, non installa nulla |
+| Driver video | Orbit, *GPU e Vulkan*, Apri Windows Update | Windows propone o installa il driver della scheda |
+| **Intel VMD (test aperto)** | portatile Intel 11a gen. o successiva, VMD attivo nel BIOS | Setup vede il disco, primo avvio, WinRE, aggiornamento cumulativo. In VM non si puo' provare |
 | Windows Update | Impostazioni, cerca aggiornamenti | si installano, il PC riparte con la barra Smooth |
 | RAM a riposo | Orbit, *Home*, dopo qualche minuto di idle | < 1 GB |
 

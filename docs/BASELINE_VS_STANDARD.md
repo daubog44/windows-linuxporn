@@ -12,7 +12,7 @@ tracciato nelle versioni v12 → v43.
   Server automatico su porta 22.
 - Cartella OEM del proprietario (`sources/oem/oem.ps1` + `sources/oem/pkg/oem-provision.exe`):
   eseguito all'avvio; esito atteso `LicenseStatus=1`.
-- Driver NetKVM iniettato in `sources\$OEM$\$1\Drivers_Extra\NetKVM` (rete virtio dal primo boot, anche
+- Driver in `sources\$OEM$\$1\Drivers_Extra`: 6 pacchetti fisici (Wi-Fi/Bluetooth/LAN) e 14 VirtIO, vedi `docs/DRIVERS.md`; NetKVM (rete virtio dal primo boot, anche
   dopo reboot); bundle `virtio-win-guest-tools` disattivato in FirstLogon (il suo MSI fallito rimuoveva netkvm).
 
 ## B. Debloat / OS surface (hive offline + ReviOS 26.10 CLI)

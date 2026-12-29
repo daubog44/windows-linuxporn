@@ -51,7 +51,7 @@ DWORD:1
 Computer
 SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate
 ExcludeWUDriversInQualityUpdates
-DWORD:1
+DWORD:0
 
 Computer
 SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate
@@ -106,7 +106,7 @@ DWORD:1
 Computer
 SOFTWARE\Microsoft\Windows\CurrentVersion\DriverSearching
 SearchOrderConfig
-DWORD:0
+DWORD:1
 
 Computer
 SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate

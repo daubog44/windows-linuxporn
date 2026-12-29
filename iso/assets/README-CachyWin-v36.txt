@@ -16,7 +16,7 @@ Windows 11 IoT LTSC 2024 - CachyWin v36 (Rust/GPUI Control Center, Zero-Touch Ma
    - Task event-driven "CachyWin-SelfHeal-WU" (Event ID 19/43 WindowsUpdateClient):
        riapplica policy WU/EdgeUpdate/SystemRestore, LGPO, profilo servizi e lock AutoLogger.
        Esito in C:\ProgramData\CachyWin\selfheal-last.json (+ log C:\Windows\Logs\CachyWin-SelfHeal.log).
-   - Policy: ExcludeWUDriversInQualityUpdates=1, TargetReleaseVersion=24H2, NoAutoUpdate=0,
+   - Policy: ExcludeWUDriversInQualityUpdates=0, TargetReleaseVersion=24H2, NoAutoUpdate=0,
      EdgeUpdate lock, System Restore off (DisableSR=1), WPBT bloccato, Device Metadata off, log cap 8 MB.
    - Esecuzione manuale immediata: Orbit -> "Esegui Manutenzione Ora" oppure
      schtasks /Run /TN CachyWin-Maintenance (PowerShell Admin).

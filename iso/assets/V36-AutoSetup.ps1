@@ -452,10 +452,10 @@ cmd /c 'bcdedit /deletevalue useplatformclock >nul 2>&1'
 & reg.exe add "HKCU\Software\Microsoft\Multimedia\Audio" /v UserDuckingPreference /t REG_DWORD /d 3 /f | Out-Null
 
 # --- v36: Long-Term Maintenance, Update-Drift & Firmware-Bloat Policies ---
-W "  v36: Applying WU driver/release lock, EdgeUpdate lock, System Restore off, WPBT & metadata blocks..."
+W "  v36: Applying WU release lock (drivers come from Windows Update since v47), EdgeUpdate lock, System Restore off, WPBT & metadata blocks..."
 $wu = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate'
-& reg.exe add $wu /v ExcludeWUDriversInQualityUpdates /t REG_DWORD /d 1 /f | Out-Null
-& reg.exe add $wu /v ExcludeWUDriversInQualityUpdate /t REG_DWORD /d 1 /f | Out-Null
+& reg.exe add $wu /v ExcludeWUDriversInQualityUpdates /t REG_DWORD /d 0 /f | Out-Null
+& reg.exe add $wu /v ExcludeWUDriversInQualityUpdate /t REG_DWORD /d 0 /f | Out-Null
 & reg.exe add $wu /v TargetReleaseVersion /t REG_DWORD /d 1 /f | Out-Null
 & reg.exe add $wu /v ProductVersion /t REG_SZ /d "Windows 11" /f | Out-Null
 & reg.exe add $wu /v TargetReleaseVersionInfo /t REG_SZ /d "24H2" /f | Out-Null
@@ -483,7 +483,7 @@ if (Test-Path 'C:\Program Files (x86)\Microsoft\EdgeUpdate') {
 & vssadmin.exe delete shadows /all /quiet 2>&1 | Out-Null
 & reg.exe add 'HKLM\SYSTEM\CurrentControlSet\Control\Session Manager' /v DisableWpbtExecution /t REG_DWORD /d 1 /f | Out-Null
 & reg.exe add 'HKLM\SOFTWARE\Policies\Microsoft\Windows\Device Metadata' /v PreventDeviceMetadataFromNetwork /t REG_DWORD /d 1 /f | Out-Null
-& reg.exe add 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\DriverSearching' /v SearchOrderConfig /t REG_DWORD /d 0 /f | Out-Null
+& reg.exe add 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\DriverSearching' /v SearchOrderConfig /t REG_DWORD /d 1 /f | Out-Null
 & reg.exe add 'HKLM\SYSTEM\CurrentControlSet\Control\FileSystem' /v MaximumTunnelEntries /t REG_DWORD /d 0 /f | Out-Null
 & fsutil.exe behavior set mftzone 2 2>&1 | Out-Null
 # v46: no idle Windows Automatic Maintenance (CachyWin-Maintenance weekly covers TRIM/debloat), WER stays silent,

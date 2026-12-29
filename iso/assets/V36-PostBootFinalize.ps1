@@ -407,7 +407,7 @@ DWORD:1
 Computer
 SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate
 ExcludeWUDriversInQualityUpdates
-DWORD:1
+DWORD:0
 
 Computer
 SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate
@@ -462,7 +462,7 @@ DWORD:1
 Computer
 SOFTWARE\Microsoft\Windows\CurrentVersion\DriverSearching
 SearchOrderConfig
-DWORD:0
+DWORD:1
 
 Computer
 SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate
@@ -610,6 +610,12 @@ try {
     } else { W '  Netinstall: volume CWNET non riconosciuto, lasciato intatto' }
   }
 } catch { W "  Netinstall CWNET ERR: $($_.Exception.Message)" }
+
+# v47: driver report (devices without a driver, network adapters) while C:\Drivers_Extra still exists. Report only: Setup already installed it.
+$drvScript = 'C:\Program Files\CachyWin\CachyWin-Drivers.ps1'
+if (Test-Path $drvScript) {
+  try { W "[8c] $(@(& $drvScript)[0])" } catch { W "  Drivers ERR: $($_.Exception.Message)" }
+}
 
 foreach ($dir in @('C:\ReviOS','C:\Installers','C:\Drivers_Extra','C:\Licenses','C:\Dev','C:\wimwork','C:\build_gpui')) {
   if (Test-Path $dir) { Remove-Item $dir -Recurse -Force -EA 0 }

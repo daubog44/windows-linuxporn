@@ -38,7 +38,7 @@ PDFgear, RustyFiles, Filee, LosslessCut, Obsidian, RustDesk e Orbit, se installa
 | Scheda più potente per i programmi grafici | sì, al primo avvio | Orbit, *Ottimizzazioni* |
 | HAGS | acceso; ha effetto solo se scheda e driver lo supportano | Orbit, *Ottimizzazioni* |
 | MPO | valore di Windows | Orbit, solo se lo schermo sfarfalla |
-| Driver del produttore | **no** | Orbit, *GPU e Vulkan*: Cerca, Installa, Sito del produttore |
+| Driver video | sì, da Windows Update | Orbit, *GPU e Vulkan*: Apri Windows Update, Sito del produttore |
 
 ## Accelerazione nei programmi
 
@@ -65,29 +65,20 @@ installazione di un driver nuovo. VM 9002 ha solo *Microsoft Basic Display Adapt
 .\CachyWin-GpuVulkan.ps1 -Fallback auto      # auto, on, off
 .\CachyWin-GpuVulkan.ps1 -Preference on      # on, off: scheda più potente per i programmi grafici
 .\CachyWin-GpuVulkan.ps1 -TestUpscale        # ingrandisce un'immagine piccola
-.\CachyWin-GpuVulkan.ps1 -FindDriver         # driver video in Windows Update; -InstallDriver lo installa (dopo un backup)
 .\CachyWin-GpuVulkan.ps1 -OpenDriver         # pagina ufficiale: OEM HP sui PC HP, altrimenti AMD/NVIDIA/Intel
-.\CachyWin-GpuVulkan.ps1 -BackupDrivers      # pnputil /export-driver * -> C:\ProgramData\CachyWin\driver-backup\<data>
-.\CachyWin-GpuVulkan.ps1 -RollbackDriver     # rimuove l'ultimo driver video di terze parti (pnputil /delete-driver /uninstall)
 ```
 
-## Driver: rilevazione, aggiornamento, backup e ripristino (v45)
+## Driver video (v47)
 
-- **Rilevazione**: `Get-Cards` legge `Win32_VideoController` e ricava `VEN_`/`DEV_` dal `PNPDeviceID`
-  (1002/1022 → AMD, 10DE → NVIDIA, 8086 → Intel), versione e data del driver, e segna i driver «di base».
-- **Ordine consigliato**: *Windows Update* (API `Microsoft.Update`, `Type='Driver'`, `DriverClass='Display'`,
-  versioni provate) → *OEM* (sui PC HP la pagina **SoftPaq** di HP) → *vendor* (AMD Adrenalin, NVIDIA, Intel)
-  su richiesta. Niente installazione silenziosa o forzata: l'utente conferma con un clic in Orbit.
-- **Backup**: prima di ogni `-InstallDriver`/`-RollbackDriver` e con `-BackupDrivers`, tutti i driver di
-  terze parti vengono esportati con `pnputil /export-driver * <dir>`. Si rimettono con
-  `pnputil /add-driver <inf> /install`.
-- **Ripristino**: `-RollbackDriver` individua il driver video di terze parti più recente
-  (`Win32_PnPSignedDriver DeviceClass='DISPLAY'`, `oemNN.inf`), lo rimuove con
-  `pnputil /delete-driver oemNN.inf /uninstall /force` e Windows torna al driver precedente o a quello di base.
-- In **Orbit → GPU e Vulkan** ci sono i pulsanti *Sito del produttore*, *Cerca*, *Installa*, *Backup driver*,
-  *Ripristina il precedente*.
+Li gestisce Windows. Fino alla v46 CachyWin li escludeva da Windows Update e aveva comandi propri per cercarli, installarli e
+ripristinarli: era un doppione ed è stato tolto.
 
-**Nessun driver si installa da solo.** Ricerca/installazione/rollback vanno provati su un PC reale con un
-driver da aggiornare (es. HP 255 G8, AMD iGPU del 2021): su VM 9002 non c'è una GPU vera.
+- **Aggiornamento**: Windows Update, anche in automatico. Versioni facoltative in *Aggiornamenti facoltativi*.
+- **Ritorno al precedente**: *Gestione dispositivi*, scheda video, *Driver*, *Ripristina driver*.
+- **Versioni più nuove**: *Sito del produttore* in Orbit (HP SoftPaq sui PC HP, altrimenti AMD, NVIDIA o Intel).
+- `CachyWin-GpuVulkan.ps1` rileva la scheda e il suo driver, controlla Vulkan e gestisce il ripiego software. Loader e lavapipe si
+  attivano solo se i file corrispondono agli SHA-256 del catalogo (`pinned`): o tutti, o niente.
+
+L'arrivo di un driver video da Windows Update non è ancora stato provato su un PC con questa configurazione.
 
 Lo stato è in `C:\ProgramData\CachyWin\gpu-last.json`; `vulkaninfo.exe` è in `C:\Program Files\Vulkan\runtime`.

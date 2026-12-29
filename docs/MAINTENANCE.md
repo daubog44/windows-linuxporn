@@ -34,14 +34,14 @@ oppure dai pulsanti in Orbit. Dopo ~30-90 s premere "Riesegui Verifica": la card
 ## Policy anti-degrado introdotte in v36
 
 - `HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate`:
-  `ExcludeWUDriversInQualityUpdates=1` (+ alias legacy `ExcludeWUDriversInQualityUpdate=1`),
+  `ExcludeWUDriversInQualityUpdates=0` (+ alias `ExcludeWUDriversInQualityUpdate=0`; dalla v47 i driver arrivano da Windows Update),
   `TargetReleaseVersion=1`, `ProductVersion="Windows 11"`, `TargetReleaseVersionInfo="24H2"`,
   `UpdateNotificationLevel=2`; `...\WindowsUpdate\AU\NoAutoUpdate=0`.
 - `HKLM\SOFTWARE\Microsoft\EdgeUpdate`: `DoNotUpdateToEdgeWithChromium=1`, `InstallDefault=0`,
   `UpdateDefault=0`; rimossi i task `MicrosoftEdgeUpdateTaskMachineCore/UA`.
 - `SystemRestore`: `DisableSR=1` + `vssadmin delete shadows /all /quiet`.
 - `Session Manager\DisableWpbtExecution=1` (blocca il bloatware iniettato dal firmware WPBT).
-- `Device Metadata\PreventDeviceMetadataFromNetwork=1`, `DriverSearching\SearchOrderConfig=0`.
+- `Device Metadata\PreventDeviceMetadataFromNetwork=1`, `DriverSearching\SearchOrderConfig=1` (v47).
 - `FileSystem\MaximumTunnelEntries=0`, `fsutil behavior set mftzone 2`.
 - `wevtutil sl System /ms:8388608`, `Application /ms:8388608`.
 

@@ -24,8 +24,8 @@ W "=== CachyWin-SelfHeal START ==="
 
 # 1) Re-apply critical registry policies directly (defence in depth, independent of LGPO)
 $policies = @(
-  @('HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate', 'ExcludeWUDriversInQualityUpdates', 'REG_DWORD', '1'),
-  @('HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate', 'ExcludeWUDriversInQualityUpdate', 'REG_DWORD', '1'),
+  @('HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate', 'ExcludeWUDriversInQualityUpdates', 'REG_DWORD', '0'),
+  @('HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate', 'ExcludeWUDriversInQualityUpdate', 'REG_DWORD', '0'),
   @('HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate', 'TargetReleaseVersion', 'REG_DWORD', '1'),
   @('HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate', 'ProductVersion', 'REG_SZ', 'Windows 11'),
   @('HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate', 'TargetReleaseVersionInfo', 'REG_SZ', '24H2'),
@@ -36,7 +36,7 @@ $policies = @(
   @('HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore', 'DisableSR', 'REG_DWORD', '1'),
   @('HKLM\SYSTEM\CurrentControlSet\Control\Session Manager', 'DisableWpbtExecution', 'REG_DWORD', '1'),
   @('HKLM\SOFTWARE\Policies\Microsoft\Windows\Device Metadata', 'PreventDeviceMetadataFromNetwork', 'REG_DWORD', '1'),
-  @('HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\DriverSearching', 'SearchOrderConfig', 'REG_DWORD', '0'),
+  @('HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\DriverSearching', 'SearchOrderConfig', 'REG_DWORD', '1'),
   @('HKLM\SYSTEM\CurrentControlSet\Control\FileSystem', 'MaximumTunnelEntries', 'REG_DWORD', '0'),
   @('HKLM\SOFTWARE\Policies\Microsoft\Windows NT\DNSClient', 'DoHPolicy', 'REG_DWORD', '1'),
   @('HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Schedule\Maintenance', 'MaintenanceDisabled', 'REG_DWORD', '1'),

@@ -1,0 +1,446 @@
+# Browser: Helium, RAM e motore (v47)
+
+Ricerca e misure del 29/12/2026 su Helium **0.23.4.1** (Chromium **159.0.8154.112**). I sorgenti Chromium citati sono letti a quel tag; quelli
+di Helium dal ramo principale del 25/12/2026.
+
+## In breve
+
+**Aggiornamento, secondo giro di prove** (dettagli in «Secondo giro» e «Toccare il sorgente»):
+
+- **«Mezzo giga in idle» non è il valore a regime.** I 352 MB della pagina vuota erano letti 3 secondi dopo l'avvio, con uBlock ancora in
+  caricamento. Dopo 40 secondi sono **circa 250 MB**.
+- **La voce più pesante che nessuno aveva misurato è la cache avanti/indietro**: otto schede che visitano tre pagine ciascuna occupano **970 MB**,
+  509 senza cache e **766 con una sola pagina in cache**. È memoria temporanea (10 minuti al massimo) e Chromium la libera se la RAM scarseggia.
+- **Nessuna policy per Windows regola queste cose**, quindi la configurazione di CachyWin resta invariata. Servono patch: tre sono pronte in
+  `docs/helium-patches/`, verificate solo come applicabili, **non compilate**.
+- **`--in-process-gpu` no**: toglie circa 35 MB, ma un crash della grafica chiude tutto il browser (provato).
+
+Dal primo giro:
+
+- **Nessun flag aggiunto.** Provati uno per uno, stanno quasi tutti nel rumore di misura. I due che fanno risparmiare qualcosa hanno un
+  prezzo che non vale la pena (sotto).
+- **Quello che conta è scaricare le schede in secondo piano**: 180-217 MB in meno su circa 650 nel nostro test. CachyWin lo fa già al
+  livello massimo (`MemorySaverModeSavings=2`), cioè dopo **2 ore** di inattività.
+- **Helium è già ottimizzato in partenza**: Memory Saver, congelamento delle schede e niente precaricamento sono predefiniti nel suo codice.
+- **Sostituire V8 o Blink dentro Helium non è fattibile** per noi: sarebbe un altro browser. **Slimium** riduce il codice, non misura la RAM.
+- A browser chiuso Helium non occupa RAM (`BackgroundModeEnabled=0`): non incide sull'obiettivo «meno di 1 GB a riposo».
+
+## Cosa fa già Helium
+
+| Comportamento | Dove | Effetto |
+| --- | --- | --- |
+| Memory Saver attivo | patch `memory-saving-by-default` | Chromium lo tiene spento |
+| Congelamento delle schede in eccesso | patch `infinite-tab-freezing` | attivo (in Chromium è spento) |
+| Precaricamento e predittore spenti | patch `disable-page-preloading` | ignora la preferenza salvata: `NetworkPredictionOptions` è superfluo |
+| Interfacce WebUI non precaricate | patch `disable-top-chrome-webui-preload` | un processo in meno pronto a vuoto |
+| Schede ripristinate caricate solo all'attivazione | patch `lazy-session-restore` | codice presente; quando si applichi non è stato provato |
+| Build | `flags.gn`, `flags.windows.gn` | `is_official_build`, profilo PGO proprio, niente SwiftShader, Safe Browsing, mDNS, Reporting, Remoting |
+
+`docs/flags.md` non esiste più nel repository di Helium: le fonti sono `flags.gn` e la cartella `patches/`.
+
+## Policy esaminate
+
+Helium legge `HKLM\SOFTWARE\Policies\Helium` (patch `change-branding`). Tutti i nomi qui sotto sono presenti in `chrome.dll`, tranne dove indicato.
+
+| Policy | Decisione | Motivo |
+| --- | --- | --- |
+| `HighEfficiencyModeEnabled=1` | **già attiva** | Memory Saver non si può spegnere per sbaglio |
+| `MemorySaverModeSavings=2` | **già attiva** | scarica dopo 2 ore invece di 4 (medio) o 6 (moderato) |
+| `BackgroundModeEnabled=0` | **già attiva** | nessun processo dopo la chiusura |
+| `TotalMemoryLimitMb` | da provare in VM | oltre la soglia (minimo 1024) segnala pressione di memoria critica e scarica schede. Un valore fisso penalizza i PC con molta RAM e il conto somma il resident set di ogni processo |
+| `EnableMediaRouter=0` | no | nessun risparmio misurato, si perde Cast |
+| `NetworkPredictionOptions=2` | no | Helium lo impone già nel codice |
+| `HardwareAccelerationModeEnabled=0` | **no** | risparmia RAM ma sposta grafica e video sulla CPU |
+| `SitePerProcess`, `IsolateOrigins` | no | servono ad aumentare l'isolamento, non a ridurre la RAM |
+| `IntensiveWakeUpThrottlingEnabled`, `BatterySaverModeAvailability` | no | riguardano CPU e batteria |
+| `MetricsReportingEnabled` | no | non è una leva per la RAM |
+| `RendererProcessLimit` | **non è una policy** | esiste solo lo switch `--renderer-process-limit` |
+
+`MemorySaverModeSavings=2` ha un costo: tornando su una scheda ferma da più di 2 ore, la pagina si ricarica. Chromium protegge fra l'altro
+le schede attive, fissate, con audio recente o con moduli modificati.
+
+### Come si passano i flag su Windows
+
+- Gli switch valgono solo per il **primo** processo: se Helium è già aperto, il nuovo avvio passa la richiesta a quello esistente.
+- I link arrivano dall'associazione `chrome.exe --single-argument %1`, la barra Smooth avvia `chrome.exe` senza argomenti. Un flag nel solo
+  collegamento del menu Start varrebbe quindi a volte sì e a volte no.
+- `helium://flags` salva in `Local State` (`browser.enabled_labs_experiments`) e copre solo le voci di quella pagina.
+- `chrome++.ini` appartiene a un progetto di terzi che inietta una DLL: escluso.
+
+Per una configurazione di sistema le policy sono l'unica via affidabile.
+
+## Misure
+
+### Metodo
+
+`scripts/bench-helium-ram.mjs`, su HP 255 G8 (Ryzen 5 5500U, 8 GB) con Windows 11 LTSC 2024:
+
+- profilo temporaneo, mai quello dell'utente; si contano solo i processi avviati dal test;
+- otto schede nella stessa finestra su sei siti locali diversi, ognuna con 1500 righe, 60.000 oggetti JavaScript, un canvas e un iframe di
+  un altro sito;
+- GC di V8 forzato prima di leggere; tre giri alternati; almeno 1300 MB liberi; scartati i giri in cui una pagina non risponde;
+- valore confrontato: **memoria privata** totale dei processi, che non cala se Windows va in paging.
+
+Tre errori corretti prima dei numeri finali, utili a chi rifà il test:
+
+1. al **primo avvio** uBlock Origin (integrato) compila le liste e sale a **465 MB** per 20-30 secondi, poi scende a **82 MB**. Serve un
+   profilo assestato, lasciato aperto **3 minuti**: con 60 secondi le misure risultavano circa 100 MB più alte;
+2. senza GC forzato e con quel disturbo la stessa configurazione oscillava fra 838 e 1323 MB;
+3. le schede create dal protocollo di debug finiscono in finestre separate, quindi visibili e non scaricabili, se non si chiede `background`.
+
+### Risultati
+
+Helium con una sola pagina vuota, **3 secondi dopo l'avvio**: **311-358 MB** privati (mediana 352; a regime circa 250, vedi «Secondo giro»), di cui circa 110 il processo GPU e 110 uBlock Origin appena caricato.
+
+| Configurazione | 8 schede, MB privati (3 giri) | Mediana | Differenza giro per giro | Processi |
+| --- | --- | --- | --- | --- |
+| **Predefinita** | 637 / 645 / 694 | 645 | - | 18 |
+| **Schede in secondo piano scaricate** | 457 / 428 / 507 | 457 | **-180 / -217 / -187** | 11 |
+| `--disable-gpu` | 560 / 557 / 601 | 560 | -77 / -88 / -93 | 18 |
+| `--renderer-process-limit=4` | 605 / 569 / 602 | 602 | -32 / -76 / -92 | 13 |
+| `--process-per-site` | 606 / 620 / 648 | 620 | -31 / -25 / -46 | 15 |
+| `--disable-site-isolation-trials` | 663 / 653 / 651 | 653 | +26 / +8 / -43 | 15 |
+| senza processo di riserva (`SpareRendererForSitePerProcess`) | 648 / scartato / 669 | - | +11 / - / -25 | 16-17 |
+| `--media-router=0` | 650 / 693 / 685 | 685 | +13 / +48 / -9 | 18 |
+| `--js-flags=--optimize-for-size` | 682 / 688 / 700 | 688 | +45 / +43 / +6 | 18 |
+
+La riga «scaricate» comprende la scheda `chrome://discards` usata per chiedere lo scarico (circa 45 MB in una prova a parte): il guadagno vero
+è un po' maggiore. La configurazione predefinita varia da sola di 57 MB: differenze più piccole non dimostrano nulla.
+Una prova separata, con un profilo di prova creato da zero, ha dato 679 MB con otto schede e 502 dopo lo scarico (-177).
+
+**Limiti.** Pagine sintetiche e offline, un solo PC, tre giri. I siti veri pesano di più. Le policy non sono state provate
+una per una sul PC (scriverle richiede l'amministratore e avrebbero effetto sull'Helium in uso): lo scarico è stato richiesto a mano,
+senza aspettare le 2 ore.
+
+### Perché i due flag che risparmiano restano fuori
+
+- **`--disable-gpu`**: video, WebGL e scorrimento passano alla CPU, contro la scelta «GPU prima di tutto».
+- **`--renderer-process-limit=4`**: 30-90 MB in meno con otto schede, ma più schede dello stesso sito nello stesso processo: se una si
+  blocca o va in crash, trascina le altre. In più non c'è un modo affidabile di applicarlo. Chromium calcola già il limite dalla RAM
+  (metà della RAM divisa per 85 MB, massimo 82) e raggruppa due schede dello stesso sito.
+- **`--disable-site-isolation-trials`** non risparmia in modo misurabile e toglie una difesa fra siti: da non usare.
+
+## Secondo giro: flag non ancora provati
+
+Stesso PC, stesso metodo, stesso Helium 0.23.4.1. Valori in MB privati: mediana (minimo-massimo) di tre giri (quattro per la pagina vuota di base e GPU). In ogni tabella la base è rimisurata
+insieme alle varianti: si confronta solo dentro la stessa tabella.
+
+### Pagina vuota: quanto pesa davvero
+
+| Configurazione | 3 s dopo l'avvio | dopo 40 s |
+| --- | --- | --- |
+| **Predefinita** | 322 (313-327) | 252 (247-256) |
+| `--in-process-gpu` | 286 (281-288) | 219 (216-224) |
+| rete nel processo principale | 309 (305-314) | 243 (242-249) |
+| Predefinita, senza la lista `urlhaus-1` di uBlock | 269 (264-272) | 224 (224-226) |
+
+Composizione della base dopo 40 secondi: processo principale 40, GPU 82-88, tre renderer 100-106 (uBlock, la pagina e quello di riserva), due
+processi di servizio 20, gestore dei crash 2.
+
+### Otto schede, pagine normali
+
+Stesse pagine del primo giro (la base torna: 645 allora).
+
+| Configurazione | Pagina vuota | 8 schede | Scaricate | Processi |
+| --- | --- | --- | --- | --- |
+| **Predefinita** | 325 (313-349) | 651 (651-659) | 428 (427-441) | 18 |
+| `--in-process-gpu` | 291 (287-316) | 618 (612-621) | 396 (396-403) | 17 |
+| `--renderer-process-limit=2` | 308 (291-317) | 585 (576-591) | 451 (442-466) | 14 |
+| i due insieme | 303 (266-310) | 553 (548-561) | 418 (416-422) | 12 |
+
+### Otto schede, pagine leggere
+
+Stessi siti e stessi processi, ma con un decimo degli oggetti JavaScript e 300 righe invece di 1500 (`--light`). Serve quando il PC non ha 1300 MB liberi.
+
+| Configurazione | Pagina vuota | 8 schede | Scaricate | Processi |
+| --- | --- | --- | --- | --- |
+| **Predefinita** | 323 (320-327) | 568 (567-569) | 436 (435-437) | 18 |
+| `--in-process-gpu` | 287 (281-288) | 541 (536-555) | 406 (404-410) | 17 |
+| `--renderer-process-limit=2` | 300 (294-306) | 494 (491-500) | 428 (423-434) | 13 |
+| `--renderer-process-limit=1` | 302 (299-302) | 490 (486-494) | 428 (421-429) | 13 |
+| `--in-process-gpu` e limite 2 | 270 (267-274) | 465 (463-470) | 397 (395-399) | 12 |
+| `--enable-low-end-device-mode` | 301 (296-304) | 549 (547-554) | 409 (374-412) | 16 |
+| rete nel processo principale (`NetworkServiceInProcess2`) | 307 (305-317) | 558 (550-563) | 423 (423-429) | 16 |
+
+Seconda serie, con la propria base:
+
+| Configurazione | Pagina vuota | 8 schede | Scaricate | Processi |
+| --- | --- | --- | --- | --- |
+| **Predefinita** | 321 (314-325) | 570 (557-575) | 433 (426-446) | 17 |
+| `--max-old-space-size=128` | 316 (313-323) | 566 (556-569) | 435 (428-437) | 18 |
+| `--max-old-space-size=256` | 325 (320-328) | 578 (574-580) | 440 (439-444) | 18 |
+| `--disable-gpu-compositing` | 248 (239-252) | 496 (493-508) | 329 (323-331) | 17 |
+
+Terza serie, con 20 secondi di attesa perché le schede si congelino:
+
+| Configurazione | Pagina vuota | 8 schede | Scaricate | Processi |
+| --- | --- | --- | --- | --- |
+| **Predefinita** | 327 (317-327) | 529 (489-539) | 394 (392-398) | 17 |
+| `MemoryPurgeOnFreeze` | 320 (318-325) | 539 (536-539) | 394 (390-397) | 17 |
+
+### Cache avanti/indietro
+
+Otto schede leggere, ognuna passa per tre siti (`--light --nav`). Alla fine il test torna indietro in una scheda e controlla che la pagina arrivi
+davvero dalla cache: è successo in tutti i giri con la cache attiva e in nessuno con la cache spenta.
+
+| Configurazione | 8 schede dopo la navigazione | Processi |
+| --- | --- | --- |
+| **Predefinita** (6 pagine per scheda) | 970 (963-1010) | 34 |
+| `BackForwardCacheSize:cache_size/1` | 766 (763-769) | 26 |
+| `--disable-features=BackForwardCache` | 509 (496-566) | 17 |
+
+La combinazione `--in-process-gpu --renderer-process-limit=2 --disable-features=BackForwardCache` è stata provata solo in una serie precedente, con meno RAM libera:
+472 MB (433-473), contro 515 (506-531) della sola cache spenta. Vale lo stesso no di `--in-process-gpu`.
+
+La base di quella serie, con circa 1100 MB liberi, è stata scartata: la controprova falliva perché Chromium aveva già svuotato la cache da solo. Sui PC in affanno
+il guadagno quindi è minore. Il dato viene da pagine nuove di siti diversi: sui siti veri molte pagine non sono ammesse alla cache.
+
+### Prove di tenuta
+
+Una pagina che alloca 300 MB nell'heap di V8, poi un crash del processo grafico provocato dal protocollo di debug (`--stress`).
+
+| Configurazione | Pagina da 300 MB | Dopo il crash della grafica |
+| --- | --- | --- |
+| Predefinita | funziona | il browser resta aperto, l'altra scheda risponde |
+| `--in-process-gpu` | non provata con lo script corretto | **si chiude tutto il browser** (2 prove su 2) |
+| `--max-old-space-size=256` | **la scheda muore** | il browser resta aperto |
+| `--max-old-space-size=128` | **la scheda muore** | il browser resta aperto |
+
+### Verdetto per flag
+
+| Flag | Verdetto | Perché |
+| --- | --- | --- |
+| `--in-process-gpu` | **no** | circa 35 MB in meno (la memoria della GPU si sposta nel processo principale), ma ogni crash del driver chiude il browser. Si perde anche la sandbox del processo GPU |
+| `--renderer-process-limit=1` o `=2` | **no come flag, sì come patch** | 65-80 MB in meno. I due valori sono equivalenti: con l'isolamento dei siti ogni sito tiene comunque il suo processo, quindi il limite unisce solo le schede dello stesso sito. Il prezzo è che un blocco le coinvolge tutte |
+| `--enable-low-end-device-mode` | no | circa 20 MB. Finge 512 MB di RAM: è pensato per Android e per i test e può cambiare altri comportamenti |
+| `--disable-features=BackForwardCache` | **no, meglio ridurla** | risparmio più alto di tutti navigando, ma «Indietro» ricarica sempre la pagina |
+| `BackForwardCacheSize:cache_size/1` | **sì, come patch** | circa 200 MB in meno navigando; l'ultima pagina resta istantanea |
+| `--max-old-space-size=128` o `256` | **no** | nessun risparmio misurabile e le pagine pesanti muoiono |
+| rete nel processo principale | no | circa 10 MB; un crash della rete chiude il browser |
+| `--disable-gpu-compositing` | **no** | 75 MB in meno, ma la composizione passa alla CPU: contro «GPU prima di tutto» |
+| `MemoryPurgeOnFreeze` | non dimostrato | nessuna differenza nel nostro test. La [proposta per Helium](https://github.com/imputnet/helium/pull/2750) dichiarava il 2-4% ed è stata chiusa senza essere accettata |
+| `TotalMemoryLimitMb` | da provare in VM | il codice la applica solo se arriva da una **policy** (`pref->IsManaged()`): scriverla nel profilo di prova non ha effetto, serve l'amministratore |
+
+Restano validi i limiti dei flag su Windows descritti sopra: contano solo per il primo processo, e i link non li passano. Per questo nessuno è stato
+messo nei collegamenti di CachyWin.
+
+## Toccare il sorgente: patch proposte per Helium
+
+Le patch stanno in `docs/helium-patches/`, nel formato della cartella `patches/` di Helium. **Stato: si applicano a Chromium 159.0.8154.112, anche dopo
+`infinite-tab-freezing`, che modifica uno degli stessi file. Non sono state compilate né provate in un browser.** I risparmi indicati vengono dai flag equivalenti o dallo scarico manuale.
+
+### 1. Scaricare le schede dopo 15 minuti: `memory-saver-fast-discard.patch`
+
+- **Dove**: `chrome/browser/performance_manager/policies/memory_saver_mode_policy.cc`, funzione `GetTimeBeforeDiscardForCurrentMode()`. I tempi sono **fissi
+  nel codice**: 6, 4 e 2 ore. La preferenza `time_before_discard_in_minutes` esiste ancora, ma questa funzione non la legge: cambiarla non serve.
+- **Cosa fa**: al livello massimo usa 15 minuti, regolabili con il nuovo parametro `MemorySaverFastDiscard:time_before_discard`.
+
+```diff
+     case MemorySaverModeAggressiveness::kAggressive:
++      if (base::FeatureList::IsEnabled(features::kMemorySaverFastDiscard)) {
++        return features::kMemorySaverFastDiscard_TimeBeforeDiscard.Get();
++      }
+       return base::Hours(2);
+```
+
+- **Effetto atteso**: lo stesso scarico misurato sopra, dopo 15 minuti invece di 2 ore.
+- **Protezioni che restano**: scheda attiva o visibile, fissata, con audio (e per un minuto dopo), picture-in-picture, PDF, moduli o testo modificati,
+  microfono, camera o schermo condivisi, USB e Bluetooth, DevTools aperti, permesso di notifica, titolo o icona aggiornati in secondo piano, siti esclusi
+  dall'utente.
+- **Rischi**: ricariche più frequenti, con dati di rete e possibile perdita dello stato delle applicazioni web che non lo salvano. Una scheda visitata più di
+  15 volte non viene mai scaricata, e una protetta allo scadere del tempo non viene ricontrollata finché non la si riapre: vale già oggi.
+- **Perché non 5 minuti**: è il tempo di una pausa breve, e le ricariche si noterebbero.
+
+### 2. Cache avanti/indietro più piccola: `back-forward-cache-size.patch`
+
+- **Dove**: `content/browser/back_forward_cache/back_forward_cache_impl.cc`, `kBackForwardCacheSizeCacheSize`: da 6 a **1** pagina per scheda.
+- **Effetto misurato** con il flag equivalente: 970 → 766 MB con otto schede appena usate.
+- **Rischio**: basso. Tornando indietro di due o più pagine, la pagina si ricarica.
+- La policy `BackForwardCacheEnabled` esiste solo per Android: su Windows non c'è una strada senza patch.
+
+### 3. Meno processi sui PC con 8 GB o meno: `renderer-limit-low-ram.patch`
+
+- **Dove**: `content/browser/renderer_host/render_process_host_impl.cc`, `GetMaxRendererProcessCount()`. Oggi il limite è metà della RAM divisa per 85 MB:
+  circa 45 processi con 8 GB, quindi non scatta mai. La patch lo porta a 4 fino a 8 GB di RAM.
+- **Effetto misurato** con i flag: 32-92 MB in meno con limite 4 (primo giro), 65-80 con limite 2.
+- **Rischio**: medio. Le schede dello stesso sito condividono blocchi e crash. L'isolamento fra siti diversi non cambia.
+
+### Cosa non patchare
+
+- **GPU nel processo principale**: per i motivi visti sopra. Chromium stesso prevede che il processo GPU possa cadere e riparte in modalità più
+  sicura; dentro il browser questa rete di protezione non c'è.
+- **Processi di servizio**: due in tutto, circa 20 MB. Quello di rete rende circa 10 MB; il gestore dei crash ne usa 2.
+- **Processo di riserva**: nel primo giro non dava un risparmio dimostrabile.
+
+### uBlock Origin: perché pesa all'avvio
+
+- **Primo avvio in assoluto**: scarica e compila 19 liste predefinite più quella dell'utente, da cui il picco di 465 MB. Il risultato viene salvato
+  («selfie») circa un minuto dopo (`selfieDelayInSeconds: 53`) e riusato agli avvii successivi. Se si chiude Helium prima, al prossimo avvio si ricompila.
+- **Avvii successivi**: legge il salvataggio e poi libera la memoria usata per caricarlo. Da qui la discesa da circa 320 a 250 MB in 40 secondi.
+- **Metà dei filtri viene da una sola lista**: senza `urlhaus-1` (siti che distribuiscono malware) i filtri passano da 291.287 a 138.458 e Helium
+  occupa **circa 50 MB in meno all'avvio e 27 a regime**.
+- **Perché non la togliamo**: Helium è compilato senza Safe Browsing (`safe_browsing_mode=0`), quindi quella lista è la protezione contro i siti di malware. Chi
+  vuole può spegnerla dal pannello di uBlock. Imporlo con una policy riscriverebbe a ogni avvio anche le scelte dell'utente.
+- **Correzione già in arrivo**: la [modifica 3296](https://github.com/imputnet/helium/pull/3296), accolta il 25/12/2026, evita di rileggere tutto l'archivio di uBlock
+  a ogni avvio. Gli autori dichiarano processo principale da 166 a 107 MB e uBlock pronto in 202 ms invece di 792. È **successiva alla 0.23.4.1** del 18/12. Nel nostro
+  profilo il processo principale parte già da circa 50 MB, quindi il guadagno qui potrebbe essere molto minore: da rimisurare.
+
+### Argomenti GN
+
+Nessuno riduce la RAM senza togliere funzioni. Compressione dei puntatori, sandbox di V8, build ufficiale, PGO e niente SwiftShader ci sono già. Spegnere
+la sandbox di V8 toglierebbe una difesa e da solo non è un risparmio dimostrato. Per il resto vale la tabella in «Slimium».
+
+## Quanto si può scendere
+
+| Situazione | Oggi | Con le tre patch (stima) |
+| --- | --- | --- |
+| Pagina vuota, a regime | circa 250 MB | circa 250: le patch non la toccano |
+| 8 schede ferme da 15 minuti | circa 650 MB, fino a 2 ore | circa 440, come lo scarico misurato |
+| 8 schede leggere durante la navigazione | circa 970 MB | circa 700-770 |
+
+Sotto i 200-220 MB a pagina vuota non si arriva senza rinunciare alla sicurezza della grafica o a uBlock.
+
+**Subito, senza build**: niente da aggiungere. Tenere Helium aggiornato (modifica 3296), chiudere o ibernare le schede dal menu contestuale.
+
+**Con le patch**, in ordine di convenienza: cache avanti/indietro, scarico a 15 minuti, limite dei processi. La strada consigliata è **proporle a Helium**, non mantenere un
+fork: i costi sono quelli in «Quanto costa una build propria», e le tre patch vanno riverificate a ogni versione di Chromium. Attenzione alle loro
+regole: serve prima una segnalazione approvata, e chi propone deve dichiarare di non aver fatto scrivere all'IA la maggior parte di una modifica non banale. Queste
+patch sono state scritte da un'IA: vanno usate come traccia, non inviate così. Una richiesta di limite di RAM regolabile
+([3140](https://github.com/imputnet/helium/issues/3140)) risulta chiusa.
+
+**Non vale la pena**: cambiare motore, Slimium per la RAM, V8 Lite, limiti all'heap, GPU nel processo principale.
+
+## Slimium
+
+*Slimium: Debloating the Chromium Browser with Feature Subsetting*, Qian, Koo, Oh, Kim, Lee, ACM CCS 2020.
+
+**Come funziona.** Divide Chromium in 164 funzioni e le collega al codice con analisi statica, dinamica ed euristica (somiglianza dei nomi e
+chiamate). Poi visita i siti scelti, registra il codice usato e sovrascrive il resto **nel binario** con istruzioni illegali.
+
+**Numeri del paper** (Chromium 77, Linux a 64 bit, solo ELF):
+
+- circa 110 MB di codice totale; 41,1 MB collegati a funzioni nella mappa iniziale, 44,9 dopo l'espansione;
+- in media **23,85 MB** rimossi (53,1% del codice delle funzioni, 21,7% del totale) e 94 CVE su 153 evitate (61,4%);
+- con tutti i 40 siti di prova insieme: 17,4 MB e 73 CVE;
+- circa 40 ore di lavoro manuale di un esperto per la mappa iniziale.
+
+**RAM: il paper non la misura.** Riporta dimensione del codice e CVE. Il codice di `chrome.dll` è mappato da file e condiviso fra i processi,
+mentre le nostre misure riguardano la memoria privata (heap di V8 e Blink, grafica). È un lavoro sulla **superficie d'attacco**. Se un sito usa
+una funzione rimossa, la pagina va in errore: adatto a un chiosco con pochi siti, non a un browser generico. Lo strumento non supporta
+Windows (PE) e la mappa va rifatta quando Chromium cambia.
+
+### Cosa si può replicare con gli argomenti GN
+
+| Argomento | Effetto | Verdetto |
+| --- | --- | --- |
+| `is_official_build`, PGO, `enable_swiftshader=false` | già in Helium | - |
+| `dcheck_always_on=false` | già così nelle build ufficiali | - |
+| `symbol_level=0` | simboli più piccoli, build più leggera | nessun effetto sulla RAM |
+| `enable_pdf=false` | toglie PDFium e l'anteprima di stampa | **perde** i PDF nel browser e l'anteprima di stampa |
+| `enable_widevine=false` | toglie il DRM | **perde** i servizi video protetti |
+| `v8_enable_lite_mode=true` | niente JIT né WebAssembly | **no**: siti molto più lenti o rotti |
+| `use_blink=false` | esiste per iOS | non dà un browser per Windows |
+| WebRTC | nessun argomento trovato in `features.gni` | richiederebbe patch; **perde** le videochiamate |
+| WebGPU, traduzione | patch o flag a runtime | guadagno in RAM non misurato |
+| NaCl, WebSQL | non risultano più nelle dipendenze e negli argomenti letti | niente da togliere |
+
+I dati del team V8 spiegano perché la modalità Lite non conviene: heap medio -22% rispetto a V8 7.1, ma gran parte di quel lavoro è già nel V8 normale
+(-18%). Senza JIT, Speedometer 2.0 è circa il 40% più lento e l'heap cala solo dell'1,7%. La compressione dei puntatori (heap fino a -43%,
+renderer fino a -20%) è già predefinita su x64 e ARM64.
+
+### Quanto costa una build propria
+
+- **Requisiti ufficiali Chromium**: 100 GB liberi e 8 GB di RAM come minimo, oltre 16 consigliati; per build veloci indica 20 o più core e 64 GB.
+- **Riferimento reale**: l'ultima build x64 pubblicata da Helium (18/12/2026) ha richiesto **57 minuti** su un runner Depot `windows-2025-64`.
+- **Il nostro Proxmox non è adatto**: i7-8565U (4 core, 8 thread), 15 GB di RAM senza swap e **25 GB liberi**. La compilazione incrociata da Linux è
+  supportata da Chromium, ma mancano disco e memoria. Un tempo di build su quella macchina non è stato misurato. Serve un PC o un server a noleggio
+  con almeno 16 core, 64 GB di RAM e 200 GB di SSD (stima nostra).
+- **Costo continuo**: ogni aggiornamento di sicurezza va ricompilato e distribuito da noi. Si perdono la firma di Helium, il suo canale di
+  aggiornamento e la firma VMP di Widevine, che nella loro build usa credenziali proprie.
+
+## Cambiare motore: V8 e Blink
+
+**Dentro Helium no, non senza riscrivere gran parte del browser.**
+
+**V8** non è un componente intercambiabile:
+
+- Blink dichiara le API web in quasi 2.000 file IDL (circa 5.000 attributi e 3.000 operazioni, dato di inizio 2022), da cui si genera codice C++ scritto per V8;
+- il DOM vive in **Oilpan**, il garbage collector ospitato *dentro* V8 dalla versione 9.4: oggetti JavaScript e C++ formano un unico heap. Un altro motore
+  dovrebbe sostituire anche la gestione della memoria di Blink;
+- da V8 dipendono anche estensioni, DevTools, WebAssembly, snapshot di avvio e sandbox di V8.
+
+JavaScriptCore e SpiderMonkey sono motori completi, ma hanno API e GC diversi. QuickJS e Hermes sono nati per l'integrazione in app e dispositivi:
+consumano poco, ma non sono pensati per reggere il web a queste prestazioni. Il precedente più vicino va nella direzione opposta: Microsoft,
+che aveva un proprio motore (Chakra), passando a Chromium ha adottato V8.
+
+**Blink** è ancora più centrale: layout, stile, pittura, compositor (`cc`), processi, Mojo, accessibilità, DevTools ed estensioni sono costruiti attorno. Toglierlo significa
+tenere la cornice della finestra e rifare il resto.
+
+### Alternative reali: cambiare browser
+
+| Motore | Stato a dicembre 2026 | Per CachyWin |
+| --- | --- | --- |
+| Gecko (Firefox) | maturo su Windows; GeckoView, la versione da integrare, è per Android | unica alternativa completa. **RAM non misurata**: nessuna promessa che usi meno |
+| WebKit | il port Windows è mantenuto (cairo, libcurl, solo 64 bit) | è un motore, non un browser pronto con estensioni |
+| Servo | versioni 0.x, in rapido sviluppo | non per l'uso quotidiano |
+| Ladybird | alpha dal 23/11/2026, solo macOS e Linux; il progetto avvisa che alcuni siti non vanno e non promette sicurezza | non esiste per Windows |
+
+**Verdetto:** la sostituzione del motore è un progetto di ricerca di anni, fuori da v47 e v48. Helium resta il browser di CachyWin.
+
+## Decisione per la v47
+
+- `CachyWin-AppConfig.ps1`: **invariato**. Le tre policy presenti sono quelle giuste e nessun'altra ha un beneficio dimostrato.
+- `helium-initial_preferences.json`: **invariato**. Provato su una copia di Helium 0.23.4.1 con profilo nuovo: tutte le **13 preferenze** vengono applicate.
+- Nessun collegamento o associazione modificati. Nessuna nuova voce in Orbit, perché non ci sono nuove policy.
+- Nuovo `scripts/bench-helium-ram.mjs`, per ripetere le misure a ogni aggiornamento di Helium. Non va nella ISO.
+
+## Piano
+
+**v47, in VM (da fare):**
+
+- [ ] con le policy applicate, `helium://policy` mostra le tre voci senza errori;
+- [ ] provare `TotalMemoryLimitMb` a metà della RAM fisica (minimo 2048) su VM da 4 e 8 GB: schede ricaricate, CPU a riposo, video in secondo piano. Da
+      adottare solo se aiuta sui PC con poca RAM senza ricariche fastidiose. In quel caso aggiungere anche il controllo in Orbit e nell'E2E;
+- [ ] misurare il primo avvio: il picco di uBlock (465 MB) coincide con il primo uso di un PC da 4 GB.
+
+**v48, solo se conviene:**
+
+- [ ] rimisurare con la prima versione di Helium che contiene la modifica 3296;
+- [ ] segnalare a Helium la misura sulla cache avanti/indietro e il tempo di scarico fisso, prima di proporre codice;
+- [ ] se si trova una macchina adatta, una build con le tre patch e le stesse misure;
+- [ ] confronto con siti veri, Helium contro Firefox, con lo stesso metodo;
+- [ ] una build propria parte solo se una prova con argomenti GN mostra **almeno il 10%** di memoria privata in meno senza perdere PDF, video, DRM o
+      videochiamate. Con i dati di oggi non è atteso;
+- [ ] più utile: proporre a Helium le modifiche che servono, invece di mantenere un fork.
+
+## Ripetere le misure
+
+```
+node scripts/bench-helium-ram.mjs                              # tutte le varianti, 3 giri
+node scripts/bench-helium-ram.mjs --reps 1 --only base,limit4  # prova rapida
+```
+
+Altre opzioni: `--light` (pagine piccole, bastano 750 MB liberi), `--nav` (cache avanti/indietro), `--empty-only --idle 40` (pagina vuota a regime),
+`--stress` (prove di tenuta). Lo script aspetta che ci sia abbastanza RAM e scarta i giri in cui scende sotto 250 MB. Con `--nav` valgono solo i giri della
+base con «dalla cache 1».
+
+La prima volta prepara il profilo di prova in 3 minuti e serve la rete, perché uBlock scarichi le liste. Con `--warm <cartella>` lo si riusa; altrimenti viene cancellato alla fine.
+
+## Fonti
+
+- Helium: [imputnet/helium](https://github.com/imputnet/helium), [imputnet/helium-windows](https://github.com/imputnet/helium-windows) (patch, `flags.gn`, tempi delle build in Actions)
+- Chromium a 159.0.8154.112: [definizioni delle policy](https://github.com/chromium/chromium/tree/159.0.8154.112/components/policy/resources/templates/policy_definitions/Miscellaneous),
+  `memory_saver_mode_policy.cc`, `enterprise_memory_limit_evaluator.cc`, `render_process_host_impl.cc`, `discard_eligibility_policy.cc`
+- [Modello dei processi e isolamento dei siti](https://chromium.googlesource.com/chromium/src/+/HEAD/docs/process_model_and_site_isolation.md)
+- [Build su Windows](https://chromium.googlesource.com/chromium/src/+/HEAD/docs/windows_build_instructions.md), [compilazione incrociata](https://chromium.googlesource.com/chromium/src/+/main/docs/win_cross.md)
+- Chromium a 159.0.8154.112 per il secondo giro: `memory_saver_mode_policy.cc`, `back_forward_cache_impl.cc`, `gpu_process_host.cc`, `network_service_util_internal.cc`,
+  `enterprise_memory_limit_pref_observer.cc`, [ripiego del processo GPU](https://chromium.googlesource.com/chromium/src/+/main/content/browser/gpu/fallback.md),
+  [servizio di rete](https://chromium.googlesource.com/chromium/src/+/HEAD/services/network/README.md)
+- uBlock di Helium: [imputnet/uBlock 1.77.4-5](https://github.com/imputnet/uBlock/releases/tag/1.77.4-5) (`js/storage.js`, `js/background.js`, `assets/assets.json`)
+- Slimium: [paper](https://gts3.org/assets/papers/2020/qian:slimium.pdf), DOI 10.1145/3372297.3417866
+- V8: [Oilpan come libreria](https://v8.dev/blog/oilpan-library), [GC per C++](https://v8.dev/blog/high-performance-cpp-gc), [V8 Lite](https://v8.dev/blog/v8-lite), [senza JIT](https://v8.dev/blog/jitless),
+  [compressione dei puntatori](https://v8.dev/blog/pointer-compression)
+- [Compilatore IDL di Blink](https://chromium.googlesource.com/chromium/src/+/master/third_party/blink/renderer/bindings/IDLCompiler.md)
+- Edge passa a V8 e Blink: [The Register, 2018](https://www.theregister.com/2018/12/06/microsoft_edge_chromium/)
+- [Ladybird alpha](https://ladybird.org/posts/alpha/), [Servo](https://en.wikipedia.org/wiki/Servo_(software)), [port Windows di WebKit](https://docs.webkit.org/Ports/WindowsPort.html),
+  [GeckoView](https://firefox-source-docs.mozilla.org/mobile/android/geckoview/index.html)

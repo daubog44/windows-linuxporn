@@ -236,17 +236,19 @@ impl Orbit {
         for c in &g.cards {
             v.push(self.row(c.name.clone(), format!("Driver {} del {}. Identificativo {}.", c.driver, c.date, c.pci), if c.basic { vec![self.badge("Driver generico", p.warn)] } else { vec![] }));
         }
-        let mut b = vec![self.job("gpu-site", "Sito del produttore", false, "Apro il sito...", cx, || tools::gpu_script(&["-OpenDriver"])), self.job("gpu-find", "Cerca", false, "Cerco in Windows Update, può volerci un minuto...", cx, || tools::gpu_script(&["-FindDriver"]))];
+        v.push(self.row("Driver più recente", "I driver video arrivano da Windows Update. Per tornare al precedente: Gestione dispositivi, Ripristina driver. Il sito del produttore ha a volte versioni più nuove.", vec![
+            self.job("gpu-wu", "Apri Windows Update", true, "Apro Windows Update...", cx, || tools::open("ms-settings:windowsupdate")),
+            self.job("gpu-site", "Sito del produttore", false, "Apro il sito...", cx, || tools::gpu_script(&["-OpenDriver"])),
+        ]));
+        let d = &self.drivers;
+        let (t, c) = if d.at.is_empty() { ("Mai controllato", p.muted) } else if !d.network_missing.is_empty() { ("Rete senza driver", p.bad) } else if !d.problem_devices.is_empty() || d.failed > 0 { ("Da controllare", p.warn) } else { ("In regola", p.ok) };
+        let mut b = vec![self.badge(t, c)];
         if admin {
-            b.push(self.danger("gpu-inst", "Installa", "Faccio un backup e installo il driver...", cx, || tools::gpu_script(&["-InstallDriver"])));
+            b.push(self.job("drv-check", "Ricontrolla", false, "Controllo i dispositivi...", cx, tools::drivers_script));
         }
-        v.push(self.row("Driver più recente", "CachyWin non cambia i driver da solo. Windows Update ha versioni provate, il sito del produttore (OEM HP sui PC HP) quelle più nuove. Prima di installare fa sempre un backup.", b));
-        if admin {
-            v.push(self.row("Backup e ripristino dei driver", "Il backup copia i driver attuali (pnputil /export-driver); il ripristino rimuove l'ultimo driver video installato e Windows torna al precedente.", vec![
-                self.job("gpu-bk", "Backup driver", false, "Esporto i driver attuali...", cx, || tools::gpu_script(&["-BackupDrivers"])),
-                self.danger("gpu-roll", "Ripristina il precedente", "Faccio un backup e rimuovo l'ultimo driver video...", cx, || tools::gpu_script(&["-RollbackDriver"])),
-            ]));
-        }
+        v.push(self.row("Dispositivi senza driver", if d.at.is_empty() { "Nessun controllo ancora.".to_string() } else if d.problem_devices.is_empty() { "Nessuno: ogni dispositivo ha il suo driver.".to_string() } else {
+            d.problem_devices.iter().map(|x| format!("{} (codice {}, {})", if x.name.is_empty() { "Dispositivo sconosciuto" } else { &x.name }, x.code, x.hardware_id)).collect::<Vec<_>>().join("; ")
+        }, b));
         v.push(self.row("Ripiego software", "Mesa lavapipe fa funzionare Vulkan con il processore: lento, ma utile nelle macchine virtuali. Automatico lo accende solo se nessuna scheda ha Vulkan.", vec![
             self.choice("gpu-fb", &[("auto", "Automatico"), ("on", "Attivo"), ("off", "Spento")], if g.fallback_mode.is_empty() { "auto" } else { &g.fallback_mode }, cx, |s, v, cx| s.run("Un attimo...", cx, move || tools::gpu_script(&["-Fallback", v]))),
         ]));

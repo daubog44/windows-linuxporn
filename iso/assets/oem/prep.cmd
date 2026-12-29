@@ -8,6 +8,18 @@ echo %DATE% %TIME% prep.cmd start > %LOG%
 copy /b X:\sources\oem\tpl_1.part+X:\Windows\Temp\d.txt+X:\sources\oem\tpl_2.part+X:\Windows\Temp\p.txt+X:\sources\oem\tpl_3.part X:\Windows\Temp\unattend.xml >nul
 echo %DATE% %TIME% default 0/3 written >> %LOG%
 
+rem v47: driver di archiviazione per WinPE [Intel VMD]. Senza, sui portatili Intel recenti nessun disco e' visibile.
+rem Un errore qui non ferma il setup: senza quel controller il driver semplicemente non serve.
+if exist X:\drivers (
+  for /r X:\drivers %%F in (*.inf) do (
+    drvload "%%F" >> %LOG% 2>&1
+    echo drvload %%~nxF rc=!ERRORLEVEL! >> %LOG%
+  )
+  echo rescan > X:\Windows\Temp\rs.txt
+  diskpart /s X:\Windows\Temp\rs.txt >> %LOG% 2>&1
+  ping -n 4 127.0.0.1 >nul
+)
+
 echo list volume > X:\Windows\Temp\lv.txt
 diskpart /s X:\Windows\Temp\lv.txt > X:\Windows\Temp\vols.txt
 

@@ -85,3 +85,8 @@ come punto di partenza (nessun hash inventato).
 
 `aria2c.exe` (incluso, vedi `docs/UPDATES.md`) accelera i download dell'updater di Orbit e di
 `scripts/download-release.sh`. Scoop può usare aria2 (`scoop config aria2-enabled true`) se lo si desidera.
+
+## Browser
+
+Il browser incluso è **Helium**, installato per utente. Le policy di CachyWin stanno in `HKLM\SOFTWARE\Policies\Helium`. Scelte, misure della
+RAM e alternative esaminate: [BROWSER.md](BROWSER.md).
