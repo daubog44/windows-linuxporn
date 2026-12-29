@@ -3,12 +3,14 @@
 Documentazione tecnica completa delle modifiche, degli script, delle chiavi di registro e dei benchmark verificati end-to-end in ambiente Proxmox/KVM (VM `9002`, installazione 100% offline con `link_down=1` e zero interazioni manuali).
 
 ---
-## v46 (in sviluppo) — Heronite, barra Smooth con pin, desktop pulito, SystemSlim, Orbit senza Game Mode
+## v46 (2026-12-29) — Heronite, barra Smooth con pin, desktop pulito, SystemSlim, Orbit senza Game Mode
 
-Sviluppo in corso (p30) sul ramo `v46`. Regole: nessuna app opzionale/fallback/doppione (ogni app
+Rilasciato il 2026-12-29 (p30) dal ramo `v46`. Regole: nessuna app opzionale/fallback/doppione (ogni app
 nominata è inclusa, predefinita, usata); nessun antivirus di terze parti (Bitdefender non esiste); nessun
 riferimento a «Game Mode» (è solo un'ottimizzazione statica sempre attiva); RAM a riposo < 1 GB; Spooler
-attivo (Automatic Delayed Start), SysMain e Memory Compression invariati; ISO universale. Punti completati finora:
+attivo (Automatic Delayed Start), SysMain e Memory Compression invariati; ISO universale. **Tre immagini**
+(raw USB, ISO9660, netinstall) costruite e validate con installazione 100% offline su VM 9002, **entrambe le
+E2E PASS (FAILS=0)**; su GitHub è pubblicata solo la netinstall (`CachyWin-v46-net.iso`). Tag `v46`. Punti:
 
 - **SystemSlim** (`iso/assets/windows/CachyWin-SystemSlim.ps1`, `docs/SYSTEM_SLIM.md`): Reserved Storage off
   (`DISM /Set-ReservedStorageState /State:Disabled`, ~7 GB su C:, 0 MB RAM), UI native ridondanti nascoste
