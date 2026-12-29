@@ -92,7 +92,8 @@ jobs:
         run: |
           set -e
           # Exclude VCS and the workflow/doc files that legitimately name the patterns.
-          if git grep -nE '(ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{22,}|ANTHROPIC_API_KEY\s*=\s*["'"'"']?sk-ant|-----BEGIN [A-Z ]*PRIVATE KEY-----)' \
+          # -I: skip binary files (secret patterns are text; binaries like bin/aria2c.exe only match by chance).
+          if git grep -nIE '(ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{22,}|ANTHROPIC_API_KEY\s*=\s*["'"'"']?sk-ant|-----BEGIN [A-Z ]*PRIVATE KEY-----)' \
                -- . ':(exclude).github/workflows/*' ':(exclude).github/scripts/*' > /tmp/hits 2>/dev/null; then
             echo "::error::possible secret found:"; cat /tmp/hits; exit 1
           fi

@@ -96,6 +96,9 @@ E2E PASS (FAILS=0)**; su GitHub è pubblicata solo la netinstall (`CachyWin-v46-
   solo di supporto e di default **solo-controllo** (auto-apply opt-in). Fix corretto rinviato: bump di
   `payloadVersion`, rigenerazione di `components.json` e **rebuild + nuova E2E** così che il `components.json`
   nell'immagine combaci col canale (v47). Nessun dato errato pubblicato.
+- **Fix CI (secret scan)**: `.github/workflows/ci.yml` usa `git grep -nIE` (aggiunto `-I`) così da **saltare i file
+  binari**. Da v45 il binario legittimo `iso/assets/windows/bin/aria2c.exe` faceva match casuale sui pattern e la CI
+  falliva a ogni push su `main` (falso positivo: i pattern dei segreti sono testuali). Nessun segreto reale nel repo.
 - **Rinviato a v47 (documentato, non fatto in v46)**: integrazione Camera/Orologio/Registratore; shim COM WezTerm
   (`cachywin-console-handoff`); porting Rust-first del runtime; extra Tiny11; tagli System32/lingue. Entrambe le E2E
   sono verdi senza questi: si rilascia v46 stabile e si riprendono in v47.
