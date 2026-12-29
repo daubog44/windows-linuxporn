@@ -6,7 +6,27 @@ Obiettivo: **chiudere la v46** con una ISO verificata, installabile su PC fisico
 
 Legenda: [x] fatto e committato sul branch `v46` - [ ] da fare - [~] da verificare in E2E v46
 
-## STATO ORA (p30, 2026-12-29, commit `e89abc8`)
+## STATO ORA (p30, 2026-12-29) — **v46 RILASCIATA**
+
+**v46 rilasciata.** Tag `v46` su `main` (origin Proxmox e GitHub). Entrambe le E2E su VM 9002 (100% offline) PASS, `FAILS=0`.
+
+- **Tag/commit**: tag annotato `v46` → `8fba0e9` su `origin/main` (Proxmox); `main` GitHub (lineage orfano senza
+  `wsl.msi`) → `66c499e`, tag GitHub `v46` → `66c499e`. Ulteriori commit housekeeping su `main`: `0484e47` (trim
+  v43/v44 + URL IA nel manifest) e il commit di questo aggiornamento docs.
+- **Release GitHub** (solo netinstall): <https://github.com/daubog44/windows-linuxporn/releases/tag/v46> —
+  `CachyWin-v46-net.iso` (`bc8ee240…`, 841 216 000 B) + `SHA256SUMS.txt` + `download-release.sh` + (dall'Action
+  `release.yml`) `manifest.json`, `SHA256SUMS.manifest.txt`, 3 screenshot. Corpo note = sezione CHANGELOG v46.
+- **Mirror netinstall globale**: release `netinstall-v46` — 397 asset (390 parti blob content-addressed + manifest
+  firmato Ed25519 schema-1/2, `netinstall.pub`, `_v46_net.iso`, `_v46_net_usb.img`). Self-test publish OK.
+- **Mirror LAN v46**: `http://192.168.0.200:8099/v46` attivo (manifest `f88aef01…`, 427 file / 6 793 655 265 B).
+- **`components.json`**: `update-publish.sh index --check` = EXIT 0 (coerente).
+- **`updates-stable`**: NON ripubblicato (non coerente: `payloadVersion` fermo a 0.44.2 mentre scripts/appconfig/
+  appstore-catalog hanno contenuto nuovo → collisione versione/hash). Vedi CHANGELOG v46; fix (bump payloadVersion +
+  rebuild + E2E) rinviato a v47. OTA comunque solo-controllo di default.
+- **Trim v43/v44**: Release GitHub ridotte a sola-netinstall (rimossi i 9+9 `*.iso.part-*`) DOPO aver verificato che
+  Internet Archive conserva la ISO completa con **SHA-256 identico al manifest** (v43 `612cd789…`, v44 `aa9178c2…`,
+  dimensioni esatte). `SHA256SUMS.txt` ripulito, URL IA aggiunti al manifest. Nessun dato perso.
+- **VM 9002**: spenta/libera. **PC fisico HP 255 G8**: test rinviato come post-rilascio (`docs/PHYSICAL_PC_TEST.md`).
 
 **v46 pronta al rilascio: entrambe le E2E su VM 9002 (100% offline) sono PASS, `FAILS=0`.**
 
@@ -27,8 +47,8 @@ Legenda: [x] fatto e committato sul branch `v46` - [ ] da fare - [~] da verifica
 - **Rinviato a v47 (documentato, non fatto)**: integrazione Camera/Orologio/Registratore (pacchetti scaricati e
   verificati, `docs/STORE.md`); shim COM WezTerm; porting Rust-first del runtime; extra Tiny11; tagli System32/lingue.
   Entrambe le E2E sono verdi senza questi: si rilascia v46 stabile.
-- **Restano (release)**: merge `v46`→`main`, tag `v46`, push origin+GitHub (solo netinstall), `netinstall-publish-gh.sh v46`,
-  eventuale trim release GitHub v43/v44 a sola-netinstall (solo se archive.org completo), test su PC fisico HP 255 G8.
+- **Restano (post-rilascio)**: test su PC fisico HP 255 G8 (`docs/PHYSICAL_PC_TEST.md`); in v47, bump `payloadVersion`
+  + rebuild + E2E per riallineare `updates-stable`; voci «Rinviato a v47» qui sopra.
 
 ## 0. Rilascio e immagini
 - [ ] v45 chiusa da p29 (tag v45, E2E raw/iso/net, manifest); poi mergiare `v46` in `main`

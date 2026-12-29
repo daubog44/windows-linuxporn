@@ -513,7 +513,9 @@
       "iso": {
         "sha256": "612cd789601fd615de30f88d7491ec464a6f4e67eb5387b43589ce96db11b108",
         "file": "/var/lib/vz/template/iso/_v43.iso",
-        "size": 17582176256
+        "size": 17582176256,
+        "url": "https://archive.org/download/cachywin-v43/_v43.iso",
+        "archive": "archive.org/details/cachywin-v43"
       },
       "usbImg": {
         "sha256": "20eff362e3916013da9dd6208d33589a5b4cac8cbd5b74ffbba9fe437f18d521",
@@ -545,7 +547,8 @@
         "updater": "task CachyWin-UpdateCheck presente, RC=0, indice 9 componenti, stato scritto; 404 atteso (nessuna release GitHub updates-stable pubblicata: credenziali assenti)",
         "desktopIcons": "MISSING=[] BACKREST=0",
         "e2e": "clean offline install VM 9002 su _v43.iso, E2E_RESULT=PASS (FAILS=0), verify DevUser 79/0/0, session shell/catalog(24)/v43 dev tools/upscayl/updater/desktop ok, commit 9696ad8"
-      }
+      },
+      "isoNote": "ISO9660 completa su Internet Archive (non piu su GitHub dalla v46: trim a sola netinstall). SHA-256 verificato contro la copia IA (612cd789601f...)."
     },
     {
       "version": "v43",
@@ -635,7 +638,9 @@
       "iso": {
         "sha256": "aa9178c2dee9068d5f77783ba5da11f8c9d70fe923a1b142e70fd035be7031f2",
         "file": "/var/lib/vz/template/iso/_v44.iso",
-        "size": 17571004416
+        "size": 17571004416,
+        "url": "https://archive.org/download/cachywin-v44/_v44.iso",
+        "archive": "archive.org/details/cachywin-v44"
       },
       "usbImg": {
         "sha256": "faad8c918a5e6bf6c99e53a958c0963e8d1bfda0faa783bfc242c70ead772504",
@@ -677,7 +682,8 @@
         "docs/GPU_VULKAN.md",
         "docs/BASELINE_VS_STANDARD.md",
         "docs/NETINSTALL.md"
-      ]
+      ],
+      "isoNote": "ISO9660 completa su Internet Archive (non piu su GitHub dalla v46: trim a sola netinstall). SHA-256 verificato contro la copia IA (aa9178c2dee9...)."
     },
     {
       "version": "v44",

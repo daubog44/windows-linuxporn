@@ -81,6 +81,21 @@ E2E PASS (FAILS=0)**; su GitHub è pubblicata solo la netinstall (`CachyWin-v46-
 - **Release GitHub = solo netinstall** (`scripts/github-release.sh`, default `ORDER=(net)`): nella Release della
   versione vanno solo `CachyWin-v46-net.iso` + `SHA256SUMS.txt` + `download-release.sh`; raw `.img` e ISO9660
   completi restano fuori da GitHub (Internet Archive) e in `releases/manifest.json`.
+- **Trim delle Release GitHub v43/v44 a sola netinstall**: rimossi gli asset `CachyWin-v4{3,4}.iso.part-*`
+  (ISO9660 completa ~17,6 GB, 9 parti ciascuna) dalle Release GitHub v43 e v44, dopo aver **verificato** che
+  Internet Archive ne conserva la copia completa con **SHA-256 identico al manifest** (v43 `612cd789…`, v44
+  `aa9178c2…`; dimensioni esatte). `SHA256SUMS.txt` delle due Release ripulito dalle righe `part-*` (restano
+  la riga dell'ISO intera e della netinstall); aggiunti al `releases/manifest.json` gli URL Internet Archive
+  della ISO completa (`archive.org/download/cachywin-v4{3,4}/…`). Nessun dato perso: la netinstall resta su
+  GitHub, la ISO completa su Internet Archive.
+- **Canale `updates-stable` NON ripubblicato in v46 (per coerenza)**: il canale OTA è fermo ai componenti
+  v44 (0.44.2) — anche v45 non l'aveva ripubblicato. In v46 `orbit`/`cachywin-control` salgono a 0.46.0 (bump
+  da `Cargo.toml`), ma i componenti versionati da `payloadVersion` (scripts, appconfig, appstore-catalog con
+  contenuto cambiato in v45/v46) restano **0.44.2**: ripubblicare ora creerebbe asset con **stessa versione ma
+  hash diverso** (collisione), quindi **non coerente**. La ISO/netinstall v46 restano complete; il canale OTA è
+  solo di supporto e di default **solo-controllo** (auto-apply opt-in). Fix corretto rinviato: bump di
+  `payloadVersion`, rigenerazione di `components.json` e **rebuild + nuova E2E** così che il `components.json`
+  nell'immagine combaci col canale (v47). Nessun dato errato pubblicato.
 - **Rinviato a v47 (documentato, non fatto in v46)**: integrazione Camera/Orologio/Registratore; shim COM WezTerm
   (`cachywin-console-handoff`); porting Rust-first del runtime; extra Tiny11; tagli System32/lingue. Entrambe le E2E
   sono verdi senza questi: si rilascia v46 stabile e si riprendono in v47.
