@@ -170,7 +170,7 @@ keybindings:
     bindings: ['alt+enter']
   - commands: ['shell-exec rustyfiles']
     bindings: ['alt+e']
-  - commands: ['shell-exec chrome']
+  - commands: ['shell-exec cachywin-helium']
     bindings: ['alt+b']
   - commands: ['shell-exec notepad']
     bindings: ['alt+n']

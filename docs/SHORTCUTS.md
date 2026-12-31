@@ -62,7 +62,7 @@ Le combinazioni di GlazeWM si cambiano in `%USERPROFILE%\.glzr\glazewm\config.ya
 | --- | --- |
 | Alt+Invio | Terminale WezTerm |
 | Alt+E | RustyFiles |
-| Alt+B | Browser Helium |
+| Alt+B | Browser Helium (con i flag per la memoria, `cachywin-helium.exe`) |
 | Alt+N | Blocco note |
 | Alt+C | Orbit |
 

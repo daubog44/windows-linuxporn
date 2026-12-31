@@ -21,11 +21,15 @@ const arg = (n, d) => { const i = process.argv.indexOf(n); return i > 0 ? proces
 const reps = Number(arg('--reps', 3));
 const only = arg('--only', '').split(',').filter(Boolean);
 const out = arg('--out', '');
+const ext = path.resolve(arg('--ext', path.join(import.meta.dirname, '../iso/assets/windows/appconfig/helium-tab-sleeper')));
 const settle = Number(arg('--settle', 3500));
 const exe = arg('--exe', path.join(process.env.LOCALAPPDATA, 'imput', 'Helium', 'Application', 'chrome.exe'));
 
 const VARIANTS = {
   base: [],
+  // v48: cio' che aggiunge cachywin-helium.exe (docs/BROWSER.md). sleeper: solo il costo dell'estensione, lo scarico ha test-helium.mjs
+  sleeper: [`--load-extension=${ext}`],
+  cachywin: ['--enable-features=BackForwardCacheSize:cache_size/1', '--renderer-process-limit=4', `--load-extension=${ext}`],
   limit4: ['--renderer-process-limit=4'],
   perSite: ['--process-per-site'],
   noCast: ['--media-router=0'],

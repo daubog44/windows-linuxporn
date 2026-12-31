@@ -2,21 +2,21 @@
  "components": [
   {
    "id": "orbit",
-   "version": "0.47.0",
+   "version": "0.48.0",
    "files": [
     {
      "path": "orbit.exe",
-     "sha256": "7ebe4165beb19c57d5b9e24fdf6d8c0024db746fdbeae7ba82fec86a0176859e"
+     "sha256": "bf08a6004f1581e75bfc9dc53208e684f85bd845628ded4795caf242f77969ff"
     }
    ]
   },
   {
    "id": "cachywin-control",
-   "version": "0.47.0",
+   "version": "0.48.0",
    "files": [
     {
      "path": "cachywin-control.exe",
-     "sha256": "7ebe4165beb19c57d5b9e24fdf6d8c0024db746fdbeae7ba82fec86a0176859e"
+     "sha256": "bf08a6004f1581e75bfc9dc53208e684f85bd845628ded4795caf242f77969ff"
     }
    ]
   },
@@ -41,12 +41,22 @@
    ]
   },
   {
+   "id": "cachywin-helium",
+   "version": "0.1.0",
+   "files": [
+    {
+     "path": "cachywin-helium.exe",
+     "sha256": "1c98174af97466bad02c3193530e109613350df6a7c3e8847649c806e9e15e7f"
+    }
+   ]
+  },
+  {
    "id": "scripts",
-   "version": "0.47.0",
+   "version": "0.48.0",
    "files": [
     {
      "path": "CachyWin-AppConfig.ps1",
-     "sha256": "953354b66463ba497ac8eafba7838dcda9e22f409ec664f1b57fd418a56b0645"
+     "sha256": "b72d1a0ecbb7c9a3e0d0b02997a962ccca8078ea49dc2fb3311c24a587f0873f"
     },
     {
      "path": "CachyWin-AppStore.ps1",
@@ -70,7 +80,7 @@
     },
     {
      "path": "CachyWin-FileAssoc.ps1",
-     "sha256": "903c1739902b64367a7c67867d2fb10f25135feec6590479d25dd2caf83c8630"
+     "sha256": "cf9eba87743741a79b65e8e351f8bbeba6f3c57271f7cb2515ce7518fc89ca1d"
     },
     {
      "path": "CachyWin-Firewall.ps1",
@@ -81,12 +91,16 @@
      "sha256": "63d3894dabd16d3ed4d50b843b5e9845df84f7a951ccc0830380449bf17c5c99"
     },
     {
+     "path": "CachyWin-Helium.ps1",
+     "sha256": "4b4998bfb0e2ec9dd0fd563bf27737af80ab40385d0fcf77e3674cd9d6248485"
+    },
+    {
      "path": "CachyWin-Maintenance.ps1",
      "sha256": "2204a7191472cab842b19bbdfcb627e285c99d5b594475e52a89988967ad05e7"
     },
     {
      "path": "CachyWin-MemoryProfile.ps1",
-     "sha256": "8e7549058cc6281f370b56da592fa08cf0530013075b91ee8a4cd45e3a124523"
+     "sha256": "6456fcbdd121b98f2b6178d6e2cf3d0be17547df9d8bde2a6ace4a4f82b85a7b"
     },
     {
      "path": "CachyWin-Scoop.ps1",
@@ -98,7 +112,7 @@
     },
     {
      "path": "CachyWin-Smooth.ps1",
-     "sha256": "e3a91d61301ffe78b3bb32bc49d5719f16630f9f85814ee172b754fdf2739cb3"
+     "sha256": "cbfbe55d2472f9c7ddff393dcf0a177a86fdaaaf89b929ee63bc5464f230b219"
     },
     {
      "path": "CachyWin-System32Audit.ps1",
@@ -164,7 +178,7 @@
   },
   {
    "id": "appconfig",
-   "version": "0.47.0",
+   "version": "0.48.0",
    "files": [
     {
      "path": "appconfig\\claude\\CLAUDE.md",
@@ -260,11 +274,23 @@
     },
     {
      "path": "appconfig\\glazewm-config.yaml",
-     "sha256": "e79ea88435189032e69bfe94002933efad988f0b7ad491311d32e220b8991532"
+     "sha256": "121dd08eae7f82591dd3964b6d61ff7d035e2732d58c50d031f89bfd7caa77c7"
+    },
+    {
+     "path": "appconfig\\helium-channel.json",
+     "sha256": "f6a3f68cbe76db6f598c520a7e1a66941446d97f19035fac36c277752ce45bd3"
     },
     {
      "path": "appconfig\\helium-initial_preferences.json",
      "sha256": "b47a496e866685116dd86030a993a688c4a7c8dc2432011cdef7f4a4f174d0ef"
+    },
+    {
+     "path": "appconfig\\helium-tab-sleeper\\manifest.json",
+     "sha256": "4c982a66987644f236d007d0feeb4484ab2d3adfc1d665c6b2a1b5adfbc49b64"
+    },
+    {
+     "path": "appconfig\\helium-tab-sleeper\\sleeper.js",
+     "sha256": "539ae194360d696b30c8815fdfec514c1caa44bfa36f3be5160e36b6db41bd12"
     },
     {
      "path": "appconfig\\notes\\.obsidian\\app.json",
@@ -358,7 +384,7 @@
   },
   {
    "id": "themes",
-   "version": "0.47.0",
+   "version": "0.48.0",
    "files": [
     {
      "path": "themes\\aurora.json",
@@ -460,7 +486,7 @@
   },
   {
    "id": "policy",
-   "version": "0.47.0",
+   "version": "0.48.0",
    "files": [
     {
      "path": "cachywin_lgpo.txt",
@@ -470,7 +496,7 @@
   },
   {
    "id": "appstore-catalog",
-   "version": "0.47.0",
+   "version": "0.48.0",
    "files": [
     {
      "path": "appstore-catalog.json",

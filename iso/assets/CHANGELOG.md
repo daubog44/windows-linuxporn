@@ -3,6 +3,46 @@
 Documentazione tecnica completa delle modifiche, degli script, delle chiavi di registro e dei benchmark verificati end-to-end in ambiente Proxmox/KVM (VM `9002`, installazione 100% offline con `link_down=1` e zero interazioni manuali).
 
 ---
+## v48 (2026-12-31) — RAM a riposo misurata, traccia Intel RST spenta, Helium leggero
+
+Due filoni uniti nel ramo `v48`: misura reale della RAM a riposo con taglio Intel RST, e Helium con meno RAM e canale di
+aggiornamento. Orbit **0.48.0**. Piano: `docs/V48_PLAN.md`.
+
+Rilasciato il 2026-12-31 dal ramo `v48`. Tre immagini (raw USB, ISO9660, netinstall) validate con installazione 100% offline
+su VM 9002: **E2E raw e netinstall PASS (FAILS=0)**, LicenseStatus=1, RAM a riposo **841 MB** con la sonda nativa (mediana
+a 5 minuti su 3 avvii; 851 MB la v47), convergenza 3287 s (raw) / 3001 s (net). Su GitHub e' pubblicata solo la netinstall
+(`CachyWin-v48-net.iso`). Tag `v48`. Orbit **0.48.0** (`6915435d`). Immagini (dettagli in `releases/manifest.json`):
+`_v48.iso` 7.636.645.888 B `f6ac296b`, `_v48.img` 8.067.743.744 B `a6a26322`, `_v48_net.iso` 843.053.056 B `cb50d3bd`.
+
+### RAM a riposo e traccia Intel RST
+
+- **Misura corretta**: i 932 MB della v47 comprendevano la sonda (`WmiPrvSE` + `powershell`). Con la sonda nativa la v47 usa **851 MB**
+  a 5 minuti dall'avvio, desktop aperto (VM 9002 da 4 GB, mediana di 3 avvii).
+- **`CachyWin-MemoryProfile.ps1` 48.0**: spegne la sessione di traccia `IntelRST`, che il driver Intel VMD della v47 avviava su ogni PC.
+  Pool non paginato 118 -> 108 MB, RAM usata 851 -> **841 MB**. Il driver VMD resta. Non provato su un PC con VMD.
+- **`control/cachywin-memprobe`** (nuovo, Rust, non e' nella ISO) e **`scripts/ram-probe.sh`**: totali, processi con i loro servizi, sessioni
+  ETW, tag dei pool e pagine fisiche per uso, senza WMI ne' PowerShell.
+- **Verifica**: `verify-v36.sh` controlla che il blocco sia nel profilo; nuovo controllo E2E *intel rst trace*.
+- **Documenti**: `docs/RAM.md` e `docs/IDLE_PROCESSES.md` rifatti con i dati nuovi.
+
+### Helium: meno RAM, canale di aggiornamento, build propria
+
+- **`cachywin-helium.exe`** (nuovo, 141 KB, `control/cachywin-helium`): avvia Helium con una sola pagina nella cache avanti/indietro e, sui PC fino a 8 GB,
+  al massimo 4 processi per le pagine. Ci passano link, file web, menu Start, pin di Smooth, Win+R e Alt+B.
+- **Estensione `cachywin-tab-sleeper`** (nuova): scarica dopo 15 minuti le schede ferme. Restano sveglie quelle fissate, con audio, chiamate, notifiche consentite
+  o testo non salvato. Caricata con `--load-extension`: la policy per installarla è bloccata sui PC fuori da un dominio.
+- **`CachyWin-Helium.ps1`** (nuovo): `-Setup`, `-Status`, `-Channel official|cachy`, `-Update`, `-Rollback`, con SHA-256 dal catalogo firmato
+  `appconfig/helium-channel.json`. Predefinita resta la build ufficiale, che si aggiorna da sola.
+- **`CachyWin-FileAssoc.ps1`**: http, https e file web vanno a `CachyWin.Helium`; chi ha scelto un altro browser non viene toccato.
+- **`CachyWin-AppConfig.ps1`**: policy `DefaultBrowserSettingEnabled=0`, perché l'invito di Helium rimetterebbe la sua associazione senza flag.
+- **`CachyWin-Smooth.ps1`, `glazewm-config.yaml`**: il pin usa l'identità di Helium e Alt+B il nuovo programma.
+- **Fork `daubog44/helium-windows`**: tre patch, controllo giornaliero delle release, build x64 a fasi, prerelease `X.Y.Z.W-cachy.N`.
+  Il canale `cachy` resta opzionale: la ISO v48 porta Helium ufficiale + launcher + estensione (`docs/HELIUM_BUILD.md`).
+- **Verifiche**: nuovi controlli in `verify-v36.sh`, `scripts/e2e-test.sh` e Orbit (`audit.rs`: «Helium avviato con i flag per la memoria»);
+  nuovi `scripts/test-helium.mjs`, `test-helium-install.ps1`, `helium-channel.py`.
+- **Misure**: otto schede dopo la navigazione da 960 a 760 MB con la cache a 1 pagina, 517 con la configurazione dei PC fino a 8 GB (runner senza GPU, 5 giri).
+  Otto schede ferme: da 607 a 561 MB, 384 dopo lo scarico. L'estensione costa 20-30 MB mentre è sveglia (`docs/BROWSER.md`)
+
 ## v47 (2026-12-29) — Driver (pack + Intel VMD + Windows Update), Orbit 0.47, ricerca browser
 
 Rilasciato il 2026-12-29 (p35, build/E2E/release) dal ramo `v47`. Tre immagini (raw USB, ISO9660, netinstall) costruite e

@@ -111,6 +111,9 @@ if ((Test-Path $heliumInst) -and -not (Test-Path $heliumExe)) {
 }
 if (Test-Path $heliumExe) {
   New-AppShortcut 'Helium' $heliumExe '' $false   # v46: desktop pulito, le app stanno nel menu Start e nei pin della barra Smooth
+  # v48: il collegamento Start passa da cachywin-helium.exe (flag per la memoria). Prima di CachyWin-Smooth.ps1, che ne legge l'identita' per il pin
+  $hs = 'C:\Program Files\CachyWin\CachyWin-Helium.ps1'
+  if (Test-Path $hs) { & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $hs -Setup | ForEach-Object { W "  $_" } }
   if (Test-Path 'C:\Windows\Setup\Scripts\Set-HeliumDefault.ps1') {
     & 'C:\Windows\Setup\Scripts\Set-HeliumDefault.ps1'
     # v38: Set-HeliumDefault rewrites DefaultAssociationsConfiguration -> CachyWin-FileAssoc runs right after it in the

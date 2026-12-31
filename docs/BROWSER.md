@@ -1,4 +1,96 @@
-# Browser: Helium, RAM e motore (v47)
+# Browser: Helium, RAM e motore (v48)
+
+## Configurazione v48
+
+Valida sulla build **ufficiale**, senza fork. Le sezioni successive sono la ricerca della v47 su cui si basa; dove dicono «configurazione invariata» o
+«niente da aggiungere» vale quello che è scritto qui. La build CachyWin è un canale facoltativo: [HELIUM_BUILD.md](HELIUM_BUILD.md).
+
+| Cosa | Come | Quando |
+| --- | --- | --- |
+| Cache avanti/indietro di 1 pagina | `--enable-features=BackForwardCacheSize:cache_size/1` | sempre |
+| Al massimo 4 processi per le pagine | `--renderer-process-limit=4` | solo con RAM fino a 8 GB |
+| Schede ferme scaricate dopo 15 minuti | estensione `cachywin-tab-sleeper` con `--load-extension` | sempre |
+| Memory Saver, niente processi in background | policy già presenti | sempre |
+
+### Un solo punto per i flag: `cachywin-helium.exe`
+
+I flag valgono solo per il primo processo di Helium, quindi tutte le strade devono passare dallo stesso programma. È un eseguibile di 141 KB
+(`control/cachywin-helium`) che aggiunge i flag, inoltra gli argomenti così come sono ed esce.
+
+| Da dove si apre | Come ci arriva |
+| --- | --- |
+| Link e file web | ProgID `CachyWin.Helium`, scritto da `CachyWin-FileAssoc.ps1` |
+| Menu Start | collegamento riscritto da `CachyWin-Helium.ps1 -Setup` |
+| Barra Smooth | il pin usa l'identità (AUMID) di Helium, quindi apre lo stesso collegamento |
+| `chrome.exe` da Esegui | App Paths |
+| Alt+B | GlazeWM |
+
+- **Gli aggiornamenti di Helium** riscrivono il suo ProgID e il suo collegamento Start, non il nostro ProgID. Il collegamento torna a posto con
+  `-Setup`, che gira a ogni passaggio di `CachyWin-FileAssoc.ps1`. Nel frattempo Start e il pin aprono Helium senza flag, i link no.
+- `DefaultBrowserSettingEnabled=0` toglie l'invito a diventare predefinito, che rimetterebbe il ProgID di Helium.
+- **Limite**: chi avvia direttamente `chrome.exe` dalla cartella di Helium non passa dai flag. Controllo: `helium://version`, oppure Orbit
+  `--verify`, voce «Helium avviato con i flag per la memoria».
+- Il limite dei processi ha un prezzo: schede dello stesso sito condividono blocchi e crash. Per questo resta sotto gli 8 GB.
+
+### L'estensione `cachywin-tab-sleeper`
+
+Il Memory Saver di Chromium non scende sotto le 2 ore. L'estensione usa `chrome.tabs.discard()` dopo **15 minuti**. Quella funzione salta le protezioni di
+Chromium, quindi le ricontrolla lei. Non tocca: la scheda attiva, quelle fissate, con audio, con moduli o testo modificati, con una chiamata o un video in corso,
+con le notifiche consentite, e quelle che non riesce a leggere. Per tenere sveglia una scheda basta **fissarla**.
+
+- Si sveglia solo quando scade una scheda e tiene lo stato in memoria. Non invia nulla.
+- Il permesso sui siti serve a leggere se un modulo è stato compilato.
+- **Perché non con una policy**: su un PC fuori da un dominio Chromium **blocca** `ExtensionInstallForcelist` per le estensioni fuori dallo store. Provato: nessuna
+  richiesta è arrivata al nostro server. `--load-extension` funziona e non chiede la modalità sviluppatore.
+
+### Prove della v48
+
+Su runner GitHub `windows-2025` usa e getta, con Helium ufficiale 0.23.4.1 ([ramo `cachy-test`](https://github.com/daubog44/helium-windows/tree/cachy-test)).
+Gli script sono `scripts/test-helium.mjs` e `scripts/test-helium-install.ps1`. **Non provato**: la ISO installata, la VM 9002, un uso vero di giorni.
+
+| Prova | Esito |
+| --- | --- |
+| Link https da Windows, collegamento Start, App Paths | Helium parte con i flag, indirizzo intero |
+| Associazioni dell'utente dopo `CachyWin-FileAssoc.ps1` | 3 su 3 su `CachyWin.Helium` |
+| Installer di Helium rilanciato | il nostro ProgID resta, Start perde i flag, `-Setup` lo ripara |
+| Cache a 1 pagina | la prima «Indietro» arriva dalla cache, le altre no. Senza flag le prime due sì, la terza (prima pagina della scheda) no |
+| Estensione, attesa ridotta a mezzo minuto | 6 giri su 6: scaricata solo la scheda ferma. Intatte quelle con testo, con fotocamera, fissata e attiva. Si ricarica quando la si riapre |
+| `ExtensionInstallForcelist` da un nostro server | `[BLOCKED]` in `helium://policy`, estensione assente |
+| Canali, aggiornamento e ritorno indietro | [HELIUM_BUILD.md](HELIUM_BUILD.md#stato) |
+
+Nei primi giri la prova dell'estensione è fallita più volte, sembrava che perdesse il testo. Era un errore della prova: al primo avvio la pagina a volte
+non si collegava al server locale, e questo veniva letto come «scaricata». Ora lo stato si chiede al browser, e la traccia delle decisioni è in `--trace`.
+L'attesa vera di 15 minuti non è stata cronometrata.
+
+### Misure della v48
+
+Runner `windows-2025` (4 CPU virtuali, 16 GB, **niente GPU**), stesse pagine della v47. MB privati, mediana (minimo-massimo) di 5 giri; una seconda serie di
+5 giri su altre macchine ha dato mediane entro 9 MB. «PC fino a 8 GB» = cache a 1 pagina, limite 4 ed estensione insieme.
+
+**Mentre si naviga** (8 schede leggere, tre siti ciascuna):
+
+| Configurazione | 8 schede | Rispetto alla base | Processi |
+| --- | --- | --- | --- |
+| Predefinita | 960 (953-974) | - | 34 |
+| Cache a 1 pagina | 760 (751-770) | **-200** | 25 |
+| PC fino a 8 GB | 517 (510-523) | **-443** | 14 |
+
+**8 schede normali, senza navigare**:
+
+| Configurazione | Pagina vuota | 8 schede | Schede scaricate | Processi |
+| --- | --- | --- | --- | --- |
+| Predefinita | 270 (267-275) | 607 (597-617) | 348 (344-353) | 18 |
+| Limite 4 | 269 (268-277) | 532 (512-539) | 346 (322-349) | 13 |
+| Solo estensione | 295 (289-301) | 635 (629-637) | 371 (365-379) | 19 |
+| PC fino a 8 GB | 290 (290-294) | 561 (559-570) | 384 (384-390) | 15 |
+
+- **Il guadagno grosso è la cache avanti/indietro**, e arriva a tutti. Su un PC con più di 8 GB, che non ha il limite dei processi, conta la riga da 760.
+- **L'estensione costa 20-30 MB mentre è sveglia**, e la tabella la legge così. Chromium ferma le estensioni inattive dopo circa mezzo minuto: il costo a riposo non è
+  stato misurato. Conviene se si tengono schede aperte: con otto schede lo scarico ne toglie circa 260 (da 635 a 371).
+- «Schede scaricate» è lo scarico chiesto a mano, non quello dell'estensione dopo 15 minuti.
+- I valori assoluti non si confrontano con le tabelle della v47: là c'è una GPU vera.
+
+# Ricerca della v47
 
 Ricerca e misure del 29/12/2026 su Helium **0.23.4.1** (Chromium **159.0.8154.112**). I sorgenti Chromium citati sono letti a quel tag; quelli
 di Helium dal ramo principale del 25/12/2026.
@@ -67,7 +159,7 @@ le schede attive, fissate, con audio recente o con moduli modificati.
 - `helium://flags` salva in `Local State` (`browser.enabled_labs_experiments`) e copre solo le voci di quella pagina.
 - `chrome++.ini` appartiene a un progetto di terzi che inietta una DLL: escluso.
 
-Per una configurazione di sistema le policy sono l'unica via affidabile.
+Per questo la v47 non aggiungeva flag. La v48 li applica con `cachywin-helium.exe`, da cui passano tutte le strade (vedi «Configurazione v48»).
 
 ## Misure
 

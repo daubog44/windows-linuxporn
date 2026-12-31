@@ -88,5 +88,5 @@ come punto di partenza (nessun hash inventato).
 
 ## Browser
 
-Il browser incluso è **Helium**, installato per utente. Le policy di CachyWin stanno in `HKLM\SOFTWARE\Policies\Helium`. Scelte, misure della
+Il browser incluso è **Helium**, installato per utente. Le estensioni si installano dallo store come sempre; `cachywin-tab-sleeper` arriva con CachyWin. Le policy di CachyWin stanno in `HKLM\SOFTWARE\Policies\Helium`. Scelte, misure della
 RAM e alternative esaminate: [BROWSER.md](BROWSER.md).

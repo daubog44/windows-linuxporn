@@ -55,6 +55,12 @@ Tipi come `msi` vengono solo mostrati, mai eseguiti.
 `iso/assets/windows/components.json` descrive cio' che la ISO installa (versioni e hash). E' generato: dopo ogni modifica a
 `iso/assets/windows` o agli exe eseguire `scripts/update-publish.sh index`; la build si ferma se non e' aggiornato.
 
+## Helium
+
+Dalla v48 il componente `cachywin-helium` porta il programma di avvio; script, estensione e catalogo dei canali (`helium-channel.json`) viaggiano con gli altri
+file di CachyWin. La build ufficiale si aggiorna da sola; il canale `cachy` si aggiorna con `CachyWin-Helium.ps1 -Update`. Tutto in
+[HELIUM_BUILD.md](HELIUM_BUILD.md).
+
 ## App e Smooth
 
 Le app non passano dal manifest: ci passa il **catalogo firmato** (`appstore-catalog.json`), con versione, indirizzo ufficiale, dimensione e

@@ -2,14 +2,14 @@
 # Lo chiamano V30-AutoSetup (primo accesso, dopo i programmi inclusi) e CachyWin-Maintenance (ogni settimana).
 # Esito: C:\ProgramData\CachyWin\fileassoc-last.json (lo legge Orbit).
 #   testo: Blocco note di WinRust    codice: Zed    immagini: Oculante    audio e video: Screenbox
-#   pdf: PDFgear    archivi: NanaZip    web: Helium (le voci di HeliumDefaultAssoc.xml restano)
+#   pdf: PDFgear    archivi: NanaZip    web: Helium, avviato da cachywin-helium.exe (v48)
 # Il criterio DefaultAssociationsConfiguration vale solo sui PC in dominio, e senza Explorer nessuno lo legge: per l'utente che
 # lancia lo script la scelta si scrive anche in UserChoice, come fa Impostazioni, e si controlla chiedendola a Windows.
 # Come SYSTEM (manutenzione) quella parte si salta: le scelte fatte dall'utente restano sue.
 $ErrorActionPreference = 'Continue'
 $root = 'C:\ProgramData\CachyWin'
 New-Item -ItemType Directory -Force -Path $root | Out-Null
-$res = [ordered]@{ version = '42.0'; at = (Get-Date).ToString('o'); text = ''; code = ''; image = ''; media = ''; pdf = ''; archive = ''; policy = ''; associations = 0; userDefaults = ''; notes = @() }
+$res = [ordered]@{ version = '48.0'; at = (Get-Date).ToString('o'); text = ''; code = ''; image = ''; media = ''; pdf = ''; archive = ''; web = ''; policy = ''; associations = 0; userDefaults = ''; notes = @() }
 $wtExe = 'C:\Program Files\wintools\wintools.exe'
 $ocExe = 'C:\Program Files\Oculante\oculante.exe'
 $zedExp = '%LOCALAPPDATA%\Programs\Zed\Zed.exe'
@@ -124,6 +124,14 @@ foreach ($src in @($cur, 'C:\Windows\System32\HeliumDefaultAssoc.xml') | Select-
 if ((Test-Path $xmlOut) -and $cur -eq $xmlOut) {
   # keep foreign entries (e.g. Helium) that are already in our merged file
   try { foreach ($a in ([xml](Get-Content $xmlOut -Raw)).DefaultAssociations.Association) { if ($a.ProgId -notlike 'CachyWin.*' -and $a.ProgId -notlike 'AppX*' -and -not $entries.Contains($a.Identifier)) { $entries[$a.Identifier] = @($a.ProgId, $a.ApplicationName) } } } catch {}
+}
+# v48: i link aprono Helium da cachywin-helium.exe, che aggiunge i flag per la memoria (docs/BROWSER.md). Il ProgID e' nostro perche' quello di
+# Helium viene riscritto a ogni suo aggiornamento. Se qualcosa manca restano le voci di Helium.
+$hs = Join-Path $PSScriptRoot 'CachyWin-Helium.ps1'
+if (Test-Path $hs) {
+  $res.web = "$(& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $hs -Setup | Select-Object -Last 1)"
+  if ($res.web -like 'Helium:*') { foreach ($k in @($entries.Keys)) { if ($entries[$k][0] -like 'Helium*') { $entries[$k] = @('CachyWin.Helium', 'Helium') } } }
+  else { $res.notes += $res.web }
 }
 foreach ($k in $map.Keys) { $entries[$k] = @($map[$k], 'CachyWin') }
 # v39: machine-wide fallback (HKCR) for extensions with no handler at all (ReviOS stripped .txt & co.): used before

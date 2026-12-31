@@ -375,6 +375,9 @@ $helKey = 'HKLM:\SOFTWARE\Policies\Helium'
 $helSav = [int](Get-ItemProperty $helKey -Name MemorySaverModeSavings -EA SilentlyContinue).MemorySaverModeSavings
 $helHe = [int](Get-ItemProperty $helKey -Name HighEfficiencyModeEnabled -EA SilentlyContinue).HighEfficiencyModeEnabled
 $helBg = (Get-ItemProperty $helKey -Name BackgroundModeEnabled -EA SilentlyContinue).BackgroundModeEnabled
+$helLaunch = (Test-Path 'C:\Program Files\CachyWin\cachywin-helium.exe') -and ("$((Get-ItemProperty 'HKLM:\SOFTWARE\Classes\CachyWin.Helium\shell\open\command' -EA SilentlyContinue).'(default)')" -like '*cachywin-helium.exe*')
+$helSleep = Test-Path 'C:\Program Files\CachyWin\appconfig\helium-tab-sleeper\manifest.json'
+$helWeb = "$((Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\Shell\Associations\UrlAssociations\https\UserChoice' -EA SilentlyContinue).ProgId)"
 $gwExe = Test-Path 'C:\Program Files\glzr.io\GlazeWM\glazewm.exe'
 $gwRun = "$((Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run' -Name GlazeWM -EA SilentlyContinue).GlazeWM)"
 $gwProc = ($procs | ? ProcessName -eq 'glazewm').Count
@@ -499,6 +502,9 @@ foreach ($s in 'HvHost','vmms','vmcompute','HNS','WSLService','sshd','Spooler','
   heliumSavings = $helSav
   heliumHighEff = $helHe
   heliumBgOff = ($helBg -eq 0)
+  heliumLauncher = $helLaunch
+  heliumSleeper = $helSleep
+  heliumWeb = $helWeb
   glazeInstalled = $gwExe
   glazeAutostart = ($gwRun -match 'glazewm\.exe')
   glazeRunning = ($gwProc -gt 0)
@@ -743,6 +749,9 @@ foreach ($s in 'HvHost','vmms','vmcompute','HNS','WSLService','sshd','Spooler','
     let hel_he = val.get("heliumHighEff").and_then(|v| v.as_i64()).unwrap_or(0);
     let hel_bg = get_b("heliumBgOff");
     add_check(&mut checks, "Kernel & Memoria", "Helium Memory Saver massimo (policy)", "HighEfficiency=1 Savings=2 Background=0", format!("HighEfficiency={} Savings={} BackgroundOff={}", hel_he, hel_sav, hel_bg), hel_he == 1 && hel_sav == 2 && hel_bg, false);
+    // v48: link e collegamenti passano da cachywin-helium.exe. Il browser predefinito e' una scelta dell'utente: si mostra, non fa fallire
+    let (hel_l, hel_s) = (get_b("heliumLauncher"), get_b("heliumSleeper"));
+    add_check(&mut checks, "Kernel & Memoria", "Helium avviato con i flag per la memoria", "ProgID CachyWin.Helium + estensione", format!("launcher={hel_l} estensione={hel_s} https={}", get_s("heliumWeb")), hel_l && hel_s, false);
     let gw_inst = get_b("glazeInstalled");
     let gw_auto = get_b("glazeAutostart");
     add_check(&mut checks, "Suite Rust & Dev Pack", "GlazeWM tiling WM (autostart)", "installato + Run HKLM", format!("installato={} autostart={} attivo={} appconfig={}", gw_inst, gw_auto, get_b("glazeRunning"), get_b("appCfgState")), gw_inst && gw_auto, true);

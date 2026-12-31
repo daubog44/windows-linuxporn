@@ -34,11 +34,12 @@ Tutte le caratteristiche della ISO, dalla v1 a oggi.
 - **Scrivania pulita**: nessuna scorciatoia app sul desktop (sono nel menu Start e nei **pin della barra Smooth**: RustyFiles, WezTerm, Zed, Helium, Heronite, Orbit, Impostazioni); sul desktop restano solo **`Dev`** (cartella neutra, collegabile a qualsiasi disco/NAS con l'helper Orbit) e **`Backup`**.
 
 **Orbit (hub di controllo, Rust+GPUI)**
-- **Orbit 0.47** (ex CachyWin Control): Dashboard, Ottimizzazioni con undo/rollback (incluse preferenza GPU, HAGS, MPO), Aggiornamenti (con aria2, scorciatoie a Windows Update e App predefinite), Backup, Temi/Estetica, Pulizia & Disco, Avvio & Servizi (con la lista dei programmi che usano più memoria adesso), **Sicurezza** (firewall per profilo via INetFwPolicy2, app consentite, stato antivirus, Secure Boot/VBS; nessun antivirus di terze parti), Scorciatoie, Diagnostica/Log, Sviluppo/NAS, GPU/Vulkan (con backup/ripristino driver), Awake. Le ottimizzazioni per i giochi sono statiche e sempre attive (nessuna pagina «Game Mode»).
+- **Orbit 0.48** (ex CachyWin Control): Dashboard, Ottimizzazioni con undo/rollback (incluse preferenza GPU, HAGS, MPO), Aggiornamenti (con aria2, scorciatoie a Windows Update e App predefinite), Backup, Temi/Estetica, Pulizia & Disco, Avvio & Servizi (con la lista dei programmi che usano più memoria adesso), **Sicurezza** (firewall per profilo via INetFwPolicy2, app consentite, stato antivirus, Secure Boot/VBS; nessun antivirus di terze parti), Scorciatoie, Diagnostica/Log, Sviluppo/NAS, GPU/Vulkan (con backup/ripristino driver), Awake. Le ottimizzazioni per i giochi sono statiche e sempre attive (nessuna pagina «Game Mode»).
 - CLI completa (`orbit --verify`, `--json`, tweak, backup, updater, `--dev-link`, ecc.); `cachywin-control.exe` resta come alias identico.
 
 **App e strumenti offline**
 - **File manager**: **RustyFiles** (DirectLook con Spazio, rinomina in blocco, anteprime, archivi) al posto di Explorer; **Argus** task manager, **DigUp** ricerca semantica, **Oculante** immagini, **Zed** editor, **WezTerm** terminale, **Helium** browser.
+- **Helium leggero (v48)**: link, menu Start, pin di Smooth e Alt+B aprono Helium tramite `cachywin-helium.exe`, che riduce la cache avanti/indietro a una pagina e, fino a 8 GB di RAM, limita i processi delle pagine; l'estensione **cachywin-tab-sleeper** scarica le schede ferme da 15 minuti (salvo audio, notifiche o testo non salvato). Build ufficiale aggiornabile da sola; canale `cachy` (build propria) opzionale con rollback (`CachyWin-Helium.ps1`).
 - **WinRust** (6 componenti): **rust-search** (ricerca NTFS Alt+Spazio/Win+R), **rust-settings** (Win+I), **wiztree**, **wintools** (Blocco note predefinito per i testi), **debloat**, **purge**.
 - **App offline verificate SHA-256**: Smooth, Starship, RustyFiles, Screenbox (audio/video), NanaZip, PDFgear, FluentWeather, **FluentInfo**, LosslessCut, LocalSend, Upscayl, Filee (+ motori FFmpeg/LibreOffice/Ghostscript/Pandoc/calibre), Text-Grab, Krokiet, FluentCleaner, RustDesk, UniGetUI, Obsidian, **Heronite** (launcher giochi Steam/Epic/GOG/Xbox, unica app gaming), Windows App Runtime, Claude Code, RTK, GitHub CLI, ecc.
 - **UniGetUI come negozio** (winget/Scoop/Chocolatey/pip/npm/cargo) senza Microsoft Store; aggiornamenti di sistema con **Orbit updater firmato Ed25519** (check settimanale, apply, dry-run, rollback, repair, catalogo App Store offline).
@@ -52,7 +53,7 @@ Tutte le caratteristiche della ISO, dalla v1 a oggi.
 
 **GPU, Vulkan e prestazioni**
 - **GPU-first**: preferenza Windows "Prestazioni elevate" impostata per le app grafiche; **Vulkan Runtime + Mesa lavapipe** come fallback automatico; **Upscayl** funzionante anche in VM; HAGS/MPO, MSI mode, IRQ tuning, NVIDIA tweaks; driver vendor guidati da Orbit/Windows Update/UniGetUI.
-- **Poca RAM e pochi processi**: ~960 MB a riposo con sessione senza Explorer; SysMain con Memory Compression, prefetch adattivo SSD/HDD, ~50 task disattivati, servizi inutili spenti e on-demand, **WSL on-demand** (`autoMemoryReclaim=gradual`, spegnimento automatico), LZX sulle app, disco compatto, rete CUBIC, tuning PowerShell/WezTerm, tweak kernel/BCD e storage/network misurati e annullabili.
+- **Poca RAM e pochi processi**: ~840 MB a riposo (VM da 4 GB) con sessione senza Explorer; SysMain con Memory Compression, prefetch adattivo SSD/HDD, ~50 task disattivati, servizi inutili spenti e on-demand, **WSL on-demand** (`autoMemoryReclaim=gradual`, spegnimento automatico), LZX sulle app, disco compatto, rete CUBIC, tuning PowerShell/WezTerm, tweak kernel/BCD e storage/network misurati e annullabili.
 
 **Backup, sicurezza, note**
 - **Backup a due livelli**: Veeam Agent Free (immagine + recovery bare-metal) e Backrest/restic on-demand (web UI che si spegne da sola solo senza operazioni attive, backup giornalieri con task); Veeam B&R CE documentata.
@@ -146,7 +147,7 @@ note dal changelog e crea/aggiorna la Release.
 [Sicurezza](docs/SECURITY.md) · [Giochi](docs/GAMING.md) · [Store e Scoop](docs/STORE.md) ·
 [Processi a riposo](docs/IDLE_PROCESSES.md) · [Immagini (raw/iso/net)](docs/IMAGES.md) ·
 [Netinstall](docs/NETINSTALL.md) · [Dotfiles](dotfiles/README.md) · [Prova su PC reale](docs/PHYSICAL_PC_TEST.md) ·
-[Differenze dalla ISO standard](docs/BASELINE_VS_STANDARD.md) · [Inventario funzioni](docs/FEATURES.md) · [Piano v47](docs/V47_PLAN.md) · [ARM64](docs/ARM64.md) · [LiberNT](docs/LIBERNT.md) · [Roadmap](docs/ROADMAP.md)
+[Differenze dalla ISO standard](docs/BASELINE_VS_STANDARD.md) · [Inventario funzioni](docs/FEATURES.md) · [Piano v47](docs/V47_PLAN.md) · [Browser Helium](docs/BROWSER.md) · [Build di Helium](docs/HELIUM_BUILD.md) · [Piano v48](docs/V48_PLAN.md) · [ARM64](docs/ARM64.md) · [LiberNT](docs/LIBERNT.md) · [Roadmap](docs/ROADMAP.md)
 
 ## Crediti
 

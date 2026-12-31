@@ -25,3 +25,5 @@ Thumbs.db
 control/cachywin-netget/target/
 !iso/netinstall/cachywin-netget.exe
 control/cachywin-shell/target*/
+control/cachywin-memprobe/target/
+!control/cachywin-memprobe/cachywin-memprobe.exe

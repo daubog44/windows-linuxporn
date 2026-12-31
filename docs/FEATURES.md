@@ -152,7 +152,7 @@ Contenuto verificato nella ISO v46 e nel mirror netinstall v46.
 - **[reale]** Rete: CUBIC (dalla v41, BBR2 rompeva il localhost su 24H2), RSC off/RSS on, NIC hardware
   tuning, `.wslconfig` mirrored.
 - **[reale]** ~45-50 task pianificati disattivati, servizi inutili spenti/on-demand (`docs/SERVICES.md`).
-- **[reale]** **RAM a riposo ~961-970 MB** (VM 9002, install pulita); ~61 processi, ~60 servizi.
+- **[reale]** **RAM a riposo ~840 MB** (VM 9002 da 4 GB, desktop aperto, 5 minuti dopo l'avvio); ~57 processi, ~60 servizi.
   Vedi `docs/RAM.md` e `docs/IDLE_PROCESSES.md`.
 
 ## 10. Manutenzione, self-heal, update

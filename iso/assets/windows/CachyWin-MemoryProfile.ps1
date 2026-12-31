@@ -11,9 +11,9 @@ $ErrorActionPreference = 'Continue'
 $root = 'C:\ProgramData\CachyWin'
 New-Item -ItemType Directory -Force -Path $root | Out-Null
 $res = [ordered]@{
-  version = '43.0'; at = (Get-Date).ToString('o'); systemDisk = ''; prefetcher = -1
+  version = '48.0'; at = (Get-Date).ToString('o'); systemDisk = ''; prefetcher = -1
   sysMain = ''; memoryCompression = $false; pageCombining = $false; preLaunch = $null; launchPrefetch = $null
-  operationApi = $null; memCompProcess = $false; servicesChanged = @(); wlan = ''; notes = @()
+  operationApi = $null; memCompProcess = $false; servicesChanged = @(); intelRstTrace = 'absent'; wlan = ''; notes = @()
 }
 function Set-Start([string]$name, [int]$start, [int]$delayed = -1) {
   $k = "HKLM:\SYSTEM\CurrentControlSet\Services\$name"
@@ -102,6 +102,18 @@ foreach ($s in @('WalletService', 'PhoneSvc', 'SmsRouter', 'perceptionsimulation
   Set-Start $s 4
 }
 foreach ($s in @('wscsvc', 'SecurityHealthService')) { & sc.exe stop $s 2>&1 | Out-Null }
+
+# v48: the Intel VMD driver of the v47 pack (iaStorVD.inf, [etw_rst_addreg]) registers a boot trace session on EVERY PC,
+# VMD or not: 2 x 5000 KB of nonpaged pool, memory-only, readable just from a kernel dump. The driver works without it.
+# Start=0 is honoured at the next boot; -StopNow frees the memory at once. Undo: Start=1 and reboot (docs/RAM.md).
+$rst = 'HKLM:\SYSTEM\CurrentControlSet\Control\WMI\Autologger\IntelRST'
+if (Test-Path $rst) {
+  try {
+    if ((Get-ItemProperty -Path $rst -Name Start -EA SilentlyContinue).Start -ne 0) { Set-ItemProperty -Path $rst -Name Start -Value 0 -Type DWord -Force -EA Stop }
+    if ($StopNow) { & logman.exe stop IntelRST -ets 2>&1 | Out-Null }
+    $res.intelRstTrace = "Start=$((Get-ItemProperty -Path $rst -Name Start).Start)"
+  } catch { $res.intelRstTrace = 'error'; $res.notes += "IntelRST trace ERR: $($_.Exception.Message)" }
+}
 
 # 4) Wi-Fi: WlanSvc Manual has no start trigger, so a laptop would boot without Wi-Fi. Automatic when a
 #    wireless adapter exists (universal ISO), untouched (Manual) on wired-only PCs and VMs.

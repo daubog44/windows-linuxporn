@@ -15,6 +15,18 @@ $run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 # v46: i pin della barra Smooth. Gli id sono i percorsi reali degli eseguibili (Smooth accetta un percorso che contiene ":\"
 # come id diretto) piu' l'AUMID delle Impostazioni di Windows. Per utente: Zed/Helium/Heronite stanno in LOCALAPPDATA.
 # Ordine richiesto dal proprietario: RustyFiles, WezTerm, Zed, Helium, Heronite, Orbit, Impostazioni.
+# v48: Helium si avvia dal suo collegamento Start, che punta a cachywin-helium.exe (i flag per la memoria). L'id e' l'AppUserModelID del
+# collegamento, lo stesso delle finestre: cosi' il pin e le finestre restano una cosa sola. Se il collegamento non e' il nostro: il percorso.
+function Get-HeliumPin([string]$exe) {
+  $dir = [Environment]::GetFolderPath('Programs')
+  try {
+    if ((New-Object -ComObject WScript.Shell).CreateShortcut("$dir\Helium.lnk").TargetPath -like '*\cachywin-helium.exe') {
+      $id = (New-Object -ComObject Shell.Application).Namespace($dir).ParseName('Helium.lnk').ExtendedProperty('System.AppUserModel.ID')
+      if ($id) { return $id }
+    }
+  } catch {}
+  $exe
+}
 function Get-SmoothPins {
   $cands = [ordered]@{
     rustyfiles = Join-Path $env:ProgramFiles 'RustyFiles\rustyfiles.exe'
@@ -25,7 +37,7 @@ function Get-SmoothPins {
     orbit      = Join-Path $env:ProgramFiles 'CachyWin\orbit.exe'
   }
   $pins = @()
-  foreach ($p in $cands.Values) { if (Test-Path $p) { $pins += $p } }
+  foreach ($n in $cands.Keys) { if (Test-Path $cands[$n]) { $pins += if ($n -eq 'helium') { Get-HeliumPin $cands[$n] } else { $cands[$n] } } }
   # Impostazioni di Windows: id AppsFolder (niente ":\", Smooth lo apre via shell:AppsFolder)
   $pins += 'windows.immersivecontrolpanel_cw5n1h2txyewy!microsoft.windows.immersivecontrolpanel'
   $pins

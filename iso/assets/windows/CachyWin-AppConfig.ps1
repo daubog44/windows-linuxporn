@@ -11,12 +11,13 @@ $cfgDir = 'C:\Program Files\CachyWin\appconfig'
 $apps = 'C:\Installers\Apps'
 $res = [ordered]@{ version = '43.0'; at = (Get-Date).ToString('o'); heliumPolicy = $false; heliumPrefs = $false; glazewm = $false; glazewmAutostart = $false; filesWritten = 0; filesKept = 0; notes = @() }
 
-# SHA-256 of the templates shipped up to v42
+# SHA-256 of the templates shipped up to v47
 $oldTemplates = @(
   '4EE9E484049820C48C7AA196A7C388EE802A4447E9E4176923BC181E6C77DF71',   # powershell-profile.ps1
   '1C9BE7AA6A8BBD0B7FED2CDF7F64C00EE042C5EBC4079AC488DD5E31503B89BE', 'C4A0D4FE490EE4A9E698552383096996202A9FD4175B265C8BDE08A834D9D497',
   '7E4BF3592994AFD47BDFF3A956EC8399C5C75A0746858D531B371132FCEE73BB',   # wezterm.lua
-  '5239395A01B699791B4257CFEA6175C8F17E24636ED462DD8C1615E0FCFA015D', 'BB8F5846D13C3D71C22AA08C0E25C739D63D2CD3CD1B2836ACC75EBA5A608226')   # glazewm-config.yaml
+  '5239395A01B699791B4257CFEA6175C8F17E24636ED462DD8C1615E0FCFA015D', 'BB8F5846D13C3D71C22AA08C0E25C739D63D2CD3CD1B2836ACC75EBA5A608226',
+  'E79EA88435189032E69BFE94002933EFAD988F0B7AD491311D32E220B8991532')   # glazewm-config.yaml
 function Copy-Template([string]$name, [string]$dst) {
   $src = Join-Path $cfgDir $name
   if (-not (Test-Path $src)) { $script:res.notes += "missing template $name"; return }
@@ -36,6 +37,8 @@ try {
   Set-ItemProperty $hp -Name HighEfficiencyModeEnabled -Value 1 -Type DWord
   Set-ItemProperty $hp -Name MemorySaverModeSavings -Value 2 -Type DWord
   Set-ItemProperty $hp -Name BackgroundModeEnabled -Value 0 -Type DWord
+  # v48: il browser predefinito e' CachyWin.Helium (stesso Helium, con i flag): senza, Helium chiederebbe di tornare al proprio ProgID
+  Set-ItemProperty $hp -Name DefaultBrowserSettingEnabled -Value 0 -Type DWord
   Set-ItemProperty $hr -Name DefaultSearchProviderEnabled -Value 1 -Type DWord
   Set-ItemProperty $hr -Name DefaultSearchProviderName -Value 'DuckDuckGo' -Type String
   Set-ItemProperty $hr -Name DefaultSearchProviderKeyword -Value 'duckduckgo.com' -Type String

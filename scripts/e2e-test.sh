@@ -337,6 +337,17 @@ echo "  v46: $V46"
 # Reserved Storage puo' essere riprovato in manutenzione se il servicing e' in sospeso: non blocca l'E2E (resta informativo).
 if echo "$V46" | grep -qE 'HERONITE=1 PINS=1 .*UI_ORIG=0 UI_DISABLED=[1-9]'; then record "v46 heronite/pins/slim" PASS "$V46"; else record "v46 heronite/pins/slim" FAIL "$V46"; fi
 
+echo "=== v48 traccia di avvio Intel RST spenta (10 MB di pool non paginato) ==="
+RST=$(qgaps '$k="HKLM:\SYSTEM\CurrentControlSet\Control\WMI\Autologger\IntelRST"; $st=if (Test-Path $k) { (Get-ItemProperty $k).Start } else { "absent" }; & logman.exe query IntelRST -ets 2>&1 | Out-Null; "START=$st RUNNING=$([int]($LASTEXITCODE -eq 0))"')
+echo "  IntelRST: $RST"
+if echo "$RST" | grep -qE 'START=(0|absent) RUNNING=0'; then record "intel rst trace" PASS "$RST"; else record "intel rst trace" FAIL "$RST"; fi
+
+echo "=== v48 Helium con i flag per la memoria ==="
+# Configurazione, letta come SYSTEM: ProgID, scelta dell'utente per https, collegamento Start, estensione, invito a diventare predefinito.
+HEL=$(qgaps '$l="C:\Program Files\CachyWin\cachywin-helium.exe"; $cmd=(Get-Item "Registry::HKEY_LOCAL_MACHINE\SOFTWARE\Classes\CachyWin.Helium\shell\open\command" -EA 0); $prog=[bool]($cmd -and $cmd.GetValue("") -like "*cachywin-helium.exe*--single-argument %1"); $uc=@(Get-ChildItem Registry::HKEY_USERS -EA 0 | ForEach-Object { (Get-ItemProperty ("Registry::" + $_.Name + "\SOFTWARE\Microsoft\Windows\Shell\Associations\UrlAssociations\https\UserChoice") -EA 0).ProgId } | Where-Object { $_ }); $sh=New-Object -ComObject WScript.Shell; $lnk=@(Get-ChildItem "C:\Users\*\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Helium.lnk" -EA 0 | ForEach-Object { $sh.CreateShortcut($_.FullName).TargetPath }); $bad=@($lnk | Where-Object { $_ -ne $l }).Count; "LAUNCHER=$([int](Test-Path $l)) PROGID=$([int]$prog) HTTPS=$($uc -join ",") START=$($lnk.Count)/$bad EXT=$([int](Test-Path "C:\Program Files\CachyWin\appconfig\helium-tab-sleeper\manifest.json")) PROMPT=$((Get-ItemProperty HKLM:\SOFTWARE\Policies\Helium -EA 0).DefaultBrowserSettingEnabled)"')
+echo "  helium: $HEL"
+if echo "$HEL" | grep -qE 'LAUNCHER=1 PROGID=1 HTTPS=CachyWin\.Helium START=[1-9][0-9]*/0 EXT=1 PROMPT=0'; then record "v48 helium" PASS "$HEL"; else record "v48 helium" FAIL "$HEL"; fi
+
 echo "=== Screendump ==="
 qm sendkey 9002 shift >/dev/null 2>&1 || true
 sleep 3
