@@ -1,4 +1,4 @@
-{
+﻿{
   "project": "CachyWin",
   "baseline": "en-us_windows_11_iot_enterprise_ltsc_2024_x64_dvd_f6b14814.iso (26100.1742) + MicroWin/ReviOS 26.10",
   "latest": "v48",
@@ -1011,7 +1011,7 @@
       "control": {
         "file": "iso/assets/tools/cachywin-control.exe",
         "size": 4588032,
-        "sha256": "6915435d89fe794dec9c9f2f2a0a134102020b4c532d1ede66fca0554dab3eee",
+        "sha256": "bf08a6004f1581e75bfc9dc53208e684f85bd845628ded4795caf242f77969ff",
         "version": "0.48.0",
         "note": "Orbit 0.48.0 (cachywin-control.exe copia byte-identica di orbit.exe, stesso SHA-256). Controllo Helium con i flag per la memoria in --verify; dalla v47 pagina GPU/Driver."
       },
