@@ -1,14 +1,16 @@
-# CachyWin v48 - Helium: avvio con i flag per la memoria, canale degli aggiornamenti, ritorno indietro (docs/BROWSER.md, docs/HELIUM_BUILD.md)
+# CachyWin v49 - Helium: avvio con i flag per la memoria, canale degli aggiornamenti, ritorno indietro (docs/BROWSER.md, docs/HELIUM_BUILD.md)
 #   -Status                    versione installata, canale, cosa propone il catalogo
 #   -Setup                     (amministratore) ProgID, voce in App predefinite, collegamenti Start -> cachywin-helium.exe.
 #                              Lo chiama CachyWin-FileAssoc.ps1 al primo accesso e ogni settimana: gli aggiornamenti di Helium riscrivono
 #                              le proprie associazioni e il collegamento Start, non le nostre.
+#   -Links                     (senza amministratore) solo l'utente corrente: collegamento Start e App Paths. Lo lancia cachywin-helium.exe, a ogni
+#                              accesso e a ogni avvio, quando trova il collegamento riscritto da un aggiornamento ufficiale
 #   -Channel official|cachy    official (predefinito): build di Helium, si aggiorna da sola. cachy: build CachyWin, la aggiorna solo questo script
 #   -Update                    installa la versione del canale, se serve. Se la build CachyWin non c'e' o e' piu' vecchia, mette l'ufficiale
 #   -Rollback                  rimette la versione precedente installata da qui (e il profilo, se era cambiata la major di Chromium)
 # -Channel, -Update e -Rollback valgono per l'utente che li lancia, senza amministratore. Catalogo: appconfig\helium-channel.json, che arriva
 # solo dall'updater firmato di Orbit (Ed25519 + SHA-256); qui si controllano dimensione e SHA-256 dell'installer.
-param([switch]$Status, [switch]$Setup, [ValidateSet('official', 'cachy')][string]$Channel, [switch]$Update, [switch]$Rollback,
+param([switch]$Status, [switch]$Setup, [switch]$Links, [ValidateSet('official', 'cachy')][string]$Channel, [switch]$Update, [switch]$Rollback,
   [string]$Catalog = (Join-Path $PSScriptRoot 'appconfig\helium-channel.json'))
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -54,6 +56,19 @@ function Set-StartLink([string]$programs, [string]$exe) {
   if ($l.TargetPath -ne $launcher) { $l.TargetPath = $launcher; $l.IconLocation = "$exe,0"; $l.Save() }
   $true
 }
+# L'installer di Helium registra chrome.exe in App Paths dell'utente (Win+R, "start chrome"): anche quello passa dal launcher.
+# Solo se punta a Helium: un Chrome vero resta com'e'
+function Set-UserAppPath([string]$hive) {
+  $k = "Registry::$hive\Software\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe"
+  if ("$((Get-ItemProperty -LiteralPath $k -EA SilentlyContinue).'(default)')" -like '*\imput\Helium\Application\chrome.exe*') { Set-ItemProperty -LiteralPath $k -Name '(default)' -Value $launcher }
+}
+function Invoke-Links {
+  if (-not (Test-Path $launcher)) { throw 'manca cachywin-helium.exe (Orbit, Aggiornamenti, Ripara)' }
+  if (-not (Test-Path "$app\chrome.exe")) { throw 'Helium non e'' installato per questo utente' }
+  $ok = Set-StartLink ([Environment]::GetFolderPath('Programs')) "$app\chrome.exe"
+  Set-UserAppPath 'HKEY_CURRENT_USER'
+  "Helium: collegamento Start $(if ($ok) { 'a posto' } else { 'assente' })"
+}
 function Invoke-Setup {
   if (-not (Test-Path $launcher)) { throw 'manca cachywin-helium.exe (Orbit, Aggiornamenti, Ripara)' }
   $links = 0; $users = 0; $icon = ''
@@ -79,6 +94,11 @@ function Invoke-Setup {
   Set-ItemProperty $ra 'CachyWin.Helium' 'SOFTWARE\CachyWin\Helium\Capabilities'
   $ap = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\cachywin-helium.exe'   # Alt+B di GlazeWM, Win+R
   $null = New-Item $ap -Force; Set-ItemProperty $ap '(default)' $launcher
+  foreach ($h in Get-ChildItem Registry::HKEY_USERS -EA SilentlyContinue | Where-Object { $_.PSChildName -match '^S-1-5-21-[\d-]+$' }) { Set-UserAppPath $h.Name }
+  # A ogni accesso: Helium si aggiorna da solo ogni pochi giorni e rimette il suo collegamento. Il controllo legge un file e finisce
+  $run = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run'
+  if (-not (Test-Path $run)) { $null = New-Item $run -Force }
+  Set-ItemProperty $run 'CachyWinHelium' "`"$launcher`" --cachywin-repair"
   "Helium: avvio con i flag di CachyWin, $links collegamenti Start su $users utenti"
 }
 
@@ -154,10 +174,11 @@ function Invoke-Rollback {
 
 try {
   if ($Setup) { Invoke-Setup }
+  if ($Links) { Invoke-Links }
   if ($Channel) { $s = Get-State; $s.channel = $Channel; Save-State $s; "Canale di Helium: $Channel" }
   if ($Update) { Invoke-Update }
   if ($Rollback) { Invoke-Rollback }
-  if ($Status -or -not ($Setup -or $Channel -or $Update -or $Rollback)) {
+  if ($Status -or -not ($Setup -or $Links -or $Channel -or $Update -or $Rollback)) {
     $now = Get-Installed; $s = Get-State; $cat = if (Test-Path $Catalog) { Get-Content $Catalog -Raw -Encoding UTF8 | ConvertFrom-Json }
     $pkg = if ($cat) { Select-Package $cat $s.channel }
     [ordered]@{ installed = $(if ($now) { Get-Label $now.version $now.rev } else { '' }); channel = $s.channel

@@ -468,8 +468,60 @@ che aveva un proprio motore (Chakra), passando a Chromium ha adottato V8.
 **Blink** è ancora più centrale: layout, stile, pittura, compositor (`cc`), processi, Mojo, accessibilità, DevTools ed estensioni sono costruiti attorno. Toglierlo significa
 tenere la cornice della finestra e rifare il resto.
 
-### Alternative reali: cambiare browser
+### Ricerca 2026: motori a confronto
 
+Ricerca del 30/12/2026 (fonti in fondo). Nessuno di questi motori si innesta in Helium al posto di V8 o Blink: la tabella serve a capire
+cosa esiste e quanto e' maturo.
+
+**Motori JavaScript** (punteggi Octane del javascript-zoo, build amd64 marzo 2026, piu' alto e' meglio; non sono confrontabili con
+Speedometer ne' con prove reali):
+
+| Motore | Linguaggio | JIT | Binario | Richards | DeltaBlue | EarleyBoyer | RayTrace | Stato | Chi lo usa |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | --- | --- |
+| V8 14.7 | C++ | a 3 livelli | 21,9 MB | 37.102 | 106.675 | 85.422 | 119.952 | maturo | Chrome, Chromium, Helium, Electron, Node |
+| JavaScriptCore | C++ | a 3 livelli | 30,1 MB | 41.148 | 58.977 | 73.810 | 123.356 | maturo | Safari, WebKit, Bun |
+| SpiderMonkey 148 | C++/Rust | a 2 livelli | 17,2 MB | 14.025 | 13.640 | 41.172 | 31.376 | maturo | Firefox, Servo |
+| Hermes | C++ | nessuno | 4,7 MB | 1.132 | 1.051 | 3.019 | 1.624 | stabile per app | React Native |
+| QuickJS / QuickJS-NG | C | nessuno | 1,1 MB | 787 | 722 | 1.688 | 1.316 | stabile per incorporare | piccole app, strumenti |
+| LibJS (Ladybird) | C++/Rust | JIT in Rust da ott. 2026 | 47,3 MB | 591 | 539 | 1.379 | 1.004 | alpha | Ladybird |
+| Boa 0.22 | Rust | nessuno | 31,9 MB | 170 | 146 | 331 | 297 | sperimentale | incorporare JS in Rust |
+| Kiesel 0.4.1 | Zig | nessuno | 14,3 MB | 144 | 140 | 324 | 261 | primo sviluppo | incorporare JS |
+| Nova 0.3.1 | Rust | nessuno | 10,3 MB | 52 | 66 | 127 | 164 | sperimentale | ricerca |
+| Porffor alpha-32 | JS -> C | compilatore AOT | - | 711 (solo Richards) | - | - | - | alpha | esperimenti |
+
+- **Hermes**: WebAssembly e' un'anteprima dal febbraio 2026, dichiarata non pronta per la produzione; mancano SIMD e thread.
+  **QuickJS**: interprete minuscolo, ottimo per script incorporati, non per pagine web moderne.
+- **Boa**: il README dichiara piu' del 90% delle specifiche (senza data) e chiama il progetto sperimentale. **Nova**: "non e' veloce",
+  RegExp non conforme, niente WebAssembly. **Kiesel**: "sviluppo a uno stadio iniziale". **Porffor**: compila JavaScript in C
+  (96,51% di test262 dichiarato dall'autore il 27/12/2026), non e' un motore da browser.
+- **LibJS**: il JIT ottimizzante, da ottobre 2026, e' per Linux e macOS (x86-64 e AArch64), non per Windows.
+
+**Motori di rendering e browser**:
+
+| Motore | Browser | Stato a dicembre 2026 | Windows |
+| --- | --- | --- | --- |
+| Blink | Chrome, Chromium, Helium | maturo | si |
+| Gecko | Firefox | maturo | si |
+| WebKit | Safari | maturo | port Windows attivo ma senza browser completo: niente WebRTC ne' MediaStream, sandbox non pronta |
+| Servo | nightly | **prototipo**: 0.9.0 dell'11/12/2026, Speedometer 3.1 da 7,66 a 11,84 e memoria media da 2.833 a 1.063 MB nello stesso confronto; Google Docs solo con funzioni sperimentali; "non accedete al conto in banca" | nightly x86_64 |
+| LibWeb (Ladybird) | Ladybird | **alpha dal 23/11/2026**, solo macOS e Linux; Windows previsto piu' avanti, per ora la CI compila solo il motore JS | non ancora |
+
+- **Ladybird** a fine novembre 2026 dichiara 2.204.810 sotto-test WPT superati, contro 2.249.975 di Chrome, 2.199.091 di Firefox e
+  2.181.927 di Safari; circa 10.000 utenti al giorno stimati; Speedometer 3 a 12,6 su Linux; il progetto avverte che alcuni siti non
+  vanno, che puo' crashare e che non promette nulla sulla sicurezza.
+- **WebKit su Windows** (aggiornamento del 06/11/2025): JIT di JavaScriptCore attivi, ma niente WebRTC e `requestAnimationFrame`
+  lontano dai 60 fps; lo usa solo Playwright.
+- **Firefox** e' l'unico browser alternativo maturo su Windows. Una prova su MacBook Pro M1 (16 GB, novembre 2026) lo da' a
+  1,16 GB con 1 scheda, 2,56 GB con 10, 3,92 GB con 25 e 4,78 GB con 50, contro 1,97 / 4,31 / 7,96 / 9,20 GB di Chrome;
+  **su Windows non e' stato misurato** e non e' installato nell'ISO. Firefox scarica da solo le schede quando la memoria e' bassa
+  (`browser.tabs.unloadOnLowMemory`).
+
+**Cosa vuol dire per Helium**: non si cambia motore. V8 e' legato a Blink (Oilpan, IDL, DevTools, sandbox, WebAssembly) e Blink
+tiene insieme layout, compositor, processi e Mojo; sostituirli e' riscrivere il browser. Restano due strade: (a) cambiare browser
+(Firefox, l'unica pronta, con RAM su Windows da misurare e una sola app per categoria come regola); (b) lavorare su V8/Blink come fa
+Helium con le patch della v48 o Slimium con gli argomenti GN. Per la v49 si resta su Helium ufficiale aggiornato da solo.
+
+### Alternative reali: cambiare browser
 | Motore | Stato a dicembre 2026 | Per CachyWin |
 | --- | --- | --- |
 | Gecko (Firefox) | maturo su Windows; GeckoView, la versione da integrare, è per Android | unica alternativa completa. **RAM non misurata**: nessuna promessa che usi meno |
@@ -534,5 +586,10 @@ La prima volta prepara il profilo di prova in 3 minuti e serve la rete, perché 
   [compressione dei puntatori](https://v8.dev/blog/pointer-compression)
 - [Compilatore IDL di Blink](https://chromium.googlesource.com/chromium/src/+/master/third_party/blink/renderer/bindings/IDLCompiler.md)
 - Edge passa a V8 e Blink: [The Register, 2018](https://www.theregister.com/2018/12/06/microsoft_edge_chromium/)
-- [Ladybird alpha](https://ladybird.org/posts/alpha/), [Servo](https://en.wikipedia.org/wiki/Servo_(software)), [port Windows di WebKit](https://docs.webkit.org/Ports/WindowsPort.html),
-  [GeckoView](https://firefox-source-docs.mozilla.org/mobile/android/geckoview/index.html)
+- Ricerca 2026: [Ladybird](https://ladybird.org/posts/alpha/), [FAQ Ladybird](https://ladybird.org/), [Ladybird novembre 2026](https://ladybird.org/newsletter/2026-11-30),
+  [ottobre 2026](https://ladybird.org/newsletter/2026-10-31), [Servo 0.9.0](https://servo.org/blog/2026/12/11/servo-0.9.0-release/), [Servo download](https://servo.org/download/),
+  [port Windows di WebKit, novembre 2025](https://iangrunert.pages.dev/2025/11/06/webkit-windows-port-update-november-2025.html),
+  [javascript-zoo](https://github.com/ivankra/javascript-zoo) e [engines.json](https://zoo.js.org/engines.json),
+  [Boa](https://github.com/boa-dev/boa), [Kiesel](https://codeberg.org/kiesel-js/kiesel), [Porffor](https://github.com/CanadaHonk/porffor), [Nova](https://github.com/trynova/nova),
+  [WebAssembly in Hermes](https://tmikov.blogspot.com/2026/02/webassembly-comes-to-hermes_01829874520.html), [test262.fyi](https://test262.fyi/),
+  [Chrome/Firefox/Safari/Edge su Mac, novembre 2026](https://cleanmymac.com/blog/firefox-vs-chrome-ram-usage)

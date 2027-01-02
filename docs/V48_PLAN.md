@@ -52,12 +52,12 @@ Numeri e metodo: [RAM.md](RAM.md), [BROWSER.md](BROWSER.md) (configurazione e mi
 
 ## Aperto (non blocca)
 
-- [ ] **"Microsoft Print to PDF" non si installa** (PrintService evento 359, errore 587 a ogni avvio). Succede gia' sulla v47 intatta:
+- [x] (risolto nella v49, [PRINT_TO_PDF.md](PRINT_TO_PDF.md)) **"Microsoft Print to PDF" non si installa** (PrintService evento 359, errore 587 a ogni avvio). Succede gia' sulla v47 intatta:
       non dipende dal taglio, ma la v47/v48 escono senza stampante PDF
 - [ ] Bluetooth e audio: verificato solo che i servizi partano, la VM non ha radio ne' scheda audio di prova
 - [ ] PC reale con Intel VMD: avvio e aggiornamento del driver con la traccia spenta
 - [ ] RAM a riposo su un PC fisico (driver GPU, 8 e 16 GB)
-- [ ] Tag di pool `HalD`, 67 MB fissi: non dipende da RAM installata ne' da hypervisor. Serve un dump o WinDbg per trovare chi lo alloca
+- [x] (risolto nella v49, [RAM.md](RAM.md)) Tag di pool `HalD`, 67 MB fissi: non dipende da RAM installata ne' da hypervisor. Serve un dump o WinDbg per trovare chi lo alloca
 - [ ] Uso reale con 2 GB: misurato solo il riposo, non il lavoro con browser aperto
 - [ ] PC aggiornati da v47 senza reinstallare: `CachyWin-Smooth.ps1 -Pins` una volta, per il pin con l'identità nuova. Le associazioni si sistemano al
       primo `CachyWin-FileAssoc.ps1` lanciato dall'utente: la manutenzione gira come SYSTEM e non cambia le sue scelte

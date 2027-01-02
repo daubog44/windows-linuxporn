@@ -123,6 +123,13 @@ try {
   W "GPU: $($res.gpu)"
 } catch { $res.gpu = 'error'; W "GPU ERR: $($_.Exception.Message)" }
 
+# 7d3) v49: "Microsoft Print to PDF" quando Windows non riesce a installarla (evento 359, errore 587; docs/PRINT_TO_PDF.md)
+try {
+  $pp = 'C:\Program Files\CachyWin\CachyWin-PrintToPdf.ps1'
+  $res.printToPdf = if (Test-Path $pp) { "$(& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $pp -Setup | Select-Object -Last 1)" } else { 'missing' }
+  W "PrintToPdf: $($res.printToPdf)"
+} catch { $res.printToPdf = 'error'; W "PrintToPdf ERR: $($_.Exception.Message)" }
+
 # 7e) v40: WinRust stays on the tested version (its hourly network updater off), components present
 try {
   $wrScript = 'C:\Program Files\CachyWin\CachyWin-WinRust.ps1'

@@ -2,7 +2,10 @@
 //! I flag valgono solo per il primo processo di Helium, quindi link, menu Start, barra e Alt+B passano tutti da qui.
 //! Cio' che segue il nome del programma arriva a Helium identico: "--single-argument %1" vuole l'indirizzo senza virgolette.
 //!   cachywin-helium --cachywin-print [...]   scrive il comando su stdout invece di eseguirlo (prove)
+//!   cachywin-helium --cachywin-repair        solo il controllo del collegamento Start (chiave Run, a ogni accesso)
+//! Gli aggiornamenti ufficiali di Helium riscrivono il collegamento Start: a ogni avvio si controlla e, se serve, si ripara.
 #![cfg_attr(not(test), windows_subsystem = "windows")]
+use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::ptr::{null, null_mut};
 use windows_sys::Win32::Foundation::CloseHandle;
@@ -12,6 +15,7 @@ use windows_sys::Win32::System::Threading::{CreateProcessW, PROCESS_INFORMATION,
 use windows_sys::Win32::UI::WindowsAndMessaging::{AllowSetForegroundWindow, MessageBoxW, MB_ICONERROR};
 
 const LOW_RAM: u64 = 8 << 30;
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 /// Cio' che segue il primo argomento, senza toccarlo.
 fn tail(cmd: &str) -> &str {
@@ -54,6 +58,26 @@ fn is_custom(exe: &Path) -> bool {
     newest.max().is_some_and(|(_, p)| p.join("cachywin.json").is_file())
 }
 
+/// Il collegamento nomina il launcher? Dentro un .lnk il percorso sta in ANSI, in UTF-16 o in entrambi.
+fn is_ours(lnk: &[u8]) -> bool {
+    let low = lnk.to_ascii_lowercase();
+    let ansi = b"cachywin-helium.exe".to_vec();
+    let utf16: Vec<u8> = ansi.iter().flat_map(|&b| [b, 0]).collect();
+    [ansi, utf16].iter().any(|n| low.windows(n.len()).any(|w| w == &n[..]))
+}
+
+/// Legge un file da 2 KB. PowerShell parte solo se un aggiornamento di Helium ha rimesso il suo collegamento.
+fn repair_link() {
+    let Some(lnk) = std::env::var_os("APPDATA").map(|d| PathBuf::from(d).join(r"Microsoft\Windows\Start Menu\Programs\Helium.lnk")) else { return };
+    let Some(script) = std::env::current_exe().ok().and_then(|p| Some(p.parent()?.join("CachyWin-Helium.ps1"))).filter(|p| p.is_file()) else { return };
+    // assente: tolto dall'utente, non si rimette
+    if std::fs::read(&lnk).map_or(true, |b| is_ours(&b)) {
+        return;
+    }
+    let ps = PathBuf::from(std::env::var_os("SystemRoot").unwrap_or_else(|| r"C:\Windows".into())).join(r"System32\WindowsPowerShell\v1.0\powershell.exe");
+    let _ = std::process::Command::new(ps).args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-File"]).arg(script).arg("-Links").creation_flags(CREATE_NO_WINDOW).spawn();
+}
+
 fn ram() -> u64 {
     unsafe {
         let mut m: MEMORYSTATUSEX = std::mem::zeroed();
@@ -77,6 +101,9 @@ fn main() {
         let n = (0..).take_while(|&i| *p.add(i) != 0).count();
         String::from_utf16_lossy(std::slice::from_raw_parts(p, n))
     };
+    if tail(&cmd) == "--cachywin-repair" {
+        return repair_link();
+    }
     let Some(exe) = helium() else { fail("Helium non è installato per questo utente.\nOrbit, Aggiornamenti, Ripristina.") };
     let sleeper = std::env::current_exe().ok().and_then(|p| Some(p.parent()?.join(r"appconfig\helium-tab-sleeper"))).filter(|p| p.join("manifest.json").is_file());
     let f = flags(ram(), sleeper.as_deref(), is_custom(&exe));
@@ -98,6 +125,7 @@ fn main() {
         CloseHandle(pi.hThread);
         CloseHandle(pi.hProcess);
     }
+    repair_link();
 }
 
 #[cfg(test)]
@@ -108,6 +136,14 @@ mod tests {
         assert_eq!(tail(r#""C:\Program Files\CachyWin\cachywin-helium.exe" --single-argument https://a.b/?q="x y"&z=1"#), r#"--single-argument https://a.b/?q="x y"&z=1"#);
         assert_eq!(tail(r"cachywin-helium.exe  C:\a b.html"), r"C:\a b.html");
         assert_eq!((tail(r#""C:\x.exe""#), tail("x.exe"), tail(r#""broken"#)), ("", "", ""));
+    }
+    #[test]
+    fn a_link_rewritten_by_helium_is_recognised() {
+        let utf16 = |s: &str| s.encode_utf16().flat_map(u16::to_le_bytes).collect::<Vec<u8>>();
+        assert!(is_ours(&utf16(r"C:\Program Files\CachyWin\CachyWin-Helium.exe")));
+        assert!(is_ours(br"xx C:\Program Files\CachyWin\cachywin-helium.exe xx"));
+        assert!(!is_ours(&utf16(r"C:\Users\a\AppData\Local\imput\Helium\Application\chrome.exe")));
+        assert!(!is_ours(b""));
     }
     #[test]
     fn renderer_limit_only_up_to_8_gb() {

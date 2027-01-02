@@ -376,6 +376,9 @@ $helSav = [int](Get-ItemProperty $helKey -Name MemorySaverModeSavings -EA Silent
 $helHe = [int](Get-ItemProperty $helKey -Name HighEfficiencyModeEnabled -EA SilentlyContinue).HighEfficiencyModeEnabled
 $helBg = (Get-ItemProperty $helKey -Name BackgroundModeEnabled -EA SilentlyContinue).BackgroundModeEnabled
 $helLaunch = (Test-Path 'C:\Program Files\CachyWin\cachywin-helium.exe') -and ("$((Get-ItemProperty 'HKLM:\SOFTWARE\Classes\CachyWin.Helium\shell\open\command' -EA SilentlyContinue).'(default)')" -like '*cachywin-helium.exe*')
+$helRepair = "$((Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run' -Name CachyWinHelium -EA SilentlyContinue).CachyWinHelium)" -like '*cachywin-helium.exe*--cachywin-repair'
+# v49: stampante PDF; "pending" = Windows non riesce a installarla (evento 359, errore 587)
+$pdfPrn = if (Get-Printer -Name "Microsoft Print to PDF" -EA SilentlyContinue) { "ok" } elseif (Test-Path "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Print\OfflinePrinters\Microsoft Print To PDF") { "pending" } else { "assente (tolta o funzionalita' spenta)" }
 $helSleep = Test-Path 'C:\Program Files\CachyWin\appconfig\helium-tab-sleeper\manifest.json'
 $helWeb = "$((Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\Shell\Associations\UrlAssociations\https\UserChoice' -EA SilentlyContinue).ProgId)"
 $gwExe = Test-Path 'C:\Program Files\glzr.io\GlazeWM\glazewm.exe'
@@ -504,6 +507,8 @@ foreach ($s in 'HvHost','vmms','vmcompute','HNS','WSLService','sshd','Spooler','
   heliumBgOff = ($helBg -eq 0)
   heliumLauncher = $helLaunch
   heliumSleeper = $helSleep
+  heliumRepair = $helRepair
+  pdfPrinter = "$pdfPrn"
   heliumWeb = $helWeb
   glazeInstalled = $gwExe
   glazeAutostart = ($gwRun -match 'glazewm\.exe')
@@ -752,6 +757,12 @@ foreach ($s in 'HvHost','vmms','vmcompute','HNS','WSLService','sshd','Spooler','
     // v48: link e collegamenti passano da cachywin-helium.exe. Il browser predefinito e' una scelta dell'utente: si mostra, non fa fallire
     let (hel_l, hel_s) = (get_b("heliumLauncher"), get_b("heliumSleeper"));
     add_check(&mut checks, "Kernel & Memoria", "Helium avviato con i flag per la memoria", "ProgID CachyWin.Helium + estensione", format!("launcher={hel_l} estensione={hel_s} https={}", get_s("heliumWeb")), hel_l && hel_s, false);
+    // v49: Helium ufficiale si aggiorna da solo e rimette il suo collegamento Start; WARN finche' -Setup non e' passato (PC aggiornati da v48)
+    let hel_r = get_b("heliumRepair");
+    add_check(&mut checks, "Kernel & Memoria", "Helium: flag ripristinati dopo un aggiornamento", "Run CachyWinHelium = cachywin-helium.exe --cachywin-repair", format!("repair={hel_r}"), hel_r, true);
+    // v49: INF di Print to PDF fuori catalogo nell'immagine Microsoft 26100.1742. Se l'utente ha tolto la stampante non e' un errore
+    let pdf = get_s("pdfPrinter");
+    add_check(&mut checks, "Servizi Funzionali (On-Demand)", "Microsoft Print to PDF", "stampante presente (CachyWin-PrintToPdf.ps1)", pdf.clone(), !pdf.is_empty() && pdf != "pending", true);
     let gw_inst = get_b("glazeInstalled");
     let gw_auto = get_b("glazeAutostart");
     add_check(&mut checks, "Suite Rust & Dev Pack", "GlazeWM tiling WM (autostart)", "installato + Run HKLM", format!("installato={} autostart={} attivo={} appconfig={}", gw_inst, gw_auto, get_b("glazeRunning"), get_b("appCfgState")), gw_inst && gw_auto, true);

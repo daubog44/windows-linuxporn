@@ -700,6 +700,9 @@ try {
   New-Item -ItemType Directory -Force -Path 'C:\ProgramData\CachyWin' | Out-Null
   # v36 final: start the delayed-auto Spooler before the golden snapshot so the drift baseline is stable
   try { Start-Service Spooler -ErrorAction SilentlyContinue; Start-Sleep -Seconds 2 } catch {}
+  # v49: stampante PDF (INF fuori catalogo nell'immagine Microsoft 26100.1742, evento 359 / errore 587)
+  $pp = 'C:\Program Files\CachyWin\CachyWin-PrintToPdf.ps1'
+  if (Test-Path $pp) { W "  PrintToPdf: $(& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $pp -Setup | Select-Object -Last 1)" }
   $gsvc = @(Get-Service | Where-Object { $_.Status -eq 'Running' } | ForEach-Object { $_.Name })
   $gtask = @(Get-ScheduledTask -ErrorAction SilentlyContinue | Where-Object { $_.TaskPath -notlike '\Microsoft\*' -and $_.TaskName -notlike 'CachyWin-*' } | ForEach-Object { ($_.TaskPath + $_.TaskName) })
   $gdrv = @(& driverquery.exe /fo csv /nh 2>$null | ForEach-Object { ($_ -split ',')[0].Trim('"') } | Where-Object { $_ })

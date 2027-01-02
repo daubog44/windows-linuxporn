@@ -39,7 +39,7 @@ Tutte le caratteristiche della ISO, dalla v1 a oggi.
 
 **App e strumenti offline**
 - **File manager**: **RustyFiles** (DirectLook con Spazio, rinomina in blocco, anteprime, archivi) al posto di Explorer; **Argus** task manager, **DigUp** ricerca semantica, **Oculante** immagini, **Zed** editor, **WezTerm** terminale, **Helium** browser.
-- **Helium leggero (v48)**: link, menu Start, pin di Smooth e Alt+B aprono Helium tramite `cachywin-helium.exe`, che riduce la cache avanti/indietro a una pagina e, fino a 8 GB di RAM, limita i processi delle pagine; l'estensione **cachywin-tab-sleeper** scarica le schede ferme da 15 minuti (salvo audio, notifiche o testo non salvato). Build ufficiale aggiornabile da sola; canale `cachy` (build propria) opzionale con rollback (`CachyWin-Helium.ps1`).
+- **Helium leggero (v48)**: link, menu Start, pin di Smooth e Alt+B aprono Helium tramite `cachywin-helium.exe`, che riduce la cache avanti/indietro a una pagina e, fino a 8 GB di RAM, limita i processi delle pagine; l'estensione **cachywin-tab-sleeper** scarica le schede ferme da 15 minuti (salvo audio, notifiche o testo non salvato). Build ufficiale aggiornabile da sola; canale `cachy` (build propria) opzionale con rollback (`CachyWin-Helium.ps1`). **v49**: dopo ogni aggiornamento ufficiale di Helium il collegamento Start torna da solo al launcher, al primo accesso o al primo link aperto.
 - **WinRust** (6 componenti): **rust-search** (ricerca NTFS Alt+Spazio/Win+R), **rust-settings** (Win+I), **wiztree**, **wintools** (Blocco note predefinito per i testi), **debloat**, **purge**.
 - **App offline verificate SHA-256**: Smooth, Starship, RustyFiles, Screenbox (audio/video), NanaZip, PDFgear, FluentWeather, **FluentInfo**, LosslessCut, LocalSend, Upscayl, Filee (+ motori FFmpeg/LibreOffice/Ghostscript/Pandoc/calibre), Text-Grab, Krokiet, FluentCleaner, RustDesk, UniGetUI, Obsidian, **Heronite** (launcher giochi Steam/Epic/GOG/Xbox, unica app gaming), Windows App Runtime, Claude Code, RTK, GitHub CLI, ecc.
 - **UniGetUI come negozio** (winget/Scoop/Chocolatey/pip/npm/cargo) senza Microsoft Store; aggiornamenti di sistema con **Orbit updater firmato Ed25519** (check settimanale, apply, dry-run, rollback, repair, catalogo App Store offline).
@@ -143,11 +143,11 @@ note dal changelog e crea/aggiorna la Release.
 [Barra e scrivania](docs/SHELL.md) · [App incluse](docs/APPS.md) · [Scorciatoie](docs/SHORTCUTS.md) ·
 [Aggiornamenti](docs/UPDATES.md) · [Backup](docs/BACKUP.md) · [Servizi](docs/SERVICES.md) ·
 [Manutenzione](docs/MAINTENANCE.md) · [Cartella Dev e NAS](docs/DEV_NAS.md) · [Note Obsidian](docs/NOTES.md) ·
-[WinRust](docs/WINRUST.md) · [Claude Code](docs/CLAUDE_CODE.md) · [Driver](docs/DRIVERS.md) · [GPU e Vulkan](docs/GPU_VULKAN.md) · [RAM](docs/RAM.md) ·
+[WinRust](docs/WINRUST.md) · [Claude Code](docs/CLAUDE_CODE.md) · [Driver](docs/DRIVERS.md) · [GPU e Vulkan](docs/GPU_VULKAN.md) · [RAM](docs/RAM.md) · [Stampante PDF](docs/PRINT_TO_PDF.md) ·
 [Sicurezza](docs/SECURITY.md) · [Giochi](docs/GAMING.md) · [Store e Scoop](docs/STORE.md) ·
 [Processi a riposo](docs/IDLE_PROCESSES.md) · [Immagini (raw/iso/net)](docs/IMAGES.md) ·
 [Netinstall](docs/NETINSTALL.md) · [Dotfiles](dotfiles/README.md) · [Prova su PC reale](docs/PHYSICAL_PC_TEST.md) ·
-[Differenze dalla ISO standard](docs/BASELINE_VS_STANDARD.md) · [Inventario funzioni](docs/FEATURES.md) · [Piano v47](docs/V47_PLAN.md) · [Browser Helium](docs/BROWSER.md) · [Build di Helium](docs/HELIUM_BUILD.md) · [Piano v48](docs/V48_PLAN.md) · [ARM64](docs/ARM64.md) · [LiberNT](docs/LIBERNT.md) · [Roadmap](docs/ROADMAP.md)
+[Differenze dalla ISO standard](docs/BASELINE_VS_STANDARD.md) · [Inventario funzioni](docs/FEATURES.md) · [Piano v47](docs/V47_PLAN.md) · [Browser Helium](docs/BROWSER.md) · [Build di Helium](docs/HELIUM_BUILD.md) · [Piano v48](docs/V48_PLAN.md) · [Piano v49](docs/V49_PLAN.md) · [RAM delle app](docs/APP_RAM.md) · [ARM64](docs/ARM64.md) · [LiberNT](docs/LIBERNT.md) · [Roadmap](docs/ROADMAP.md)
 
 ## Crediti
 

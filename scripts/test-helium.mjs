@@ -4,6 +4,7 @@
 //   https     una pagina HTTPS vera
 //   discard   build custom: una scheda ferma viene scaricata dal browser stesso (tempo ridotto a 30 s, servono le policy di Memory Saver)
 //   sleeper   estensione cachywin-tab-sleeper con attesa di mezzo minuto: scarica la scheda ferma, non quelle con testo, fissate o in chiamata
+//             --payload <iso/assets>: prova il launcher vero, che trova l'estensione accanto a se' (niente --exe ne' --ext)
 //   ext       --bf 1: l'estensione cachywin-tab-sleeper deve essere attiva; --bf 0: non deve esserlo
 //   cmdline   riga di comando con cui gira il browser
 // Esce con 0 se la prova riesce. "Scaricata" = la pagina ha chiuso la connessione aperta verso il server locale.
@@ -14,7 +15,7 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 
 const arg = (n, d) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : d; };
-const exe = arg('--exe'), mode = arg('--mode'), cut = process.argv.indexOf('--');
+let exe = arg('--exe'); const mode = arg('--mode'), cut = process.argv.indexOf('--');
 const extra = cut > 0 ? process.argv.slice(cut + 1) : [];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const until = async (f, ms, step = 500) => { for (const end = Date.now() + ms; Date.now() < end; await sleep(step)) { const v = await f(); if (v) return v; } return null; };
@@ -37,8 +38,10 @@ const base = `http://127.0.0.1:${server.address().port}`;
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cw-helium-test-'));
 let ext = arg('--ext', '');
+const payload = arg('--payload', '');   // copia di Program Files\CachyWin senza CachyWin-Helium.ps1: il collegamento Start di chi prova non si tocca
+if (payload) { ext = path.join(payload, 'windows/appconfig/helium-tab-sleeper'); exe = path.join(dir, 'cw', 'cachywin-helium.exe'); fs.mkdirSync(path.dirname(exe)); fs.copyFileSync(path.join(payload, 'tools/cachywin-helium.exe'), exe); }
 if (ext) {   // copia con mezzo minuto al posto di 15: stesso codice, prova breve
-  const to = path.join(dir, 'ext'); fs.cpSync(ext, to, { recursive: true });
+  const to = payload ? path.join(dir, 'cw/appconfig/helium-tab-sleeper') : path.join(dir, 'ext'); fs.cpSync(ext, to, { recursive: true });
   const f = path.join(to, 'sleeper.js'), s = fs.readFileSync(f, 'utf8');
   if (!s.includes('const IDLE_MIN = 15;')) throw new Error('sleeper.js: IDLE_MIN non e\' 15');
   fs.writeFileSync(path.join(to, 'prova.html'), '');
@@ -46,7 +49,7 @@ if (ext) {   // copia con mezzo minuto al posto di 15: stesso codice, prova brev
   const t = !process.argv.includes('--trace') ? s : s.replace('    return r ? r.some', "    await note('letta', id, JSON.stringify(r)); return r ? r.some")
     .replace('    if (b === false) await', "    await note('decisa', t.id, [t.url.split('=').pop(), t.frozen, s?.busy, b, t.lastAccessed, s?.at].join(' ')); if (b === false) await")
     + '\nasync function note(w, id, v) { await chrome.storage.local.set({ [Date.now() + " " + w + " " + id + " " + Math.random()]: v }); }\n';
-  fs.writeFileSync(f, t.replace('const IDLE_MIN = 15;', 'const IDLE_MIN = 0.5;')); extra.push(`--load-extension=${to}`);
+  fs.writeFileSync(f, t.replace('const IDLE_MIN = 15;', 'const IDLE_MIN = 0.5;')); if (!payload) extra.push(`--load-extension=${to}`);
 }
 const child = spawn(exe, [`--user-data-dir=${path.join(dir, 'p')}`, '--remote-debugging-port=0', '--no-first-run', '--no-default-browser-check',
   '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', ...extra, 'about:blank'], { stdio: 'ignore' });
@@ -112,15 +115,21 @@ try {
         .then(m=>[m,'fotocamera finta'],e=>[(c=>(c.getContext('2d'),c.captureStream()))(document.createElement('canvas')),'flusso da canvas (fotocamera: '+e.name+')']).then(([m,t])=>{v.srcObject=m;return t})`);
       check(how, `chiamata simulata: ${how}`);
       await send('Target.detachFromTarget', { sessionId: s });
+      const audio = await openLive('audio'); s = await attach(audio);   // suono vero, quasi impercettibile
+      await js(s, "(async()=>{const c=new AudioContext(),o=c.createOscillator(),g=c.createGain();g.gain.value=.01;o.connect(g).connect(c.destination);o.start();await c.resume();window.c=c;return c.state})()");
+      await send('Target.detachFromTarget', { sessionId: s });
       await openLive('idle'); await openLive('pinned');
       s = await attach(sw.targetId);
       check(await js(s, `chrome.tabs.query({url:'${base}/pinned*'}).then(t=>chrome.tabs.update(t[0].id,{pinned:true})).then(t=>t.pinned)`), 'scheda fissata');
+      await send('Target.detachFromTarget', { sessionId: s });
+      s = await attach(sw.targetId);
+      check(await js(s, `chrome.tabs.query({url:'${base}/audio*'}).then(t=>t[0].audible)`), 'scheda con audio: il browser la segna udibile');
       await send('Target.detachFromTarget', { sessionId: s });
       await openLive('front');
       const t = Date.now(); const gone = await until(() => live.get('idle') === 0, 100000);
       check(gone, `scheda ferma scaricata dopo ${Math.round((Date.now() - t) / 1000)} s (attesa 30)`);
       await sleep(35000);
-      for (const n of ['typed', 'call', 'pinned', 'front']) check(live.get(n) === 1, `scheda "${n}" intatta (connessioni ${live.get(n)})`);
+      for (const n of ['typed', 'call', 'audio', 'pinned', 'front']) check(live.get(n) === 1, `scheda "${n}" intatta (connessioni ${live.get(n)})`);
       const x = await attach(await open(sw.url.replace('sleeper.js', 'prova.html')));   // pagina della copia di prova: legge lo stato vero delle schede
       const [tabs, log] = JSON.parse(await js(x, "Promise.all([chrome.tabs.query({}),chrome.storage.local.get(null)]).then(r=>JSON.stringify(r))") || '[[],{}]');
       const asleep = tabs.filter(t => t.discarded).map(t => t.url.split('=').pop()).join();

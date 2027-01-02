@@ -2,21 +2,21 @@
  "components": [
   {
    "id": "orbit",
-   "version": "0.48.0",
+   "version": "0.49.0",
    "files": [
     {
      "path": "orbit.exe",
-     "sha256": "bf08a6004f1581e75bfc9dc53208e684f85bd845628ded4795caf242f77969ff"
+     "sha256": "4a1a386ec2d6970e1ab2f1b7f9e8717811efba614fa32b7598eb2e7b33781f61"
     }
    ]
   },
   {
    "id": "cachywin-control",
-   "version": "0.48.0",
+   "version": "0.49.0",
    "files": [
     {
      "path": "cachywin-control.exe",
-     "sha256": "bf08a6004f1581e75bfc9dc53208e684f85bd845628ded4795caf242f77969ff"
+     "sha256": "4a1a386ec2d6970e1ab2f1b7f9e8717811efba614fa32b7598eb2e7b33781f61"
     }
    ]
   },
@@ -42,17 +42,17 @@
   },
   {
    "id": "cachywin-helium",
-   "version": "0.1.0",
+   "version": "0.2.0",
    "files": [
     {
      "path": "cachywin-helium.exe",
-     "sha256": "1c98174af97466bad02c3193530e109613350df6a7c3e8847649c806e9e15e7f"
+     "sha256": "824cbebaf0c0f9c7f4a6f4ef3caa011a9b17a53d10c81a3a0eb66236bf51cba7"
     }
    ]
   },
   {
    "id": "scripts",
-   "version": "0.48.0",
+   "version": "0.49.0",
    "files": [
     {
      "path": "CachyWin-AppConfig.ps1",
@@ -92,15 +92,19 @@
     },
     {
      "path": "CachyWin-Helium.ps1",
-     "sha256": "4b4998bfb0e2ec9dd0fd563bf27737af80ab40385d0fcf77e3674cd9d6248485"
+     "sha256": "777c30b7bb3c79944dbb5f5e90323166474ce83826613abfa2db74fce4a1cace"
     },
     {
      "path": "CachyWin-Maintenance.ps1",
-     "sha256": "2204a7191472cab842b19bbdfcb627e285c99d5b594475e52a89988967ad05e7"
+     "sha256": "35ac366c6890214f4df6838f8f52d18772d3688b41004cafdd350312cbabe9f0"
     },
     {
      "path": "CachyWin-MemoryProfile.ps1",
-     "sha256": "6456fcbdd121b98f2b6178d6e2cf3d0be17547df9d8bde2a6ace4a4f82b85a7b"
+     "sha256": "b263bf755b312785c48dc833acb3246a544161fdce3c665b0f9280bd5f5fa365"
+    },
+    {
+     "path": "CachyWin-PrintToPdf.ps1",
+     "sha256": "417fb5d1a4b8892639716ebf10e59c02ebb5acd6efe03ab7051ca97f2ec7c60b"
     },
     {
      "path": "CachyWin-Scoop.ps1",
@@ -108,7 +112,7 @@
     },
     {
      "path": "CachyWin-SelfHeal.ps1",
-     "sha256": "36e6f5993113622d0a2f21cbb4f636116f25a340460eee11cbc7de6bedef8d98"
+     "sha256": "c521002f469c36e46139cb8b6e48dfed831be778ec13b8103718491c6e58bf27"
     },
     {
      "path": "CachyWin-Smooth.ps1",
@@ -178,7 +182,7 @@
   },
   {
    "id": "appconfig",
-   "version": "0.48.0",
+   "version": "0.49.0",
    "files": [
     {
      "path": "appconfig\\claude\\CLAUDE.md",
@@ -384,7 +388,7 @@
   },
   {
    "id": "themes",
-   "version": "0.48.0",
+   "version": "0.49.0",
    "files": [
     {
      "path": "themes\\aurora.json",
@@ -486,7 +490,7 @@
   },
   {
    "id": "policy",
-   "version": "0.48.0",
+   "version": "0.49.0",
    "files": [
     {
      "path": "cachywin_lgpo.txt",
@@ -496,7 +500,7 @@
   },
   {
    "id": "appstore-catalog",
-   "version": "0.48.0",
+   "version": "0.49.0",
    "files": [
     {
      "path": "appstore-catalog.json",

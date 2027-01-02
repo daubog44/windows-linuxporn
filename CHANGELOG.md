@@ -3,6 +3,37 @@
 Documentazione tecnica completa delle modifiche, degli script, delle chiavi di registro e dei benchmark verificati end-to-end in ambiente Proxmox/KVM (VM `9002`, installazione 100% offline con `link_down=1` e zero interazioni manuali).
 
 ---
+## v49 (2026-01-02) — Stampante PDF riparata, 62 MB di pool in meno nelle VM, Helium che si ripara da solo
+
+Rilasciato il 2026-01-02 dal ramo `v49`. Tre immagini validate con installazione 100% offline su VM 9002: **E2E raw e netinstall PASS (FAILS=0)**, LicenseStatus=1, verify DevUser 90/0/0, Orbit 0.49.0. Convergenza 3333 s (raw) / 2967 s (net). "Microsoft Print to PDF" verificata in E2E (PDF 80.437 byte, zero eventi 359); nelle VM VirtIO il pool non paginato scende da 108 a 46 MB (circa 62 MB in meno, `HalD` da 67 a 6,5 MB), sui PC fisici resta invariata. Su GitHub e' pubblicata solo la netinstall (`CachyWin-v49-net.iso`). Tag `v49`. Orbit **0.49.0** (`4a1a386e`). Immagini: `_v49.iso` 7.636.754.432 B `5233e74d`, `_v49.img` 8.067.743.744 B `ee4a2c0d`, `_v49_net.iso` 843.161.600 B `7ef6dbf1`.
+
+### «Microsoft Print to PDF»: errore 587 risolto
+
+- **Causa**: nell'immagine Microsoft 26100.1742 il file `prnms009.inf` non corrisponde al suo catalogo firmato (INF della 26100.1, catalogo della 26100.1591).
+  Windows rifiuta il driver con 0xE000024B, che l'evento 359 mostra come 587. Non dipende dal debloat (`docs/PRINT_TO_PDF.md`).
+- **`CachyWin-PrintToPdf.ps1`** (nuovo): ricostruisce l'INF che il catalogo Microsoft si aspetta e lo installa con `pnputil`, a controlli di firma attivi.
+  Lo chiamano finalizer, self-heal e manutenzione: si sistemano anche i PC aggiornati da v47/v48, senza riavvio.
+- **Prova in VM**: stampante presente, PDF di 84.203 byte, nessun evento 359 dopo il riavvio dello spooler e della VM.
+
+### RAM: trovato il tag `HalD`
+
+- I 67 MB fissi di pool non paginato sono i **buffer di ricezione della scheda di rete VirtIO** (1024 da 64 KB). Esistono solo nelle VM KVM/Proxmox.
+- **`CachyWin-MemoryProfile.ps1` 49.0** attiva l'opzione del driver «Mergeable Rx Buffers»: `HalD` da 67 a 6,5 MB, RAM usata a 5 minuti da **873 a 781 MB**
+  (mediana di 3 avvii per parte; la base oscilla, il taglio certo sono i 62 MB di pool). Velocità di rete pari o migliore. **Sui PC fisici non cambia nulla** (`docs/RAM.md`).
+
+### Helium
+
+- **Si ripara da solo**: dopo un aggiornamento ufficiale il collegamento Start torna a `cachywin-helium.exe` 0.2.0 (`--cachywin-repair` all'accesso e a
+  ogni avvio, `CachyWin-Helium.ps1 -Setup` in self-heal). Orbit: controllo `heliumRepair`.
+- **Ricerca motori 2026** in `docs/BROWSER.md`: V8 e Blink non si sostituiscono senza riscrivere il browser; resta Helium ufficiale.
+- **Fork `daubog44/helium-windows`**: build spostata su D: (la prima era fallita per C: pieno). Non ancora riprovata: GitHub rifiuta l'avvio delle Actions
+  (`docs/HELIUM_BUILD.md`). Il canale `cachy` resta opzionale e vuoto.
+
+### Documenti e verifiche
+
+- `docs/APP_RAM.md` con `scripts/app-ram.ps1` (RAM delle app aperte), `docs/PHYSICAL_PC_TEST.md` (guida HP 255 G8), `docs/PRINT_TO_PDF.md`.
+- Nuovi controlli: `verify-v36.sh`; E2E *v49 print to pdf* e *v49 virtio rx*; Orbit «Microsoft Print to PDF».
+
 ## v48 (2026-12-31) â€” RAM a riposo misurata, traccia Intel RST spenta, Helium leggero
 
 Due filoni uniti nel ramo `v48`: misura reale della RAM a riposo con taglio Intel RST, e Helium con meno RAM e canale di

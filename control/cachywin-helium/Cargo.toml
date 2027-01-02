@@ -1,6 +1,6 @@
 [package]
 name = "cachywin-helium"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 description = "Starts Helium with the CachyWin memory flags; target of links, Start menu and bar"
 

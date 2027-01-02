@@ -57,6 +57,10 @@ if ($Part -eq 'shell') {
   $l2 = Get-Link
   Check ((Get-ItemProperty 'HKLM:\SOFTWARE\Classes\CachyWin.Helium\shell\open\command').'(default)' -match 'cachywin-helium') 'dopo l''installer di Helium: il nostro ProgID resta'
   "     dopo l'installer il collegamento Start punta a $($l2.target)"
+  # v49: basta il controllo che gira a ogni accesso, senza amministratore
+  (Start-Process "$cw\cachywin-helium.exe" '--cachywin-repair' -PassThru).WaitForExit(); for ($i = 0; $i -lt 20 -and (Get-Link).target -ne "$cw\cachywin-helium.exe"; $i++) { Start-Sleep 1 }
+  $l4 = Get-Link; Check ($l4.target -eq "$cw\cachywin-helium.exe" -and $l4.aumid -eq $before.aumid) 'il controllo all''accesso rimette il collegamento da solo'
+  Check ((Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run').CachyWinHelium -like '*--cachywin-repair') 'controllo registrato a ogni accesso'
   $null = Run-Helium -Setup; $l3 = Get-Link
   Check ($l3.target -eq "$cw\cachywin-helium.exe" -and $l3.aumid -eq $before.aumid) 'il controllo settimanale rimette il collegamento'
 }

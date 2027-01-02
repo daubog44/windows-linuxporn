@@ -105,18 +105,34 @@ Rendere `cachy` predefinito ha senso solo dopo 3-4 release di fila senza interve
 
 ## Stato
 
-Al 30/12/2026, 03:52 UTC.
+Al 2/1/2027.
 
 | Cosa | Stato |
 | --- | --- |
 | Patch su Helium 0.23.4.1 (Chromium 159.0.8154.112) | **si applicano**, dopo tutte quelle di Helium; `lint.py` di Helium senza errori |
 | `cachy-watch.yml` | **eseguito**: ha trovato la versione e avviato la build |
-| Build `0.23.4.1-cachy.1` | **in corso, esito ignoto**: [run 52674384060](https://github.com/daubog44/helium-windows/actions/runs/52674384060). Le due precedenti sono state annullate da noi per correggere la prova finale |
+| Build `0.23.4.1-cachy.1` | **fallita** dopo 19 minuti e 48 secondi ([run 52674384060](https://github.com/daubog44/helium-windows/actions/runs/52674384060)): C: del runner pieno mentre scompattava Chromium |
+| Workflow su D: | **corretto e pubblicato** sul ramo `cachy` (`ca9d2c6`). La riscrittura dei percorsi è provata su una copia delle azioni ufficiali; **su un runner non è mai girata** |
+| Nuova build | **non avviata**: GitHub risponde `HTTP 422: Actions has been disabled for this repository` |
 | Pacchetto, prova della build, prerelease | **mai eseguiti**: vengono dopo la compilazione. Nessun artifact e nessun installer nostro esistono ancora |
 | Fallimento di una patch e apertura della segnalazione | mai capitato, quindi non provato |
 | `CachyWin-Helium.ps1`: aggiornamento, rifiuto di uno SHA-256 sbagliato, ripiego sull'ufficiale, ritorno 0.23.4.1 -> 0.23.1.1 con profilo intatto | **provato** su runner Windows; per `cachy` con l'installer ufficiale al posto del nostro |
 | Copia e ritorno del profilo al cambio di major di Chromium | non provato |
 | `helium-channel.py` | provato `--check`; la scrittura del catalogo no |
 
-Quando la build finisce: `gh run view 52674384060 -R daubog44/helium-windows`. Se è verde c'è una prerelease e si passa a «Pubblicare sui PC». Se una fase
-fallisce, `gh run rerun 52674384060 --failed` riparte da quella.
+### Disco
+
+I runner gratuiti hanno 25 GB liberi su C: e 220 su D:. Le azioni ufficiali usano il percorso fisso `C:\helium-windows`. Il passo «Build on D» di
+`cachy-stage.yml` lo cambia in `D:\helium-windows` nella sola copia di lavoro, dopo l'overlay: nessun file ufficiale è modificato nel fork. Sposta su D:
+anche `TEMP`, `TMP` e le cache di pip e npm, e si ferma subito se resta un percorso su C: o se D: ha meno di 150 GB liberi. La cartella delle uscite e
+`package.py` seguono. Non è detto che 220 GB bastino: sorgenti, uscite e archivio da passare alla fase successiva stanno insieme sullo stesso disco.
+
+### Cosa manca
+
+1. **Sbloccare Actions** (proprietario). Le impostazioni del repository risultano già attive (`enabled: true`, `allowed_actions: all`) e il ramo si
+   aggiorna, ma ogni avvio viene rifiutato; anche il controllo giornaliero non gira dal 30 dicembre. Il blocco non si vede dall'API: guardare la scheda Actions
+   del fork e gli avvisi dell'account, e se serve scrivere all'assistenza GitHub.
+2. `gh workflow run cachy-build.yml -R daubog44/helium-windows --ref cachy -f tag=0.23.4.1`, poi leggere «Disk left» alla fine della prima fase.
+3. Se è verde c'è una prerelease e si passa a «Pubblicare sui PC». Se una fase fallisce, `gh run rerun <id> --failed` riparte da quella.
+
+Nel frattempo non cambia nulla per i PC: resta Helium ufficiale.

@@ -6,6 +6,8 @@
   WMI via PowerShell legge 881 MB alla prima richiesta e **950 MB** dopo aver letto i contatori dei processi.
 - **Base corretta della v47**: desktop con sessione aperta, VM 9002 da 4 GB: **851 MB** a 5 minuti (mediana di 3 avvii: 850, 851, 871).
 - **Taglio v48**: sessione di traccia `IntelRST`, circa **10 MB** di pool non paginato. Mediana a 5 minuti: **841 MB** (844, 841, 841).
+- **Taglio v49, solo nelle VM con rete VirtIO**: buffer di ricezione più piccoli, **62 MB** di pool non paginato in meno. A 5 minuti **781 MB** (782, 781, 780).
+  Su un PC fisico non cambia nulla: vedi [sezione 3](#3-tagli).
 - **Il numero dipende dalla RAM installata.** La stessa installazione, con 2 GB, scende da sola a **620-643 MB**: Windows rilascia
   pagine di DLL che con 4 GB tiene in memoria perche' c'e' posto. Nessuna funzione tolta.
 - **500 MB no**, su una 4 GB e con tutte le funzioni: vedi [sezione 4](#4-dove-si-ferma).
@@ -40,6 +42,8 @@ DevUser aperto con Smooth, nessuna app. MB.
 - **La sessione deve essere aperta.** Alla schermata di accesso, senza Smooth ne' shell, si leggono 829 MB: non e' il valore del desktop.
 - Il salto al minuto 20 e' Windows Update (`wuauserv` +11 MB, `AppXSvc`, `MoUsoCoreWorker`). Passa da solo e non si tocca.
 
+Le tabelle delle sezioni 1 e 2 sono della v47/v48, prima del taglio VirtIO.
+
 ## 2. Dove sta la memoria
 
 Pagine fisiche per uso, base a 10 minuti (868 MB usati). La somma dei privati da sola non spiega il totale:
@@ -49,7 +53,7 @@ Pagine fisiche per uso, base a 10 minuti (868 MB usati). La somma dei privati da
 | File mappati attivi: DLL, EXE, hive del registro | 246 | si' ma solo da Windows, quando serve posto: con 2 GB scende a 78-87 |
 | Memoria privata dei processi | 152 | poco; i processi CachyWin sono circa 14 MB |
 | Pool non paginato | 135 | `IntelRST` -10; il resto e' kernel e driver |
-| di cui tag `HalD` (HAL) | 67 | identico in ogni prova, anche a 2 GB e senza hypervisor. **Origine non trovata** |
+| di cui tag `HalD` (buffer DMA dei driver) | 67 | **trovato nella v49**: 64 MB sono la coda di ricezione VirtIO; scende a 6,5 |
 | PTE di sistema (qui dovrebbe stare anche il database PFN) | 99 | 57 con 2 GB |
 | Pool paginato | 49 | poco |
 | Pagine bloccate dai driver | 42 | 17 senza hypervisor |
@@ -74,6 +78,47 @@ un dump del kernel. La v47 dichiarava "0 MB in RAM" per il driver pack: era sbag
 `CachyWin-MemoryProfile.ps1` mette `Start=0`; self-heal e manutenzione lo ripetono, perche' un aggiornamento del driver riscrive la chiave.
 Il driver resta installato. Per tornare indietro: `Start=1` in `HKLM\SYSTEM\CurrentControlSet\Control\WMI\Autologger\IntelRST` e riavvio,
 dopo aver tolto il blocco dallo script. **Non provato su un PC con VMD reale.**
+
+### Adottato nella v49: buffer di ricezione VirtIO (tag `HalD`)
+
+`HalD` è il tag che l'HAL mette ai buffer DMA comuni chiesti dai driver (`HalpAllocateCommonBufferDmaThin` chiama `MmAllocateContiguousMemoryEx` con
+quel tag: letto nel codice di `ntoskrnl` 26100.1742 con i simboli pubblici). Il tag dice «un driver», non quale.
+
+Chi li chiede nella VM, letto con `NtQuerySystemInformation(SystemBigPoolInformation)`: 1024 blocchi da 64 KB, quanti `Init.MaxRxBuffers` di `netkvm`.
+
+| Prova sulla stessa VM accesa | `HalD` |
+|---|---|
+| così com'è | 67,1 MB |
+| scheda di rete disattivata | 0,4 MB |
+| scheda riattivata | 67,1 MB |
+| «Mergeable Rx Buffers» attivo, 1024 buffer | **6,5 MB** |
+| attivo, 256 buffer | 3,5 MB |
+| spento, 256 buffer | 18,6 MB |
+
+Ecco perché non cambiava con la RAM o l'hypervisor: dipende solo dalla scheda. Senza quell'opzione ogni buffer deve contenere il pacchetto più grande
+possibile (64 KB); con l'opzione il pacchetto si divide su più pagine da 4 KB. È un'opzione ufficiale del driver, **spenta di fabbrica** nella versione
+100.103.104.30200: Red Hat la descrive come [da valutare](https://issues.redhat.com/browse/RHEL-20220).
+
+| Riavvii alternati, 5 minuti, desktop aperto | Spenta | Attiva |
+|---|---|---|
+| RAM usata | 850, 918, 873 | 782, 781, 780 |
+| Commit | 672, 734, 695 | 605, 615, 608 |
+| Pool non paginato | 108, 112, 109 | 46, 47, 46 |
+
+La base oscilla per attività di fondo (il secondo avvio aveva 63 processi): il taglio certo sono i **62 MB di pool**, non la differenza tra le mediane.
+
+Con l'opzione attiva: ricezione 240-495 MB/s contro 250-440; tre copie di 300 MB casuali con SHA-256 identico; zero scarti ed errori su 2 milioni di
+pacchetti per prova; ricerca di Windows Update, lettura SMB locale, HTTPS, Hyper-V e WSL2 funzionanti. Non provati: trasferimenti lunghi sotto carico, più schede,
+host diversi da Proxmox.
+
+`CachyWin-MemoryProfile.ps1` scrive `MergeableBuffers=1` solo sulle schede PCI VirtIO che hanno l'opzione; vale dal riavvio successivo e la rete non si
+interrompe. I 256 buffer non sono adottati: altri 3 MB non valgono una coda più corta.
+
+Per tornare indietro: Gestione dispositivi, scheda VirtIO, Avanzate, «Mergeable Rx Buffers» = Disabled, dopo aver tolto il blocco dallo script (self-heal
+e manutenzione lo riscrivono).
+
+**Sui PC fisici** `HalD` c'è lo stesso, ma dipende dai loro driver: sul PC di sviluppo (8 GB) sono 118 MB, 117 in un solo blocco. Quel driver non è stato
+identificato e CachyWin non lo tocca.
 
 ### Misurati e non adottati
 
@@ -100,11 +145,11 @@ Svuotare i working set o lo standby non e' un risparmio: le pagine tornano dal d
 | Obiettivo, VM da 4 GB | Verdetto |
 |---|---|
 | 850 MB | raggiunto con la v48 |
-| circa 815 MB | solo con l'hypervisor spento, quindi senza Hyper-V, WSL2 e Docker |
-| 800 MB | non raggiunto in nessuna prova; non ho trovato altri tagli da 10 MB che non tolgano funzioni |
+| 800 MB | raggiunto con la v49 **solo nelle VM con rete VirtIO** (781). Su un PC fisico il taglio non esiste |
+| circa 750 MB | stima, non misurata: in più l'hypervisor spento, quindi senza Hyper-V, WSL2 e Docker |
 | 500 MB | no: vedi sotto |
 
-Perche' 500 MB non tornano, con 4 GB: pool, PTE di sistema, pagine dei driver, page table e stack valgono da soli circa 375 MB, prima di qualunque
+Perche' 500 MB non tornano, con 4 GB: pool, PTE di sistema, pagine dei driver, page table e stack valgono da soli circa 375 MB (circa 315 dopo il taglio v49), prima di qualunque
 processo. Sommando i 140 MB privati dei processi si supera 500 senza contare una sola DLL. Anche con 2 GB, dove Windows stringe tutto
 cio' che puo', ci si ferma a 620-643 MB. Per scendere servirebbe togliere compositore, rete, audio, Windows Update o app.
 

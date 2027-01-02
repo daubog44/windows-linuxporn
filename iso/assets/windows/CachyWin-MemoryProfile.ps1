@@ -11,9 +11,9 @@ $ErrorActionPreference = 'Continue'
 $root = 'C:\ProgramData\CachyWin'
 New-Item -ItemType Directory -Force -Path $root | Out-Null
 $res = [ordered]@{
-  version = '48.0'; at = (Get-Date).ToString('o'); systemDisk = ''; prefetcher = -1
+  version = '49.0'; at = (Get-Date).ToString('o'); systemDisk = ''; prefetcher = -1
   sysMain = ''; memoryCompression = $false; pageCombining = $false; preLaunch = $null; launchPrefetch = $null
-  operationApi = $null; memCompProcess = $false; servicesChanged = @(); intelRstTrace = 'absent'; wlan = ''; notes = @()
+  operationApi = $null; memCompProcess = $false; servicesChanged = @(); intelRstTrace = 'absent'; virtioRx = 'absent'; wlan = ''; notes = @()
 }
 function Set-Start([string]$name, [int]$start, [int]$delayed = -1) {
   $k = "HKLM:\SYSTEM\CurrentControlSet\Services\$name"
@@ -114,6 +114,20 @@ if (Test-Path $rst) {
     $res.intelRstTrace = "Start=$((Get-ItemProperty -Path $rst -Name Start).Start)"
   } catch { $res.intelRstTrace = 'error'; $res.notes += "IntelRST trace ERR: $($_.Exception.Message)" }
 }
+
+# v49: VirtIO network card (KVM/Proxmox VMs only, physical PCs have no such key). By default netkvm takes 1024 receive buffers
+# of 64 KB = 64 MB of nonpaged pool (tag HalD). With mergeable buffers they are 4 KB pages: same queue, 60 MB less.
+# Supported driver option (Device Manager, "Mergeable Rx Buffers"). Applied at the next boot, the network is never
+# restarted here. Undo: docs/RAM.md.
+try {
+  $rx = @()
+  foreach ($k in @(Get-ChildItem 'HKLM:\SYSTEM\CurrentControlSet\Control\Class\{4d36e972-e325-11ce-bfc1-08002be10318}' -EA SilentlyContinue | Where-Object { $_.PSChildName -match '^\d{4}$' })) {
+    if ("$($k.GetValue('MatchingDeviceId'))" -notlike 'pci\ven_1af4*' -or $null -eq $k.GetValue('MergeableBuffers')) { continue }
+    if ("$($k.GetValue('MergeableBuffers'))" -ne '1') { Set-ItemProperty -Path $k.PSPath -Name MergeableBuffers -Value '1' -Type String -Force -EA Stop }
+    $rx += "$($k.PSChildName)=1"
+  }
+  if ($rx.Count) { $res.virtioRx = $rx -join ',' }
+} catch { $res.virtioRx = 'error'; $res.notes += "VirtIO RX ERR: $($_.Exception.Message)" }
 
 # 4) Wi-Fi: WlanSvc Manual has no start trigger, so a laptop would boot without Wi-Fi. Automatic when a
 #    wireless adapter exists (universal ISO), untouched (Manual) on wired-only PCs and VMs.

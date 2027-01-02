@@ -17,7 +17,7 @@ $res = [ordered]@{
   version = '1.0'; task = 'CachyWin-SelfHeal-WU'; trigger = 'WindowsUpdateClient Event ID 19/43'
   startedAt = $start.ToString('o'); finishedAt = $null; durationSec = 0
   policiesReapplied = $false; policiesCount = 0; lgpoRc = -1
-  servicesChecked = @(); servicesRestored = @(); autologgersRelocked = $false; memoryProfile = $null; updateTaskRestored = $false; tcpProviderFixed = $false; systemSlim = $null
+  servicesChecked = @(); servicesRestored = @(); autologgersRelocked = $false; memoryProfile = $null; updateTaskRestored = $false; tcpProviderFixed = $false; systemSlim = $null; helium = ''; printToPdf = ''
   status = 'ok'; notes = @()
 }
 W "=== CachyWin-SelfHeal START ==="
@@ -136,6 +136,15 @@ try {
   }
 } catch { $res.notes += ("EdgeUpdate cleanup ERR: " + $_.Exception.Message) }
 
+# 3b) v49: "Microsoft Print to PDF" quando Windows non riesce a installarla (evento 359, errore 587; docs/PRINT_TO_PDF.md)
+try {
+  $pp = 'C:\Program Files\CachyWin\CachyWin-PrintToPdf.ps1'
+  if (Test-Path $pp) {
+    $res.printToPdf = "$(& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $pp -Setup | Select-Object -Last 1)"; W "PrintToPdf: $($res.printToPdf)"
+    if ($res.printToPdf -like 'error*') { $res.status = 'warn' }
+  }
+} catch { $res.notes += "PrintToPdf ERR: $($_.Exception.Message)" }
+
 # 4) Re-lock protected ETW AutoLoggers (NetCore / ReadyBoot / SpoolerLogger)
 try {
   $lock = 'C:\Program Files\CachyWin\Lock-AutoLogger.ps1'
@@ -165,6 +174,12 @@ try {
     W "TCP congestion provider BBR2 -> CUBIC rc=$LASTEXITCODE"
   }
 } catch { $res.notes += ("TCP provider ERR: " + $_.Exception.Message) }
+
+# 7) v49: Helium ufficiale si aggiorna da solo e rimette il suo collegamento Start: di nuovo tutto su cachywin-helium.exe (docs/BROWSER.md)
+try {
+  $hs = 'C:\Program Files\CachyWin\CachyWin-Helium.ps1'
+  if (Test-Path $hs) { $res.helium = "$(& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $hs -Setup | Select-Object -Last 1)"; W "Helium: $($res.helium)" }
+} catch { $res.notes += "Helium ERR: $($_.Exception.Message)" }
 
 $end = Get-Date
 $res.finishedAt = $end.ToString('o')

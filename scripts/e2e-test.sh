@@ -170,12 +170,18 @@ ip neigh | grep -i bc:24:11:f3:17:a9 | head -2 || true
 # --- [3] Maintenance task (trigger + wait) ---------------------------------
 echo "=== RUN MAINTENANCE TASK (manual trigger) ==="
 qgaps 'Start-ScheduledTask -TaskName "CachyWin-Maintenance"; Start-Sleep -Seconds 5; (Get-ScheduledTask -TaskName "CachyWin-Maintenance").State'
-for i in $(seq 1 45); do
+for i in $(seq 1 72); do   # up to 12 min: DISM e DiskCompact possono essere lenti
   sleep 10
   ST=$(qgaps '(Get-ScheduledTask -TaskName "CachyWin-Maintenance" -EA 0).State')
-  echo "  [${i}] maintenance state: $ST"
-  [ "$ST" != "Running" ] && break
+  echo "  [${i}] maintenance state: ${ST:-?}"
+  if [ -n "$ST" ] && [ "$ST" != "Running" ]; then
+    # Sotto carico QGA puo' rispondere vuoto: non fermarsi al primo vuoto, confermare prima di uscire
+    sleep 3
+    ST2=$(qgaps '(Get-ScheduledTask -TaskName "CachyWin-Maintenance" -EA 0).State')
+    [ "$ST2" != "Running" ] && break
+  fi
 done
+sleep 2
 MAINT=$(qgaps '$j=Get-Content "C:\ProgramData\CachyWin\maintenance-last.json" -Raw -EA 0 | ConvertFrom-Json; $d=@($j.driftNewServices).Count+@($j.driftNewTasks).Count+@($j.driftNewDrivers).Count+@($j.driftNewFilters).Count; "STATUS=$($j.status) DUR=$($j.durationSec) RECL=$($j.reclaimedMB) DRIFT=$d"')
 echo "  maintenance: $MAINT"
 M_STATUS=$(kv "$MAINT" STATUS)
@@ -344,9 +350,20 @@ if echo "$RST" | grep -qE 'START=(0|absent) RUNNING=0'; then record "intel rst t
 
 echo "=== v48 Helium con i flag per la memoria ==="
 # Configurazione, letta come SYSTEM: ProgID, scelta dell'utente per https, collegamento Start, estensione, invito a diventare predefinito.
-HEL=$(qgaps '$l="C:\Program Files\CachyWin\cachywin-helium.exe"; $cmd=(Get-Item "Registry::HKEY_LOCAL_MACHINE\SOFTWARE\Classes\CachyWin.Helium\shell\open\command" -EA 0); $prog=[bool]($cmd -and $cmd.GetValue("") -like "*cachywin-helium.exe*--single-argument %1"); $uc=@(Get-ChildItem Registry::HKEY_USERS -EA 0 | ForEach-Object { (Get-ItemProperty ("Registry::" + $_.Name + "\SOFTWARE\Microsoft\Windows\Shell\Associations\UrlAssociations\https\UserChoice") -EA 0).ProgId } | Where-Object { $_ }); $sh=New-Object -ComObject WScript.Shell; $lnk=@(Get-ChildItem "C:\Users\*\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Helium.lnk" -EA 0 | ForEach-Object { $sh.CreateShortcut($_.FullName).TargetPath }); $bad=@($lnk | Where-Object { $_ -ne $l }).Count; "LAUNCHER=$([int](Test-Path $l)) PROGID=$([int]$prog) HTTPS=$($uc -join ",") START=$($lnk.Count)/$bad EXT=$([int](Test-Path "C:\Program Files\CachyWin\appconfig\helium-tab-sleeper\manifest.json")) PROMPT=$((Get-ItemProperty HKLM:\SOFTWARE\Policies\Helium -EA 0).DefaultBrowserSettingEnabled)"')
+HEL=$(qgaps '$l="C:\Program Files\CachyWin\cachywin-helium.exe"; $cmd=(Get-Item "Registry::HKEY_LOCAL_MACHINE\SOFTWARE\Classes\CachyWin.Helium\shell\open\command" -EA 0); $prog=[bool]($cmd -and $cmd.GetValue("") -like "*cachywin-helium.exe*--single-argument %1"); $uc=@(Get-ChildItem Registry::HKEY_USERS -EA 0 | ForEach-Object { (Get-ItemProperty ("Registry::" + $_.Name + "\SOFTWARE\Microsoft\Windows\Shell\Associations\UrlAssociations\https\UserChoice") -EA 0).ProgId } | Where-Object { $_ }); $sh=New-Object -ComObject WScript.Shell; $lnk=@(Get-ChildItem "C:\Users\*\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Helium.lnk" -EA 0 | ForEach-Object { $sh.CreateShortcut($_.FullName).TargetPath }); $bad=@($lnk | Where-Object { $_ -ne $l }).Count; "LAUNCHER=$([int](Test-Path $l)) PROGID=$([int]$prog) HTTPS=$($uc -join ",") START=$($lnk.Count)/$bad EXT=$([int](Test-Path "C:\Program Files\CachyWin\appconfig\helium-tab-sleeper\manifest.json")) PROMPT=$((Get-ItemProperty HKLM:\SOFTWARE\Policies\Helium -EA 0).DefaultBrowserSettingEnabled) REPAIR=$([int]("$((Get-ItemProperty HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run -EA 0).CachyWinHelium)" -like "*cachywin-helium.exe*--cachywin-repair"))"')
 echo "  helium: $HEL"
-if echo "$HEL" | grep -qE 'LAUNCHER=1 PROGID=1 HTTPS=CachyWin\.Helium START=[1-9][0-9]*/0 EXT=1 PROMPT=0'; then record "v48 helium" PASS "$HEL"; else record "v48 helium" FAIL "$HEL"; fi
+if echo "$HEL" | grep -qE 'LAUNCHER=1 PROGID=1 HTTPS=CachyWin\.Helium START=[1-9][0-9]*/0 EXT=1 PROMPT=0 REPAIR=1'; then record "v48 helium" PASS "$HEL"; else record "v48 helium" FAIL "$HEL"; fi
+
+echo "=== v49 Microsoft Print to PDF (evento 359, errore 587) ==="
+# Stampa vera su file, poi riavvio dello spooler: l'evento 359 non deve tornare. Dopo il reboot dell'E2E conta anche l'ultimo avvio.
+PDF=$(qgaps '$n="Microsoft Print to PDF"; $p=Get-Printer -Name $n -EA 0; $d=Get-PrinterDriver -Name $n -EA 0; $f="C:\Windows\Temp\cachywin-e2e.pdf"; Remove-Item $f -EA 0; $len=0; $head=""; if ($p) { Add-Type -AssemblyName System.Drawing; $doc=New-Object Drawing.Printing.PrintDocument; $doc.PrinterSettings.PrinterName=$n; $doc.PrinterSettings.PrintToFile=$true; $doc.PrinterSettings.PrintFileName=$f; $doc.PrintController=New-Object Drawing.Printing.StandardPrintController; $doc.add_PrintPage({ param($s,$e) $e.Graphics.DrawString("CachyWin E2E",(New-Object Drawing.Font "Arial",24),[Drawing.Brushes]::Black,100,100) }); $doc.Print(); for ($i=0; $i -lt 15 -and $len -eq 0; $i++) { Start-Sleep 1; $len=[int](Get-Item $f -EA 0).Length }; Start-Sleep 1; $b=[IO.File]::ReadAllBytes($f); $len=$b.Length; $head=[Text.Encoding]::ASCII.GetString($b,0,5); Remove-Item $f -EA 0 }; Restart-Service Spooler -Force; Start-Sleep 6; $boot=(Get-CimInstance Win32_OperatingSystem).LastBootUpTime; $ev=@(Get-WinEvent -FilterHashtable @{LogName="Microsoft-Windows-PrintService/Admin";Id=359;StartTime=$boot} -EA 0).Count; "PRINTER=$([int][bool]$p) DRIVER=$([int][bool]$d) PORT=$($p.PortName) PDF=$head BYTES=$len EV359=$ev"')
+echo "  pdf: $PDF"
+if echo "$PDF" | grep -qE 'PRINTER=1 DRIVER=1 PORT=PORTPROMPT: PDF=%PDF- BYTES=[1-9][0-9]{2,} EV359=0'; then record "v49 print to pdf" PASS "$PDF"; else record "v49 print to pdf" FAIL "$PDF"; fi
+
+echo "=== v49 buffer di ricezione VirtIO (HalD) ==="
+VRX=$(qgaps '$a=@(Get-NetAdapter -EA 0 | Where-Object InterfaceDescription -like "*VirtIO*"); $v=@($a | ForEach-Object { (Get-NetAdapterAdvancedProperty -Name $_.Name -RegistryKeyword MergeableBuffers -EA 0).RegistryValue }); "CARDS=$($a.Count) MERGEABLE=$($v -join ",") NONPAGED_MB=$([int]((Get-Counter "\Memory\Pool Nonpaged Bytes").CounterSamples[0].CookedValue/1MB))"')
+echo "  virtio: $VRX"
+if echo "$VRX" | grep -qE 'CARDS=0 |MERGEABLE=1( |$)'; then record "v49 virtio rx" PASS "$VRX"; else record "v49 virtio rx" FAIL "$VRX"; fi
 
 echo "=== Screendump ==="
 qm sendkey 9002 shift >/dev/null 2>&1 || true

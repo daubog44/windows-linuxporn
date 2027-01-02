@@ -6,7 +6,7 @@ privata, numero di istanze, CPU totale), letti con `Get-Process` raggruppato per
 
 ## Totali misurati (VM 9002, 4 GB, v47 pulita, 2026-12-30)
 
-- **RAM a riposo: 851 MB** a 5 minuti (mediana di 3 avvii); **841 MB** con il taglio v48. Metodo e tabelle in [RAM.md](RAM.md).
+- **RAM a riposo: 851 MB** a 5 minuti (mediana di 3 avvii); **841 MB** con il taglio v48, **781 MB** con il taglio v49 della rete VirtIO (solo VM). Metodo e tabelle in [RAM.md](RAM.md).
 - **58 processi, 60 servizi, 542 thread** a 10 minuti, desktop aperto. Somma della RAM privata: **152 MB**.
 - Il vecchio dato, 932 MB con 66 processi e 239,6 MB privati, comprendeva la sonda: `WmiPrvSE` (31 MB) e `powershell` (27 MB), piu'
   le DLL che caricavano. Non va piu' usato.
@@ -57,6 +57,11 @@ Ogni altro processo sta sotto i 2 MB privati. **Non girano** `StartMenuExperienc
 | `EventLog-System`, `EventLog-Application`, `Eventlog-Security` | 0,12 MB l'una | tenere |
 | `SleepStudyTraceSession` | 0,12 MB | sotto soglia |
 | `WindowsUpdate_trace_log`, `UBPM`, sessioni USO | meno di 0,15 MB l'una | tenere |
+
+### Pool non paginato: tag `HalD`
+
+Non è un processo e non compare in Gestione attività. Erano 67 MB fissi: i buffer di ricezione della scheda VirtIO della VM. Con la v49 sono 6,5 MB.
+Prove e limiti in [RAM.md, sezione 3](RAM.md#3-tagli).
 
 ### Rifare la cattura
 

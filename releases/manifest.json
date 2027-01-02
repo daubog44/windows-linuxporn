@@ -1,7 +1,7 @@
-﻿{
+{
   "project": "CachyWin",
   "baseline": "en-us_windows_11_iot_enterprise_ltsc_2024_x64_dvd_f6b14814.iso (26100.1742) + MicroWin/ReviOS 26.10",
-  "latest": "v48",
+  "latest": "v49",
   "diskRetentionNote": "Retention (spazio limitato sul pool rpool): su disco restano i FILE di v35 (baseline/SRC di build-v36.sh: ISO+USB), di v43 con tutte e tre le varianti (normale, golden, netinstall: ISO+USB + mirror netinstall LAN /v43) e di v44 nelle DUE sole varianti pubblicate (normale completa: ISO+USB; netinstall: ISO+USB + mirror LAN /v44). La v44 NON ha variante golden ne' USB pubblicati: la Release porta solo la ISO completa (divisa in parti) e la netinstall; l'immagine _v44_usb8g.img resta su disco ma non viene pubblicata. Sono stati rimossi dal disco tutti i file di v42 (normale ISO+USB e netinstall ISO+USB; il golden/mirror v42 erano gia' stati tolti). I file di v39/v40/v41/v42 erano gia' stati rimossi in release precedenti. Tutte le entry storiche restano nel manifest (hash/dimensioni invariati); i file rimossi sono ricostruibili con scripts/release.sh --golden-only vNN, VER=vNN iso/build-netinstall.sh e scripts/netinstall-publish/pull-gh.sh. _v36.iso/_v36_usb8g.img sono hardlink (stesso inode) della build normale v44.",
   "releases": [
     {
@@ -1079,6 +1079,100 @@
         "helium": "LAUNCHER=1 PROGID=1 HTTPS=CachyWin.Helium START=1/0 EXT=1 PROMPT=0",
         "intelRstTrace": "START=0 RUNNING=0",
         "ramE2E": "UPTIME_MIN=10 RAM_USED_MB=966 PROBE_WS_MB=130"
+      }
+    },
+    {
+      "version": "v49",
+      "releasedAt": "2026-01-02T11:00:00+01:00",
+      "commit": "a1617aa",
+      "iso": {
+        "file": "/var/lib/vz/template/iso/_v49.iso",
+        "size": 7636754432,
+        "sha256": "5233e74d51b8ed3493e4d82e7500e604fdb740170e8567bb61d2e66493b73773"
+      },
+      "usbImg": {
+        "file": "/var/lib/vz/template/iso/_v49.img",
+        "size": 8067743744,
+        "sha256": "ee4a2c0d7a257d034cab5ff2b9359bdcfd2dbd845a2aaa9fb09f5f106d08d783",
+        "note": "Immagine raw (dd su USB/disco, usb-storage). ISO offline (_v49.iso) resta il default per CD/DVD."
+      },
+      "control": {
+        "file": "iso/assets/tools/cachywin-control.exe",
+        "size": 4588544,
+        "sha256": "4a1a386ec2d6970e1ab2f1b7f9e8717811efba614fa32b7598eb2e7b33781f61",
+        "version": "0.49.0",
+        "note": "Orbit 0.49.0 (cachywin-control.exe copia byte-identica di orbit.exe, stesso SHA-256). Controlli in --verify: Helium -repair, Microsoft Print to PDF; dalla v47 pagina GPU/Driver."
+      },
+      "metrics": {
+        "e2e": "clean offline install VM 9002 su _v49.img (usb-storage, Secure Boot CA 2023k, efidisk fresco): E2E_RESULT=PASS (FAILS=0), LicenseStatus=1, commit a1617aa. Lo script e2e-test.sh e' stato poi reso piu' robusto nell'attesa della manutenzione (ab14f7b), senza modifiche all'immagine.",
+        "verify": "DevUser PASS=90 WARN=0 FAIL=0; SYSTEM PASS=79 WARN=8 FAIL=3 (HKCU FAIL by design)",
+        "convergenceSec": 3333,
+        "provisioning": "LicenseStatus=1 (offline; oem.ps1 esegue l'helper ricopiato)",
+        "maintenance": "status=ok durationSec=405 reclaimedMB=2455.5 drift=0",
+        "selfHeal": "status=ok durationSec=27 policies=23/15",
+        "catalogApps": "APPS=25/25 BAD=[] LEFTOVER=False",
+        "driverPack": "EXCLUDE=0 SEARCH=1 (driver da Windows Update) REPORT=True FAILED=0 NETMISSING=0; Intel VMD in WinPE+OS, pack 10 pacchetti (Drivers_Extra 29 INF)",
+        "upscaylVulkan": "Upscayl (Mesa lavapipe): 256x192 in 16.9 s",
+        "helium": "LAUNCHER=1 PROGID=1 HTTPS=CachyWin.Helium START=1/0 EXT=1 PROMPT=0 REPAIR=1",
+        "intelRstTrace": "START=0 RUNNING=0",
+        "printToPdf": "PRINTER=1 DRIVER=1 PORT=PORTPROMPT: PDF=%PDF- BYTES=80437 EV359=0",
+        "virtioRx": "CARDS=1 MERGEABLE=1 NONPAGED_MB=54",
+        "ramIdleMB": 781,
+        "ramNote": "Sonda nativa, mediana a 5 minuti su 3 avvii in VM 9002 (VirtIO con Mergeable Rx Buffers): 782/781/780 MB (v48 841); pool non paginato 108->46 MB, tag HalD 67->6.5 MB. Solo VM con VirtIO: sui PC fisici invariata. E2E a 10 min con sonda PowerShell: 908 MB (include 131 MB della sonda).",
+        "processes": 61,
+        "services": 59
+      },
+      "changelog": "CHANGELOG.md#v49",
+      "docs": [
+        "docs/RAM.md",
+        "docs/IDLE_PROCESSES.md",
+        "docs/PRINT_TO_PDF.md",
+        "docs/BROWSER.md",
+        "docs/HELIUM_BUILD.md",
+        "docs/APP_RAM.md",
+        "docs/PHYSICAL_PC_TEST.md",
+        "docs/V49_PLAN.md"
+      ]
+    },
+    {
+      "version": "v49",
+      "variant": "netinstall",
+      "variantNote": "Variante opzionale: richiede rete cablata e mirror LAN (o mirror globale GitHub via scripts/netinstall-pull-gh.sh). Include l'helper di licenza offline del proprietario come la ISO offline: esito atteso LicenseStatus=1. La ISO offline resta il default. mirror.txt della ISO punta a /v49.",
+      "releasedAt": "2026-01-02T11:00:00+01:00",
+      "commit": "a1617aa",
+      "iso": {
+        "file": "/var/lib/vz/template/iso/_v49_net.iso",
+        "size": 843161600,
+        "sha256": "7ef6dbf11fb819f56a7a4c385c8e8955015d2a26b7b00d4dc117ca1e7ba4e00c"
+      },
+      "usbImg": {
+        "file": "/var/lib/vz/template/iso/_v49_net_usb.img",
+        "size": 1008730112,
+        "sha256": "8bf23f7fa5a3a548cabc7f40ee41a402fffbdfef07a2e2376f5e3d4a9d10fb77"
+      },
+      "mirror": {
+        "manifest": "/var/lib/vz/netinstall/v49/manifest.json",
+        "sha256": "e1f04f0b1b92a47d330222f30e4178dbbf41d559c22b7df344fff38308500635",
+        "files": 480,
+        "bytes": 6792566909,
+        "global": "scripts/netinstall-publish-gh.sh v49 pubblica su GitHub Releases (blob > 2 GiB divisi in parti, gh-manifest Ed25519); scripts/netinstall-pull-gh.sh ricostruisce il mirror LAN. mirror.txt della ISO punta a /v49."
+      },
+      "metrics": {
+        "e2e": "clean install VM 9002 in rete da _v49_net.iso (CD) + mirror LAN v49 Ed25519 + helper di licenza offline: E2E_RESULT=PASS (FAILS=0), LicenseStatus=1, commit a1617aa.",
+        "verify": "DevUser PASS=90 WARN=0 FAIL=0; SYSTEM PASS=79 WARN=8 FAIL=3 (HKCU FAIL by design)",
+        "convergenceSec": 2967,
+        "provisioning": "LicenseStatus=1 (offline)",
+        "maintenance": "status=ok durationSec=354.6 reclaimedMB=2047.6 drift=0",
+        "selfHeal": "status=ok durationSec=27.4 policies=23/15",
+        "catalogApps": "APPS=25/25 BAD=[] LEFTOVER=False",
+        "driverPack": "EXCLUDE=0 SEARCH=1 REPORT=True FAILED=0 NETMISSING=0",
+        "netinstallCleanup": "CWNET=False LOG=True C=39.9/40GB",
+        "upscaylVulkan": "Upscayl (Mesa lavapipe): 256x192 in 17.9 s",
+        "helium": "LAUNCHER=1 PROGID=1 HTTPS=CachyWin.Helium START=1/0 EXT=1 PROMPT=0 REPAIR=1",
+        "intelRstTrace": "START=0 RUNNING=0",
+        "printToPdf": "PRINTER=1 DRIVER=1 PORT=PORTPROMPT: PDF=%PDF- BYTES=80437 EV359=0",
+        "virtioRx": "CARDS=1 MERGEABLE=1 NONPAGED_MB=54",
+        "ramE2E": "UPTIME_MIN=10 RAM_USED_MB=902 PROBE_WS_MB=141"
       }
     }
   ]

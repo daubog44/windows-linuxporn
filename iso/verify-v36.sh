@@ -40,6 +40,8 @@ check() {
   grep -q 'tasksDisabled' "$C/CachyWin-MemoryProfile.ps1"
   # v48: boot trace session registered by the Intel VMD INF (10 MB of nonpaged pool on every PC) stays off
   grep -q 'Autologger.IntelRST' "$C/CachyWin-MemoryProfile.ps1"
+  # v49: VirtIO receive buffers (HalD, 60 MB of nonpaged pool in a VM)
+  grep -q 'MergeableBuffers' "$C/CachyWin-MemoryProfile.ps1"
   # v39: app configs + GlazeWM, WMP legacy removal, no Notepad/Notepad++/Notepad4 anywhere in the payload
   test -f "$C/CachyWin-AppConfig.ps1"
   grep -q 'appconfig-last.json' "$C/CachyWin-AppConfig.ps1"
@@ -60,6 +62,15 @@ check() {
   cmp "$A/tools/cachywin-helium.exe" "$C/cachywin-helium.exe"
   cmp "$A/windows/CachyWin-Helium.ps1" "$C/CachyWin-Helium.ps1"
   grep -q 'CachyWin-Helium.ps1' "$C/CachyWin-FileAssoc.ps1"
+  # v49: dopo un aggiornamento ufficiale il collegamento Start torna al launcher (accesso, avvio di Helium, self-heal)
+  grep -q -- '--cachywin-repair' "$C/CachyWin-Helium.ps1"
+  grep -qa -- '--cachywin-repair' "$C/cachywin-helium.exe"
+  grep -q 'CachyWin-Helium.ps1' "$C/CachyWin-SelfHeal.ps1"
+  # v49: Microsoft Print to PDF (evento 359, errore 587): installazione, self-heal e manutenzione
+  cmp "$A/windows/CachyWin-PrintToPdf.ps1" "$C/CachyWin-PrintToPdf.ps1"
+  grep -q 'CachyWin-PrintToPdf.ps1' "$S/V36-PostBootFinalize.ps1"
+  grep -q 'CachyWin-PrintToPdf.ps1' "$C/CachyWin-SelfHeal.ps1"
+  grep -q 'CachyWin-PrintToPdf.ps1' "$C/CachyWin-Maintenance.ps1"
   grep -q 'const IDLE_MIN = 15;' "$C/appconfig/helium-tab-sleeper/sleeper.js"
   python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert len(d["official"]["sha256"])==64 and (d["cachy"] is None or d["cachy"]["version"]==d["official"]["version"])' "$C/appconfig/helium-channel.json"
   # v42: Orbit (cachywin-control.exe = identical compatibility copy), Smooth modes, themes
